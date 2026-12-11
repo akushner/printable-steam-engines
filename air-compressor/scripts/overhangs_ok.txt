@@ -1,0 +1,7 @@
+# Overhangs that scripts/overhangs.py reports and that print well enough: part, TAB, x y z as the report
+# gives it, TAB, why it is fine. Anything new it finds is marked <-- in build/overhangs.txt.
+head	-15.4 -6.6 128.5	the end of a blind screw hole for the cover, 2.6 mm across
+head	17.6 -6.6 128.5	the end of a blind screw hole for the cover, 2.6 mm across
+head	-15.4 -34.6 128.5	the end of a blind screw hole for the cover, 2.6 mm across
+head	17.6 -34.6 128.5	the end of a blind screw hole for the cover, 2.6 mm across
+head_cover	7.4 -25.2 145.2	the strip, 0.8 mm wide, where the outlet chamber's 45 degree sides stop short of meeting

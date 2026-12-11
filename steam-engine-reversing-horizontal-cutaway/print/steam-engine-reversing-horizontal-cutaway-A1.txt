@@ -1,0 +1,12 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
+    plate               bed   time  plastic  parts
+1   Fit test             7%   1h03     20 g  fit_test_bearings fit_test_pins fit_test_link fit_test_bore piston
+2   Barb                 1%   1h00     10 g  barb thread_test
+                                             in Brass, Clear for support
+3   Dark grey, 1 of 2   29%   2h21    102 g  base
+4   Dark grey, 2 of 2   10%   1h14     28 g  frame legs_front legs_rear pedestal_front pedestal_rear bracket
+5   Light grey          13%   2h27     44 g  cylinder reach_rod ecc_rod radius_rod lever link lifting_arm lifting_link crank_web return_crank weigh_shaft valve_knuckle
+6   Red                 12%   1h52     44 g  flywheel_tyre flywheel conrod
+7   Black                0%   0h21      3 g  crosshead
+8   Brass                1%   0h17      2 g  valve die_block gland_valve pto_pulley gland_piston valve_driver
+    all 8                    10h39    253 g  

@@ -1,0 +1,4 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
+    plate        bed   time  plastic  parts
+1   Light grey    9%   1h45     62 g  tube_jig tube_jig_pad
+    all 1              1h45     62 g  

@@ -1,0 +1,9 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
+    plate        bed   time  plastic  parts
+1   Barbs         1%   1h04     10 g  gov_barb gov_barb (2)
+                                      in Brass, Clear for support
+2   Dark grey     5%   1h09     24 g  gov_stand
+3   Light grey    3%   0h35      7 g  gov_lever gov_arm gov_arm (2) gov_cap gov_link gov_link (2)
+4   Red           3%   0h25     10 g  gov_pulley
+5   Brass         6%   1h23     27 g  gov_gear gov_valve gov_sleeve gov_pinion gov_ball gov_ball (2) gov_ball_cap gov_ball_cap (2) gov_collar
+    all 5              4h38     78 g  

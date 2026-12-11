@@ -1,0 +1,17 @@
+# Overhangs that scripts/overhangs.py reports and that print well enough: part, TAB, x y z as the report
+# gives it, TAB, why it is fine. Anything new it finds is marked <-- in build/overhangs.txt.
+cylinder	-214.0 9.0 107.0	the inlet boss lying on its side: the one place this part has support from the bed
+pedestal_front	6.6 6.5 70.0	the ledge the bearing's outer ring sits on, 0.55 mm wide: too narrow to sag
+pedestal_front	-4.9 5.2 68.5	a 0.2 mm step where the seat cone meets the push-out hole
+pedestal_front	-7.1 11.1 70.0	a 0.1 mm step where the pocket's 45 degree mouth meets the pocket
+crank_web	3.4 -5.6 70.3	the floor of the shaft socket, a bridge 7 mm across with the screw hole in its middle
+flywheel	6.8 28.9 70.0	the hub groove's floor, 0.6 mm above the bed: a ring 4 mm wide that bridges
+flywheel	1.9 19.6 70.0	the end of the tail pin socket: a bridge 4 mm across
+link	-78.6 -18.0 78.1	beside the slot: the 1 mm ledge the die block's flange runs in
+link	-89.0 -16.2 67.0	the pad that bridges the end of the slot, as the part's print note says
+lifting_arm	-70.3 -14.5 97.9	where the hub's bore meets the wider keyed hole below it: a crescent a few tenths wide
+gov_stand	-124.0 58.2 65.2	the spindle's footstep, 10 mm across, lying on its side: its top sags a few tenths at most
+gov_stand	-123.5 37.6 75.0	the bearing block's back ring, 9 mm across and 0.6 mm thick, lying on its side
+gov_stand	-123.5 29.0 75.0	the bearing block's front ring, 9 mm across and 0.6 mm thick, lying on its side
+gov_sleeve	-110.0 50.0 119.9	a link eye's boss, 10 mm across, lying on its side
+gov_sleeve	-128.0 66.3 119.9	a link eye's boss, 10 mm across, lying on its side

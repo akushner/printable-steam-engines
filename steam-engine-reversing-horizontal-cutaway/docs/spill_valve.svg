@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1202" height="1014" viewBox="0 0 1202 1014">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2f7bd6"/></marker></defs>
+<rect width="100%" height="100%" fill="#f7f8f9"/>
+<rect x="26.0" y="104.0" width="552.0" height="480.0" fill="#fff" stroke="#ccc"/>
+<polygon points="338.0,584.0 362.0,584.0 362.0,299.0 338.0,299.0" fill="#5b6066" fill-opacity="0.35" stroke="#777" stroke-width="1.2" />
+<polygon points="170.0,584.0 194.0,584.0 194.0,104.0 170.0,104.0" fill="#b9c0c7" fill-opacity="1.00" stroke="#888" stroke-width="1.2" />
+<polygon points="137.0,276.2 153.5,276.2 153.5,267.2 137.0,267.2" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="137.0,250.4 153.5,250.4 153.5,188.6 137.0,188.6" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="210.5,276.2 227.0,276.2 227.0,267.2 210.5,267.2" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="210.5,250.4 227.0,250.4 227.0,188.6 210.5,188.6" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="153.5,276.2 210.5,276.2 210.5,188.6 153.5,188.6" fill="#c9a227" fill-opacity="1.00" stroke="#8a6d10" stroke-width="1.2" />
+<polygon points="158.0,188.6 206.0,188.6 206.0,128.6 158.0,128.6" fill="#c9a227" fill-opacity="1.00" stroke="#8a6d10" stroke-width="1.2" />
+<path d="M 128.0 158.6 L 80.0 92.0" fill="none" stroke="#9aa0a6" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="128.0" cy="158.6" r="9.6" fill="#ddd" stroke="#333" stroke-width="1.2"/>
+<path d="M 236.0 158.6 L 284.0 92.0" fill="none" stroke="#9aa0a6" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="236.0" cy="158.6" r="9.6" fill="#ddd" stroke="#333" stroke-width="1.2"/>
+<text x="98.0" y="128.0" font-size="12" text-anchor="end" fill="#555" font-weight="normal" font-family="Helvetica, Arial, sans-serif">links to the arms</text>
+<text x="98.0" y="146.0" font-size="12" text-anchor="end" fill="#555" font-weight="normal" font-family="Helvetica, Arial, sans-serif">and balls</text>
+<polygon points="362.0,428.0 521.0,428.0 521.0,278.0 362.0,278.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.5" />
+<polygon points="383.0,278.0 413.0,278.0 413.0,266.6 383.0,266.6" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.5" />
+<polygon points="389.0,386.6 494.0,386.6 494.0,367.4 389.0,367.4" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="389.0,377.0 407.0,377.0 407.0,266.5 389.0,266.5" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="398.0,518.0 416.0,518.0 416.0,377.0 398.0,377.0" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="385.4,452.0 428.6,452.0 428.6,428.0 385.4,428.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="385.4,452.0 428.6,452.0 423.5,476.0 390.5,476.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="385.4,476.0 428.6,476.0 423.5,500.0 390.5,500.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="385.4,500.0 428.6,500.0 423.5,524.0 390.5,524.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="398.0,524.0 416.0,524.0 416.0,386.6 398.0,386.6" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="476.0,518.0 494.0,518.0 494.0,377.0 476.0,377.0" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="463.4,452.0 506.6,452.0 506.6,428.0 463.4,428.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="463.4,452.0 506.6,452.0 501.5,476.0 468.5,476.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="463.4,476.0 506.6,476.0 501.5,500.0 468.5,500.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="463.4,500.0 506.6,500.0 501.5,524.0 468.5,524.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="476.0,524.0 494.0,524.0 494.0,386.6 476.0,386.6" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<text x="407.0" y="374.0" font-size="22" text-anchor="middle" fill="#5a4300" font-weight="bold" font-family="Helvetica, Arial, sans-serif">I</text>
+<text x="485.0" y="374.0" font-size="22" text-anchor="middle" fill="#5a4300" font-weight="bold" font-family="Helvetica, Arial, sans-serif">O</text>
+<circle cx="464.0" cy="242.0" r="27.0" fill="#c9a227" stroke="#7a5c0a" stroke-width="1.2"/>
+<polygon points="164.0,266.0 464.0,266.0 464.0,251.6 164.0,251.6" fill="#b9c0c7" fill-opacity="1.00" stroke="#555" stroke-width="1.4" />
+<circle cx="464.0" cy="242.0" r="24.0" fill="#b9c0c7" stroke="#555" stroke-width="1.2"/>
+<circle cx="464.0" cy="242.0" r="12.0" fill="#888" stroke="#444" stroke-width="1.2"/>
+<circle cx="182.0" cy="258.8" r="7.2" fill="#d9dde1" stroke="#555" stroke-width="1.2"/>
+<path d="M 407.0 578.0 L 407.0 380.0 L 467.0 377.0" fill="none" stroke="#2f7bd6" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 485.0 383.0 L 485.0 578.0" fill="none" stroke="#2f7bd6" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="389.0" y="566.0" font-size="12" text-anchor="end" fill="#2f7bd6" font-weight="normal" font-family="Helvetica, Arial, sans-serif">from the pump</text>
+<text x="503.0" y="566.0" font-size="12" text-anchor="start" fill="#2f7bd6" font-weight="normal" font-family="Helvetica, Arial, sans-serif">to the engine</text>
+<text x="500.0" y="236.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" font-family="Helvetica, Arial, sans-serif">pivot</text>
+<text x="296.0" y="238.4" font-size="12" text-anchor="middle" fill="#333" font-weight="normal" font-family="Helvetica, Arial, sans-serif">lever</text>
+<text x="425.0" y="260.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" font-family="Helvetica, Arial, sans-serif">nozzle</text>
+<text x="134.0" y="252.2" font-size="12" text-anchor="end" fill="#5a4300" font-weight="normal" font-family="Helvetica, Arial, sans-serif">collar</text>
+<text x="134.0" y="267.2" font-size="11" text-anchor="end" fill="#5a4300" font-weight="normal" font-family="Helvetica, Arial, sans-serif">on the sleeve</text>
+<text x="446.0" y="347.0" font-size="12" text-anchor="middle" fill="#5a4300" font-weight="normal" font-family="Helvetica, Arial, sans-serif">valve body</text>
+<text x="350.0" y="512.0" font-size="11" text-anchor="middle" fill="#666" font-weight="normal" font-family="Helvetica, Arial, sans-serif">stand</text>
+<g>
+<rect x="34.0" y="426.0" width="128.0" height="112.0" fill="#fff" stroke="#bbb" rx="6"/>
+<rect x="41.8" y="484.0" width="112.5" height="44.0" fill="#c9a227" stroke="#7a5c0a"/>
+<rect x="64.2" y="484.0" width="67.5" height="44.0" fill="#e9f2fb"/>
+<rect x="40.0" y="466.0" width="116.0" height="18.0" fill="#b9c0c7" stroke="#555"/>
+<text x="98.0" y="546.0" font-size="11" text-anchor="middle" fill="#444" font-family="Helvetica, Arial, sans-serif">gap 0.00 mm (shown 15x)</text>
+</g>
+<text x="26.0" y="74.0" font-size="18" font-weight="bold" fill="#222" font-family="Helvetica, Arial, sans-serif">Engine slow: the valve is shut</text>
+<text x="26.0" y="92.0" font-size="13" fill="#444" font-family="Helvetica, Arial, sans-serif">The balls hang on their stops; their weight holds the lever's pad down on the nozzle.</text>
+<rect x="624.0" y="104.0" width="552.0" height="480.0" fill="#fff" stroke="#ccc"/>
+<polygon points="936.0,584.0 960.0,584.0 960.0,299.0 936.0,299.0" fill="#5b6066" fill-opacity="0.35" stroke="#777" stroke-width="1.2" />
+<polygon points="768.0,584.0 792.0,584.0 792.0,104.0 768.0,104.0" fill="#b9c0c7" fill-opacity="1.00" stroke="#888" stroke-width="1.2" />
+<polygon points="735.0,266.6 751.5,266.6 751.5,257.6 735.0,257.6" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="735.0,240.8 751.5,240.8 751.5,179.0 735.0,179.0" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="808.5,266.6 825.0,266.6 825.0,257.6 808.5,257.6" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="808.5,240.8 825.0,240.8 825.0,179.0 808.5,179.0" fill="#c9a227" fill-opacity="1.00" stroke="#333" stroke-width="1.2" />
+<polygon points="751.5,266.6 808.5,266.6 808.5,179.0 751.5,179.0" fill="#c9a227" fill-opacity="1.00" stroke="#8a6d10" stroke-width="1.2" />
+<polygon points="756.0,179.0 804.0,179.0 804.0,119.0 756.0,119.0" fill="#c9a227" fill-opacity="1.00" stroke="#8a6d10" stroke-width="1.2" />
+<path d="M 726.0 149.0 L 678.0 92.0" fill="none" stroke="#9aa0a6" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="726.0" cy="149.0" r="9.6" fill="#ddd" stroke="#333" stroke-width="1.2"/>
+<path d="M 834.0 149.0 L 882.0 92.0" fill="none" stroke="#9aa0a6" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="834.0" cy="149.0" r="9.6" fill="#ddd" stroke="#333" stroke-width="1.2"/>
+<text x="696.0" y="128.0" font-size="12" text-anchor="end" fill="#555" font-weight="normal" font-family="Helvetica, Arial, sans-serif">links to the arms</text>
+<text x="696.0" y="146.0" font-size="12" text-anchor="end" fill="#555" font-weight="normal" font-family="Helvetica, Arial, sans-serif">and balls</text>
+<polygon points="960.0,428.0 1119.0,428.0 1119.0,278.0 960.0,278.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.5" />
+<polygon points="981.0,278.0 1011.0,278.0 1011.0,266.6 981.0,266.6" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.5" />
+<polygon points="987.0,386.6 1092.0,386.6 1092.0,367.4 987.0,367.4" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="987.0,377.0 1005.0,377.0 1005.0,266.5 987.0,266.5" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="996.0,518.0 1014.0,518.0 1014.0,377.0 996.0,377.0" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="983.4,452.0 1026.6,452.0 1026.6,428.0 983.4,428.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="983.4,452.0 1026.6,452.0 1021.5,476.0 988.5,476.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="983.4,476.0 1026.6,476.0 1021.5,500.0 988.5,500.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="983.4,500.0 1026.6,500.0 1021.5,524.0 988.5,524.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="996.0,524.0 1014.0,524.0 1014.0,386.6 996.0,386.6" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="1074.0,518.0 1092.0,518.0 1092.0,377.0 1074.0,377.0" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<polygon points="1061.4,452.0 1104.6,452.0 1104.6,428.0 1061.4,428.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="1061.4,452.0 1104.6,452.0 1099.5,476.0 1066.5,476.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="1061.4,476.0 1104.6,476.0 1099.5,500.0 1066.5,500.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="1061.4,500.0 1104.6,500.0 1099.5,524.0 1066.5,524.0" fill="#c9a227" fill-opacity="1.00" stroke="#7a5c0a" stroke-width="1.2" />
+<polygon points="1074.0,524.0 1092.0,524.0 1092.0,386.6 1074.0,386.6" fill="#e9f2fb" fill-opacity="1.00" stroke="none" stroke-width="1.2" />
+<text x="1005.0" y="374.0" font-size="22" text-anchor="middle" fill="#5a4300" font-weight="bold" font-family="Helvetica, Arial, sans-serif">I</text>
+<text x="1083.0" y="374.0" font-size="22" text-anchor="middle" fill="#5a4300" font-weight="bold" font-family="Helvetica, Arial, sans-serif">O</text>
+<circle cx="1062.0" cy="242.0" r="27.0" fill="#c9a227" stroke="#7a5c0a" stroke-width="1.2"/>
+<polygon points="761.4,255.8 1061.2,266.0 1061.7,251.6 761.8,241.4" fill="#b9c0c7" fill-opacity="1.00" stroke="#555" stroke-width="1.4" />
+<circle cx="1062.0" cy="242.0" r="24.0" fill="#b9c0c7" stroke="#555" stroke-width="1.2"/>
+<circle cx="1062.0" cy="242.0" r="12.0" fill="#888" stroke="#444" stroke-width="1.2"/>
+<circle cx="779.6" cy="249.2" r="7.2" fill="#d9dde1" stroke="#555" stroke-width="1.2"/>
+<path d="M 1005.0 578.0 L 1005.0 380.0 L 1065.0 377.0" fill="none" stroke="#2f7bd6" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 1083.0 383.0 L 1083.0 578.0" fill="none" stroke="#2f7bd6" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="987.0" y="566.0" font-size="12" text-anchor="end" fill="#2f7bd6" font-weight="normal" font-family="Helvetica, Arial, sans-serif">from the pump</text>
+<text x="1101.0" y="566.0" font-size="12" text-anchor="start" fill="#2f7bd6" font-weight="normal" font-family="Helvetica, Arial, sans-serif">to the engine</text>
+<path d="M 996.0 365.0 L 996.0 254.0" fill="none" stroke="#2f7bd6" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 990.0 264.2 L 954.0 245.0 L 942.0 212.0" fill="none" stroke="#2f7bd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<path d="M 1002.0 264.2 L 1038.0 245.0 L 1050.0 212.0" fill="none" stroke="#2f7bd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="939.0" y="200.0" font-size="12" text-anchor="end" fill="#2f7bd6" font-weight="normal" font-style="italic" font-family="Helvetica, Arial, sans-serif">some air</text>
+<text x="939.0" y="215.0" font-size="12" text-anchor="end" fill="#2f7bd6" font-weight="normal" font-style="italic" font-family="Helvetica, Arial, sans-serif">escapes</text>
+<text x="1098.0" y="236.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" font-family="Helvetica, Arial, sans-serif">pivot</text>
+<text x="894.0" y="233.1" font-size="12" text-anchor="middle" fill="#333" font-weight="normal" font-family="Helvetica, Arial, sans-serif">lever</text>
+<text x="1023.0" y="260.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" font-family="Helvetica, Arial, sans-serif">nozzle</text>
+<text x="732.0" y="242.6" font-size="12" text-anchor="end" fill="#5a4300" font-weight="normal" font-family="Helvetica, Arial, sans-serif">collar</text>
+<text x="732.0" y="257.6" font-size="11" text-anchor="end" fill="#5a4300" font-weight="normal" font-family="Helvetica, Arial, sans-serif">on the sleeve</text>
+<text x="1044.0" y="347.0" font-size="12" text-anchor="middle" fill="#5a4300" font-weight="normal" font-family="Helvetica, Arial, sans-serif">valve body</text>
+<text x="948.0" y="512.0" font-size="11" text-anchor="middle" fill="#666" font-weight="normal" font-family="Helvetica, Arial, sans-serif">stand</text>
+<g>
+<rect x="632.0" y="426.0" width="128.0" height="112.0" fill="#fff" stroke="#bbb" rx="6"/>
+<rect x="639.8" y="484.0" width="112.5" height="44.0" fill="#c9a227" stroke="#7a5c0a"/>
+<rect x="662.2" y="484.0" width="67.5" height="44.0" fill="#e9f2fb"/>
+<rect x="638.0" y="432.1" width="116.0" height="18.0" fill="#b9c0c7" stroke="#555"/>
+<path d="M 662.2 467.1 L 617.8 467.1" stroke="#2f7bd6" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M 729.8 467.1 L 774.2 467.1" stroke="#2f7bd6" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="696.0" y="546.0" font-size="11" text-anchor="middle" fill="#444" font-family="Helvetica, Arial, sans-serif">gap 0.38 mm (shown 15x)</text>
+</g>
+<text x="624.0" y="74.0" font-size="18" font-weight="bold" fill="#222" font-family="Helvetica, Arial, sans-serif">Engine a little faster: the valve is half open</text>
+<text x="624.0" y="92.0" font-size="13" fill="#444" font-family="Helvetica, Arial, sans-serif">The sleeve rises 1.6 mm; the lever lifts its pad 0.38 mm off the nozzle and some air spills.</text>
+<text x="26" y="34" font-size="22" font-weight="bold" fill="#222" font-family="Helvetica, Arial, sans-serif">How the governor's spill valve works</text>
+<text x="26" y="54" font-size="13" fill="#444" font-family="Helvetica, Arial, sans-serif">A section through the valve, seen from behind the engine. The pump pushes a fixed flow; whatever escapes at the nozzle does not reach the engine, so the engine slows.</text>
+<text x="26" y="630" font-size="18" font-weight="bold" fill="#222" font-family="Helvetica, Arial, sans-serif">Why it throttles instead of snapping open</text>
+<text x="26" y="650" font-size="13" fill="#444" font-family="Helvetica, Arial, sans-serif">The air escapes through the ring of gap between the pad and the nozzle's rim, which grows with the lift.</text>
+<rect x="96.0" y="664.0" width="482.0" height="230.0" fill="#fff" stroke="#ccc"/>
+<line x1="196.4" y1="664.0" x2="196.4" y2="894.0" stroke="#eee"/>
+<line x1="296.8" y1="664.0" x2="296.8" y2="894.0" stroke="#eee"/>
+<line x1="397.2" y1="664.0" x2="397.2" y2="894.0" stroke="#eee"/>
+<line x1="497.7" y1="664.0" x2="497.7" y2="894.0" stroke="#eee"/>
+<line x1="96.0" y1="837.4" x2="578.0" y2="837.4" stroke="#eee"/>
+<text x="90.0" y="841.4" font-size="11" text-anchor="end" fill="#555" font-family="Helvetica, Arial, sans-serif">2</text>
+<line x1="96.0" y1="780.8" x2="578.0" y2="780.8" stroke="#eee"/>
+<text x="90.0" y="784.8" font-size="11" text-anchor="end" fill="#555" font-family="Helvetica, Arial, sans-serif">4</text>
+<line x1="96.0" y1="724.2" x2="578.0" y2="724.2" stroke="#eee"/>
+<text x="90.0" y="728.2" font-size="11" text-anchor="end" fill="#555" font-family="Helvetica, Arial, sans-serif">6</text>
+<polyline points="96.0,894.0 100.8,890.8 105.6,887.6 110.5,884.4 115.3,881.2 120.1,878.0 124.9,874.8 129.7,871.6 134.6,868.4 139.4,865.2 144.2,862.0 149.0,858.8 153.8,855.6 158.7,852.4 163.5,849.2 168.3,846.0 173.1,842.8 177.9,839.6 182.8,836.4 187.6,833.2 192.4,830.0 197.2,826.8 202.0,823.6 206.9,820.4 211.7,817.2 216.5,814.0 221.3,810.8 226.1,807.6 231.0,804.4 235.8,801.2 240.6,798.0 245.4,794.8 250.2,791.6 255.1,788.4 259.9,785.2 264.7,782.0 269.5,778.8 274.3,775.6 279.2,772.4 284.0,769.2 288.8,766.0 293.6,762.8 298.4,759.6 303.3,756.4 308.1,753.2 312.9,750.0 317.7,746.8 322.5,743.6 327.4,740.4 332.2,737.2 337.0,734.0 341.8,730.8 346.6,727.6 351.5,724.4 356.3,721.2 361.1,718.0 365.9,714.8 370.7,711.6 375.6,708.4 380.4,705.2 385.2,702.0 390.0,698.8 394.8,695.6 399.7,694.0 404.5,694.0 409.3,694.0 414.1,694.0 418.9,694.0 423.8,694.0 428.6,694.0 433.4,694.0 438.2,694.0 443.0,694.0 447.9,694.0 452.7,694.0 457.5,694.0 462.3,694.0 467.1,694.0 472.0,694.0 476.8,694.0 481.6,694.0 486.4,694.0 491.2,694.0 496.1,694.0 500.9,694.0 505.7,694.0 510.5,694.0 515.3,694.0 520.2,694.0 525.0,694.0 529.8,694.0 534.6,694.0 539.4,694.0 544.3,694.0 549.1,694.0 553.9,694.0 558.7,694.0 563.5,694.0 568.4,694.0 573.2,694.0 578.0,694.0" fill="none" stroke="#2f7bd6" stroke-width="3"/>
+<line x1="96.0" y1="694.0" x2="578.0" y2="694.0" stroke="#999" stroke-dasharray="4,3"/>
+<text x="108.0" y="686.0" font-size="12" fill="#555" font-family="Helvetica, Arial, sans-serif">the bore itself: 7.1 mm²</text>
+<text x="116.1" y="776.0" font-size="12" fill="#2f7bd6" font-family="Helvetica, Arial, sans-serif">ring of gap round the rim: π × 3 mm × lift</text>
+<line x1="397.2" y1="664.0" x2="397.2" y2="894.0" stroke="#c33" stroke-dasharray="4,3"/>
+<text x="403.2" y="790.5" font-size="12" fill="#c33" font-family="Helvetica, Arial, sans-serif">fully open at 0.75 mm</text>
+<text x="403.2" y="805.5" font-size="12" fill="#c33" font-family="Helvetica, Arial, sans-serif">(a quarter of the bore)</text>
+<text x="72.0" y="912.0" font-size="11" text-anchor="end" fill="#555" font-family="Helvetica, Arial, sans-serif">pad lift</text>
+<text x="96.0" y="912.0" font-size="11" text-anchor="middle" fill="#222" font-family="Helvetica, Arial, sans-serif">0.00</text>
+<text x="196.4" y="912.0" font-size="11" text-anchor="middle" fill="#222" font-family="Helvetica, Arial, sans-serif">0.25</text>
+<text x="296.8" y="912.0" font-size="11" text-anchor="middle" fill="#222" font-family="Helvetica, Arial, sans-serif">0.50</text>
+<text x="397.2" y="912.0" font-size="11" text-anchor="middle" fill="#222" font-family="Helvetica, Arial, sans-serif">0.75</text>
+<text x="497.7" y="912.0" font-size="11" text-anchor="middle" fill="#222" font-family="Helvetica, Arial, sans-serif">1.00</text>
+<text x="72.0" y="929.0" font-size="11" text-anchor="end" fill="#555" font-family="Helvetica, Arial, sans-serif">sleeve rise</text>
+<text x="96.0" y="929.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">0.0</text>
+<text x="196.4" y="929.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">1.1</text>
+<text x="296.8" y="929.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">2.1</text>
+<text x="397.2" y="929.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">3.2</text>
+<text x="497.7" y="929.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">4.2</text>
+<text x="72.0" y="946.0" font-size="11" text-anchor="end" fill="#555" font-family="Helvetica, Arial, sans-serif">engine rpm</text>
+<text x="96.0" y="946.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">98</text>
+<text x="196.4" y="946.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">103</text>
+<text x="296.8" y="946.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">107</text>
+<text x="397.2" y="946.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">111</text>
+<text x="497.7" y="946.0" font-size="11" text-anchor="middle" fill="#666" font-family="Helvetica, Arial, sans-serif">115</text>
+<text x="66.0" y="676.0" font-size="11" fill="#555" font-family="Helvetica, Arial, sans-serif">mm²</text>
+<text x="624" y="660" font-size="14" fill="#222" font-weight="bold" font-family="Helvetica, Arial, sans-serif">The lever</text>
+<text x="624" y="678" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">The sleeve lifts the lever's fork end, 47 mm from the pivot.</text>
+<text x="624" y="696" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">The nozzle is 11 mm from the pivot, so the pad rises</text>
+<text x="624" y="714" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">11 / 47 = 0.23 mm for every millimetre the sleeve rises.</text>
+<text x="624" y="740" font-size="14" fill="#222" font-weight="bold" font-family="Helvetica, Arial, sans-serif">So the valve opens over a band of speed</text>
+<text x="624" y="758" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">Fully open needs 0.75 mm at the pad: 3.2 mm at the sleeve, a third</text>
+<text x="624" y="776" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">of its 9.0 mm travel. On the middle groove that spans the engine</text>
+<text x="624" y="794" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">going from about 98 to 111 rpm. Above that the lever keeps rising,</text>
+<text x="624" y="812" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">but the bore already limits the flow.</text>
+<text x="624" y="838" font-size="14" fill="#222" font-weight="bold" font-family="Helvetica, Arial, sans-serif">Where it settles</text>
+<text x="624" y="856" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">The engine runs where the pump's flow equals what the engine</text>
+<text x="624" y="874" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">uses, plus what leaks, plus what the nozzle spills. The sums put</text>
+<text x="624" y="892" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">the pad between 0.01 mm (heavy load) and 0.8 mm (light load):</text>
+<text x="624" y="910" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">always in the band where the flow follows the lift.</text>
+<text x="624" y="936" font-size="14" fill="#222" font-weight="bold" font-family="Helvetica, Arial, sans-serif">Why a pad on a nozzle</text>
+<text x="624" y="954" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">Shut, it has no gap to leak through, and the air's push on it (21 mN)</text>
+<text x="624" y="972" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">is tiny next to the balls' weight at the sleeve (610 mN).</text>
+<text x="624" y="990" font-size="13" fill="#444" font-weight="normal" font-family="Helvetica, Arial, sans-serif">These are sums, not yet tested on a running engine.</text>
+</svg>
