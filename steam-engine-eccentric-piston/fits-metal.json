@@ -1,0 +1,17 @@
+{
+  "bore_clear": 0.002,
+  "shaft_clear": 0.002,
+  "spool_clear": 0.002,
+  "pin_fit_clear": 0.001,
+  "bearing_fit": 0.0,
+  "rod_press_fit": 0.0,
+  "shaft_rod_d": 5.0,
+  "crank_pin_rod_d": 4.0,
+  "m3_tap": 2.71,
+  "m3_clr": 3.55,
+  "m3_cbore": 6.1,
+  "m3_cbore_d": 3.5,
+  "m4_clr": 4.5,
+  "pivot_pin_d": 3.9688,
+  "dowel_d": 3.175
+}

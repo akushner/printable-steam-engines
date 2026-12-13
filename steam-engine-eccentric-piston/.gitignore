@@ -1,0 +1,5 @@
+# Keep generated Bambu Studio .3mf plate projects and rendered MP4 videos untracked
+*.3mf
+print/*.3mf
+snapshots/*.mp4
+
