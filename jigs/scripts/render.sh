@@ -27,4 +27,13 @@ if python3 -B tube_jig_picture.py "$OUT/tube_jig_pad.png" 800 520 --pad > build/
 else
   echo "FAIL  tube_jig_pad.png"; tail -c 500 build/logs/tube_jig_pad.txt; failed=1
 fi
+# The gasket templates from above: the valve sheet's slots and engraving
+for t in valve_sheet_template tank_gasket_template; do
+  if $CLI snapshot "$PWD/../solidcraft/$t.solidcraft" --out "$OUT/$t.png" --width 900 --height 800 --view top \
+      --no-grid --no-axes > build/logs/$t.txt 2>&1; then
+    echo "ok    $t.png"
+  else
+    echo "FAIL  $t.png"; tail -c 500 build/logs/$t.txt; failed=1
+  fi
+done
 exit $failed

@@ -6,6 +6,7 @@ have this folder and a print project of their own, `print/jigs-A1.3mf`, with a p
 | Jig | What it is for |
 |---|---|
 | [Tube cutting jig](#tube-cutting-jig) | cutting the clear 30 mm tube square and to length: 42 mm for the [air compressor](../air-compressor/), 35 mm for the [opposed piston engine](../steam-engine-opposed-piston/) |
+| [Gasket templates](#gasket-templates) | cutting the [air compressor](../air-compressor/)'s valve sheet and tank gasket from rubber sheet |
 | [Measuring sheet](#measuring-sheet) (paper) | measuring a small part, such as a sensor's circuit board, from a photo |
 
 ## Tube cutting jig
@@ -14,7 +15,8 @@ have this folder and a print project of their own, `print/jigs-A1.3mf`, with a p
 
 A block that holds the tube while a razor saw cuts it square and to length, and a small pad for its
 screw to press on. The block is 75 × 71 × 53 mm. Both print without supports, on one plate: about
-1 3/4 hours and 62 g of PLA by the slicer's estimate. Neither has been printed or tried yet. The pad
+1 3/4 hours and 62 g of PLA by the slicer's estimate (they share the jigs' plate with the gasket
+templates, which bring it to about 2 hours and 67 g). Neither has been printed or tried yet. The pad
 is small: watch its first layer go down, and print it again if it comes loose.
 
 The picture has the near half of the arch cut away, to show the orange pad under the screw. The
@@ -79,6 +81,40 @@ jig to hold on the last cut.
   inside what the models allow: 40 to 42.5 mm for the pump's tube, and 34.5 to 35.5 mm for the
   engine's halves. Smooth the ends lightly and bevel one, as each model's guide says.
 
+## Gasket templates
+
+![The valve sheet's template from above: the two U slots, the stop holes at their ends, the four screw holes and the engraving](snapshots/valve_sheet_template.png)
+
+Printed stand-ins for the paper templates in the air compressor's build guide, for cutting its valve
+sheet and its tank gasket from solid rubber sheet (see the compressor's README, "A valve sheet cut
+from rubber"). Both are 2 mm thick and print flat, engraving up, without supports. By themselves they
+take about 20 minutes and 5 g of PLA. They have not been tried yet.
+
+- **Valve sheet template**, 42 × 41 mm: the sheet's own outline and screw holes, a 1 mm slot for each
+  tongue's U, and a 1.5 mm hole at each end of a U where the cut is to stop. The slots follow the
+  middle of the printed sheet's slits. It is engraved VALVE SHEET at the back, and FRONT along the
+  edge that goes to the front of the pump, by the tongues' roots.
+- **Tank gasket template**, a ring 30 mm across with a 12.5 mm hole, engraved TANK GASKET.
+
+To cut a valve sheet:
+
+1. Lay the rubber on a cutting board and the template on it, engraving up. A strip of double-sided
+   tape under the template, or a dab of glue stick, keeps it from creeping.
+2. Mark the four screw holes and the four stop holes through the template with a fine pen. Punch
+   the stop holes first if you have a punch that small: a cut that ends in a hole tears on less.
+3. With a new blade in a craft knife, held upright, run it down each slot from the root end to the
+   corner, round the tip, and back to the other root end: two or three light passes rather than one
+   hard one. Keep the blade against the same side of the slot all the way round.
+4. Cut round the outside of the template, the blade upright against its edge.
+5. Punch the four screw holes (3 mm or 1/8 in), or cut a small cross for each. Each tongue must lift
+   freely along its three cut sides: cut again where it holds.
+
+The ring goes the same way: round its outside, then round its hole with the knife's point.
+
+The sizes are read from the compressor's own plan (`scripts/layout.py`, and `tank.py` and `guide.py`
+for the gasket and the stop holes), so after a change there, build the jigs again. To change the
+slots' width, put `"jig_knife_slot"` in `fits.json` (see below).
+
 ## Measuring sheet
 
 `print/paper/measuring-sheet.pdf` is one page of US Letter: a grid with lines 1 mm apart both ways,
@@ -106,7 +142,7 @@ it records where each marker is.
 
 ## Changing a jig, and adding one
 
-The tube jig is `scripts/tube_jig.py`. The tube's size and the two lengths are not written there: the
+The tube jig is `scripts/tube_jig.py`, and the gasket templates are `scripts/gasket_templates.py`. The tube's size and the two lengths are not written there: the
 script reads them from the two models' own plans (`scripts/layout.py` in each model's folder), so the
 jig follows the models. It does so only when it is built: after a change to either model's tube, run
 `scripts/build.sh` here to make every file again, and `scripts/render.sh` for the pictures, and
