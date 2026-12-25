@@ -16,8 +16,8 @@ It is made for low pressure and steady flow, which is what the engines want: the
 | Swept volume | 17.0 cm³ a turn: 26 mm bore, 32 mm stroke |
 | Flow | at most 0.28 l/s, at the motor's full 1000 rpm; less against pressure. Not measured yet |
 | Pressure | made for 3 to 10 kPa; stop it at 20 kPa (3 psi). It is not a tyre pump |
-| Size | 80 × 120 mm base, 151 mm tall to the top of the head cover (172 mm with the barb and the foot pads) |
-| Printed parts | 17 designs, 23 prints, about 210 cm³ (including the tank fitting and a fit test) |
+| Size | 92 × 128 mm base, 156 mm tall to the top of the head cover (177 mm with the barb and the foot pads) |
+| Printed parts | 20 designs (including 3 experimental support-free barb variants), about 332 cm³ |
 
 ## Why it is built this way
 
@@ -28,9 +28,10 @@ It is made for low pressure and steady flow, which is what the engines want: the
   in a real compressor does. Both reeds are cut in one TPU sheet, which is also the gasket between the
   cylinder head and the head cover. So there is no thread to tap and no fitting to seal. Until you can
   print TPU, a sheet of rubber cut by hand will do (see "A valve sheet cut from rubber").
-- **The crank sits on the motor's own shaft.** The crank disc is the flywheel too. The half of it
-  away from the crank pin is solid, which is the counterweight, and a set screw grips the shaft's
-  flat. There is no separate crankshaft to slip on its pins.
+- **The crank sits on the motor's own shaft.** The crank disc is the flywheel too: four pockets in its
+  back carry eight 1/8 oz stick-on steel wheel weights (two stacked per pocket, balancing ~52 % of the
+  reciprocating mass and boosting flywheel inertia), and a set screw grips the shaft's flat. There is
+  no separate crankshaft to slip on its pins.
 - **Low friction everywhere.** The fast 1000 rpm gearmotor has only a small gearbox, so it has little
   torque to spare. The piston has a single O-ring in a groove wider than the ring, so it floats
   instead of being dragged. The connecting rod has a small ball bearing at each end.
@@ -49,11 +50,12 @@ It is made for low pressure and steady flow, which is what the engines want: the
 | Tube | clear acrylic, 30 mm outside, 26 mm inside; cut 42 mm long, ends square and smoothed. The model's tube is 41.9 mm, and anything from 40 to 42.5 mm works |
 | Bearings | 2 × 623ZZ (3 × 10 × 4 mm) |
 | O-rings | 1 × 22 × 2 mm (piston), 1 × 30 × 2 mm (cylinder head), NBR |
-| Screws | M3 button head: 9 × 8 mm, 6 × 12 mm, 5 × 16 mm; 2 plain M3 nuts (a lock nut will not go into the set screw's slot) |
-| Board (if you like) | a piece of pine or oak, and 4 #4 × ¾" flathead wood screws (#0 square drive for brass ones) |
+| Screws | M3 button head: 6 × 8 mm, 10 × 12 mm, 5 × 16 mm; 2 plain M3 nuts (a lock nut will not go into the set screw's slot) |
+| Board (if you like) | a piece of pine or oak, and 4 #8 × 1" flathead wood screws |
 | Grease, tape | a little silicone grease for the O-rings and the tube; PTFE tape for the barbs' threads |
 | Tank | a 1 to 2 litre soda bottle, with its cap; 2 litres if you have one. It evens out the pump's puffs: see "Running it" |
-| Hose | soft tube 5 to 6 mm wide inside, as the engines use, two pieces; silicone tube 2.5 to 3 mm wide inside, for a pressure sensor |
+| Wheel weights | 8 segments (1.0 oz total) of 1/8 oz stick-on steel wheel weight strip (`10.55 × 13.24 × 4.5 mm`, same strips the engines use), two stacked in each of the crank disc's four back pockets |
+| Hose | soft silicone tube 6 mm (1/4") wide inside, two pieces; silicone tube 2.5 to 3 mm wide inside, for a pressure sensor |
 | Supply | 12 V DC, 1 A or more, and a switch |
 | Fuse | 1 A slow-blow (marked T1A), 5 × 20 mm, in an inline holder |
 | Wire | 22 AWG stranded, red and black |
@@ -62,8 +64,8 @@ It is made for low pressure and steady flow, which is what the engines want: the
 Tools: a 2 mm hex key; a 5/64" drill, whose shank is a gauge in step 8; for the tube, a fine saw, a flat
 file, abrasive paper (400 grit), a fine marker and a deburring tool or a sharp knife; a drill with a
 1/2" bit and one or two smaller ones, for the bottle's cap; a 10 mm spanner and needle-nose pliers,
-for the barbs; a soldering iron, or two clip leads, for the motor's wires. For a board: 1/16" (5/64"
-for oak) and 13/64" drills, and a screwdriver with a shank 6" long.
+for the barbs; a soldering iron, or two clip leads, for the motor's wires. For a board: 3/32" (7/64"
+for oak) and 13/64" drills, and a screwdriver.
 
 The pump is meant to be switched by a small microcontroller board, through a transistor switch for the
 motor, with a pressure sensor and a 12 V supply. That side is not in this folder yet.
@@ -75,12 +77,12 @@ this project: it is in the repository's `jigs/` folder (see below).
 
 | Part | Filament | |
 |---|---|---|
-| Frame, base | PETG | to be safe: the frame touches the motor, which can get warm (not measured) |
+| Frame, base | PETG | 5 walls, 6 top/bottom layers, 40 % infill: stiff under load, and handles motor warmth |
 | Cylinder head, head cover, cylinder foot | clear PETG | 5 walls: the cylinder head and the head cover hold air; and you can watch the valves |
 | Tank manifold, tank nut | clear PETG | |
 | Crank disc | PLA, solid | it is the flywheel: solid infill makes it heavier |
-| Connecting rod, piston, 2 pin washers | PLA | the piston in fine 0.12 mm layers |
-| Hose barb (3 prints), sensor barb | PLA, with PETG support | on their sides, like the engines' barbs: 0.12 mm layers, on tree support |
+| Connecting rod, piston, 2 pin washers | PLA | the piston in fine 0.12 mm layers, 4 walls, 25 % infill (cored crown for lower vibration) |
+| Hose barb (3 prints), sensor barb | PLA, with PETG support | M8 × 1.25 (4.0 mm bore), on their sides, 0.12 mm layers; or screw in bought M8 × 1.25 brass barbs (sockets are 8.5 mm deep). Plate 8 holds 3 experimental support-free barb variants (`barb_cradle`, `barb_flat`, `barb_45`) |
 | Valve sheet, tank gasket, 4 foot pads | TPU 95A | the sheet in 0.2 mm layers: three of them, 0.6 mm. No TPU yet: see below |
 | Fit test | clear PETG | and once more in the crank disc's PLA, to be sure (see below) |
 
@@ -164,17 +166,16 @@ tube's cutting gauge at full size. Print it at 100 %.
 
 The frame:
 
-1. Stand the frame on the base's top (the side with a cone-shaped hole near each corner), over the
-   three small holes near the middle. They line up only one way round: with the frame's ledge, the
+1. Stand the frame on the base's top (the chamfered side with a cone-shaped hole in each corner), over
+   the four small holes near the middle. They line up only one way round: with the frame's ledge, the
    thick strip along its bottom, toward the back of the pump, where the motor will go. Screw it on
-   from below (3 × M3 × 8). Press the foot pads into the holes nearest the base's corners, underneath
-   (the ones that do not go through), or leave them off if the pump goes on a board.
-2. To fix the pump to a board, do it now: drill a 1/16" pilot hole (5/64" for oak) through each of the
-   base's four cone-shaped holes and drive the #4 screws. Under the board, stick-on rubber bumpers
-   will do; to use the printed foot pads instead, drill four 13/64" holes, 3 mm deep, in the board's
-   underside near its corners, for their pegs. (Later, with the pump built, a long thin screwdriver
-   still reaches every screw straight down; for the front two its shank must be 6" or more, to keep
-   the handle above the cylinder head.)
+   from below (4 × M3 × 12). Press the foot pads into the four blind holes underneath, inboard of the
+   corner screw holes, or leave them off if the pump goes on a board.
+2. To fix the pump to a board, do it now: drill a 3/32" pilot hole (7/64" for oak) through each of the
+   base's four cone-shaped corner holes and drive the #8 × 1" screws. Under the board, stick-on rubber
+   bumpers will do; to use the printed foot pads instead, drill four 13/64" holes, 3 mm deep, in the
+   board's underside near its corners, for their pegs. (Later, with the pump built, an ordinary
+   screwdriver still reaches all four corner screws straight down.)
 3. Hold the motor with its body below its shaft, between the two side walls on the back of the frame,
    and push the raised ring round its shaft into the big hole from behind. Turn the motor a little,
    until the six threaded holes in its face line up with the six holes round the big one, and screw
@@ -197,7 +198,8 @@ On the bench, what turns and slides:
    the hub, and turn it through the nut, stopping before its tip comes out into the hole for the shaft.
    It keeps the nut in. If the screw will not catch the nut's thread, check that the nut is right at the
    bottom of its slot, with a flat against each side. Use this length: in a printed disc an M3 × 8
-   stopped about 1 mm short of the shaft's flat.
+   stopped about 1 mm short of the shaft's flat. While the disc's back is facing you, stick eight 1/8 oz
+   steel wheel weights into its four rectangular pockets (two stacked per pocket, pressed flat).
 7. Put the crank pin together: M3 × 16, a pin washer (flat, wide side against the screw's head), the
    rod's big end, the second pin washer the other way round (the small raised collar of each washer
    faces the bearing), then through the small hole in the disc's flat front, the one away from the

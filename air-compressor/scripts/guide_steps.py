@@ -150,11 +150,11 @@ def gauge(**more):
 
 # --- the parts that go on together ----------------------------------------------------------------------
 MOTOR_SCREWS = ["M3 x 8, motor"] + ["M3 x 8, motor %d" % k for k in range(2, 7)]
-BASE_SCREWS = ["M3 x 8, frame", "M3 x 8, frame 2", "M3 x 8, frame 3"]
+BASE_SCREWS = ["M3 x 12, frame"] + ["M3 x 12, frame %d" % k for k in range(2, 5)]
 FOOT_SCREWS = ["M3 x 12, foot", "M3 x 12, foot 2"]
 HEAD_SCREWS = ["M3 x 12, head", "M3 x 12, head 2"]
-BOARD_SCREWS = ["#4 x 3/4 in flathead wood screw, board"] + ["#4 x 3/4 in flathead wood screw, board %d" % k
-                                                              for k in range(2, 5)]
+BOARD_SCREWS = ["#8 x 1 in flathead wood screw, board"] + ["#8 x 1 in flathead wood screw, board %d" % k
+                                                            for k in range(2, 5)]
 FEET = ["foot_pad", "foot_pad_2", "foot_pad_3", "foot_pad_4"]
 COVER_SCREW_BODIES = ["M3 x 16, cover to head"] + ["M3 x 16, cover to head %d" % k for k in range(2, 5)]
 SET_SCREW_BODY = "M3 x %g, set screw on the shaft's flat" % SET_SCREW
@@ -184,7 +184,7 @@ def screws(bodies):
     return NUMBER[len(bodies)], size(bodies)
 
 
-assert size(BOARD_SCREWS).startswith("#4 × 3/4 in"), "the board step's words give the wood screws as #4 × ¾ in"
+assert size(BOARD_SCREWS).startswith("#8 × 1 in"), "the board step's words give the wood screws as #8 × 1 in"
 
 BEHIND = "This picture looks at the pump from behind: the motor is nearest you."
 
@@ -193,33 +193,32 @@ STEPS = [
     dict(id="base", title="Frame onto the base",
          new={"base": STILL, "frame": v("U", 36), **{s: v("D", 44) for s in BASE_SCREWS}, **{f: v("D", 13) for f in FEET}},
          # beside the frame's right edge, where the base does not hide it from below
-         arrows=[([31, 2.5, ZB + 36], [31, 2.5, ZB + 6])],
+         arrows=[([38, 2.5, ZB + 36], [38, 2.5, ZB + 6])],
          # from far enough round to the side for no foot pad to lie behind a screw or its arrow
-         cam=dict(target=[0, 12, 28], yaw=-1.0, pitch=-0.3, distance=395),
-         text=["This picture looks up at the <b>base</b> from below. Its top is the other side: the one with a "
-               "cone-shaped hole near each corner.",
-               "Stand the <b>frame</b> on the top, over the three small holes near the middle. They line up only one "
+         cam=dict(target=[0, 12, 28], yaw=-1.0, pitch=-0.3, distance=420),
+         text=["This picture looks up at the <b>base</b> from below. Its top is the other side: the chamfered side "
+               "with a cone-shaped hole in each corner.",
+               "Stand the <b>frame</b> on the top, over the four small holes near the middle. They line up only one "
                "way round: with the frame's ledge, the thick strip along its bottom, toward the back of the pump, "
                "where the motor will go.",
                "Put in %s <b>%s</b> from below." % screws(BASE_SCREWS),
-               "Press the %s <b>foot pads</b> into the holes nearest the base's corners, underneath: the ones that "
-               "do not go through. Leave them off if the pump goes on a board." % NUMBER[len(FEET)]]),
+               "Press the %s <b>foot pads</b> into the four blind holes underneath, inboard of the corner screw holes. "
+               "Leave them off if the pump goes on a board." % NUMBER[len(FEET)]]),
     dict(id="board", title="Onto a board, if you like",
          new={s: v("U", 44) for s in BOARD_SCREWS},
          hide=FEET,
-         cam=dict(target=[0, 12, 14], yaw=-1.25, pitch=0.7, distance=330),
-         text=["To fix the pump to a board, do it now, while nothing is in the way. Drill a 1/16 in pilot hole "
-               "(5/64 in for oak) through each of the base's %s cone-shaped holes, and drive in a "
-               "<b>#4 × ¾ in</b> flathead wood screw." % NUMBER[len(BOARD_SCREWS)],
+         cam=dict(target=[0, 12, 14], yaw=-1.25, pitch=0.7, distance=350),
+         text=["To fix the pump to a board, do it now, while nothing is in the way. Drill a 3/32 in pilot hole "
+               "(7/64 in for oak) through each of the base's %s cone-shaped corner holes, and drive in a "
+               "<b>#8 × 1 in</b> flathead wood screw." % NUMBER[len(BOARD_SCREWS)],
                "Under the board, stick-on rubber bumpers will do. To use the printed foot pads instead, drill %s "
                "%s holes, 3 mm deep, in the board's underside near its corners, for their pegs."
                % (NUMBER[len(FEET)], PEG_DRILL),
-               "Later, with the pump built, a long thin screwdriver still reaches every screw straight down. For the "
-               "front two its shank must be 6 in or longer, to keep the handle above the cylinder head."]),
+               "Later, with the pump built, an ordinary screwdriver still reaches all four corner screws straight down."]),
     dict(id="motor", title="Motor onto the frame",
          new={"motor": v("B", 44), "motor_shaft": v("B", 44), **{s: v("F", 34) for s in MOTOR_SCREWS}},
          # beside the frame's right edge, level with the shaft: behind the frame the plate would hide it
-         arrows=[([32, 47, ZA], [32, 8, ZA])],
+         arrows=[([39, 47, ZA], [39, 8, ZA])],
          # from high enough for the six screws' arrows not to lie one on another
          cam=dict(target=[0, 14, 42], yaw=-1.0, pitch=0.42, distance=330),
          text=["Hold the motor with its body below its shaft, between the two side walls on the back of the frame. "
@@ -257,16 +256,14 @@ STEPS = [
          tools=[set_nut(move=v("B", 26))],
          # from far enough round for the nut's arrow, which runs straight into the disc's back, to show
          cam=dict(target=[-8, 0, 42], yaw=2.35, pitch=0.55, distance=150),
-         extra=[("M3 nut", 1)],
+         extra=[("M3 nut", 1), ("1/8 oz wheel weights", 8)],
          text=["Turn the <b>crank disc</b> so that its hollow back faces you. Drop an <b>M3 nut</b> into the slot in "
                "the hub, beside the D-shaped hole for the shaft, and push it to the bottom. Not into the six-sided "
                "pocket: that one is for the crank pin's nut, in the next step.",
-               "Lay an <b>M3 × %g</b> in the groove that runs across the disc's back from a notch in the rim to the hub, and "
-               "turn it through the nut. Stop before its tip comes out into the D-shaped hole. The screw now keeps "
-               "the nut in." % SET_SCREW,
-               "If the screw will not catch the nut's thread, check that the nut is right at the bottom of its slot, "
-               "with a flat against each side.",
-               "Use this length: in a printed disc an M3 × 8 stopped about 1 mm short of the shaft's flat."]),
+               "Lay an <b>M3 × %g</b> in the groove from the rim notch to the hub, and turn it through the nut, stopping "
+               "before its tip enters the D-shaped hole. If it misses the thread, seat the nut flat at the bottom of "
+               "its slot (an M3 × 8 stops ~1 mm short of the shaft's flat)." % SET_SCREW,
+               "Press <b>eight 1/8 oz wheel weights</b> into the four pockets in the back of the disc: two stacked per pocket."]),
     dict(id="pin", title="The crank pin", at="gear",
          new={"crank_disc": v("B", DISC_OUT), SET_SCREW_BODY: v("B", DISC_OUT), "pin_washer_2": v("B", WASHER_OUT),
               "pin_washer": v("F", 15), CRANK_PIN: v("F", 58)},
@@ -312,7 +309,7 @@ STEPS = [
          text=[BEHIND,
                "Hold the <b>cylinder foot</b> with its wide round socket up and the two small holes in its back "
                "toward the frame. Lower it over the piston until its two holes meet the lower pair of small holes in "
-               "the frame, below the window.",
+               "the frame.",
                "Put in %s <b>%s</b> from behind." % screws(FOOT_SCREWS),
                "The foot has to go on now: once the tube is on the piston, it cannot pass."]),
     dict(id="tube", title="Tube over the piston",

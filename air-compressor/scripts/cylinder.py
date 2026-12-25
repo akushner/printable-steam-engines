@@ -60,10 +60,11 @@ def head():
     revolve_cut(p, "XZ", YC, geo.rounded([(rs, HEAD[0] - 0.01), (rs + 1.0, HEAD[0] - 0.01), (rs, HEAD[0] + 1.0)], 0.0),
                 AXIS_Z, "Lead-in")
     p.cut("XY", HEAD[1], port(PORT_X), HEAD[1] - Z_CEIL + 0.01, "Outlet port", "negative")
-    # The inlet tongue bends down into a pocket that opens on the face the head prints on: a funnel, its
-    # sides at 45 degrees down to the ceiling, with the port straight through its middle.
-    p.cut("XY", HEAD[1], pocket(-PORT_X), HEAD[1] - Z_CEIL + 0.01, "Inlet pocket", "negative",
-          extra={"taper": -45.0})
+    # The inlet tongue bends down into a pocket that opens on the face the head prints on: straight vertical
+    # walls for INLET_STRAIGHT so the tongue's tip stays clear at full lift, then a 45 degree funnel to Z_CEIL.
+    p.cut("XY", HEAD[1], pocket(-PORT_X), INLET_STRAIGHT, "Inlet pocket entry", "negative")
+    p.cut("XY", HEAD[1] - INLET_STRAIGHT, pocket(-PORT_X), HEAD[1] - Z_CEIL - INLET_STRAIGHT + 0.01,
+          "Inlet pocket", "negative", extra={"taper": -45.0})
     p.cut("XY", HEAD[1], port(-PORT_X), HEAD[1] - Z_CEIL + 0.01, "Inlet port", "negative")
     p.hole("XY", HEAD[1], COVER_SCREWS, TAP, 10.0, "Cover screws", "negative")
     plate_screws(p, HEAD[0] + 3.0)
@@ -81,17 +82,26 @@ def cover():
     p = Part("head_cover", "Head cover", "clear")
     z0, z1 = COVER
     p.prism("XY", z0, OUTLINE, COVER_T, "Block")
-    # The outlet tongue bends up into a chamber that opens on the face the cover prints on: a gable, its
-    # sides at 45 degrees, stopped just short of their ridge, with the outlet through the ridge.
-    p.cut("XY", z0, pocket(PORT_X), CHAMBER_DEPTH, "Outlet chamber", extra={"taper": -45.0})
+    # The outlet tongue bends up into a chamber that opens on the face the cover prints on: straight vertical
+    # walls for CHAMBER_STRAIGHT so the reed tip does not choke against the sloping sides, then a 45 degree
+    # gable above it. The outlet bore cuts well below the gable ridge so the full round throat opens cleanly.
+    p.cut("XY", z0, pocket(PORT_X), CHAMBER_STRAIGHT, "Outlet chamber entry")
+    p.cut("XY", z0 + CHAMBER_STRAIGHT, pocket(PORT_X), CHAMBER_DEPTH, "Outlet chamber", extra={"taper": -45.0})
     p.cut("XY", z0, port(-PORT_X), None, "Inlet")
-    p.hole("XY", z1, OUTLET, 6.8, THREAD_LEN + 0.5, "Barb socket", "negative")
-    p.thread((OUTLET[0] + 3.4, OUTLET[1], z1 - THREAD_LEN / 2), THREAD_IN, "Barb socket thread")
-    p.hole("XY", z1 - THREAD_LEN - 0.5, OUTLET, 4.0, COVER_T - THREAD_LEN - 0.5 - CHAMBER_DEPTH + 0.01, "Outlet", "negative")
-    p.hole("XY", z1, COVER_SCREWS, 6.5, 6.0, "Screw heads", "negative")
-    p.hole("XY", z1 - 6.0, COVER_SCREWS, CLR, COVER_T - 6.0, "Screws", "negative")
+    sock_d = THREAD_LEN + 0.5
+    p.hole("XY", z1, OUTLET, BARB_TAP, sock_d, "Barb socket", "negative")
+    p.thread((OUTLET[0] + BARB_TAP / 2, OUTLET[1], z1 - THREAD_LEN / 2), THREAD_IN, "Barb socket thread")
+    # Extend the outlet bore past the 0.8 mm gable ridge to where the gable is wider than OUTLET_BORE:
+    # gable width at height h below the ridge is 0.8 + 2*h, so (OUTLET_BORE - 0.8)/2 + 0.5 mm below the ridge
+    # guarantees a full unobstructed round passage with zero side ledges.
+    ridge_z = z0 + CHAMBER_STRAIGHT + CHAMBER_DEPTH
+    outlet_depth = (z1 - sock_d) - ridge_z + (OUTLET_BORE - 0.8) / 2 + 0.5
+    p.hole("XY", z1 - sock_d, OUTLET, OUTLET_BORE, outlet_depth, "Outlet", "negative")
+    recess = COVER_T - 6.0          # keeps the same 6 mm of cover under the M3 x 16 screw heads as before
+    p.hole("XY", z1, COVER_SCREWS, 6.5, recess, "Screw heads", "negative")
+    p.hole("XY", z1 - recess, COVER_SCREWS, CLR, COVER_T - recess, "Screws", "negative")
     for x, y in COVER_SCREWS:
-        fastener("head_cover", "cover to head", "M3 x 16", (x, y, z1 - 6.0), (0, 0, 1), washer=False)
+        fastener("head_cover", "cover to head", "M3 x 16", (x, y, z1 - recess), (0, 0, 1), washer=False)
     p.write((-BLOCK_X + 3.0, YC, z0), "on its valve face (the chamber's roof bridges); no supports")
 
 
@@ -103,18 +113,19 @@ def barb(name, title, at, z0, ridges, bore, turn, copy_of=None, colour="brass"):
     bx, by = at
     zh = z0 + 4.0                           # top of the hexagon
     r_t = THREAD_OUT[0] / 2
-    prof = [(bore / 2, z0 - THREAD_LEN), (r_t - 0.5, z0 - THREAD_LEN), (r_t, z0 - THREAD_LEN + 0.5), (r_t, z0),
-            (4.5, z0), (4.5, zh)]
+    r_hex_core = BARB_HEX / 2 - 0.5
+    prof = [(bore / 2, z0 - BARB_THREAD_LEN), (r_t - 0.5, z0 - BARB_THREAD_LEN), (r_t, z0 - BARB_THREAD_LEN + 0.5),
+            (r_t, z0), (r_hex_core, z0), (r_hex_core, zh)]
     prof += [(r, zh + d) for d, r in ridges]
     p.revolve("XZ", by, geo.rounded([(bx + r, z) for r, z in prof], 0.0),
               {"origin": [bx, by, 0.0], "dir": [0.0, 0.0, 1.0]}, "Barb")
     corner = BARB_HEX / math.sqrt(3.0)
     p.prism("XY", z0, geo.rounded([geo.polar((bx, by), corner, 60.0 * k) for k in range(6)], 0.0), zh - z0, "Hexagon",
              holes=[((bx, by), bore)])
-    p.thread((bx + r_t, by, z0 - THREAD_LEN / 2), THREAD_OUT[1], "Thread")
+    p.thread((bx + r_t, by, z0 - BARB_THREAD_LEN / 2), THREAD_OUT[1], "Thread")
     if turn:
         p.raw("solid.move", bodies=[title], angle=turn, axis=[0.0, 0.0, 1.0], origin=[bx, by, 0.0], name="Screwed home")
-    flat = geo.polar((bx, by), BARB_HEX / 2 - 0.01, -90.0 + turn)
+    flat = geo.polar((bx, by), BARB_HEX / 2, -90.0 + turn)
     if copy_of:
         p.write(None, copy_of=copy_of)
     else:
@@ -133,5 +144,5 @@ def build():
     head()
     valve_sheet()
     cover()
-    barb("barb", "Outlet barb", OUTLET, COVER[1], BARB_RIDGES, 3.0, BARB_TURN)
+    barb("barb", "Outlet barb", OUTLET, COVER[1], BARB_RIDGES, BARB_BORE, BARB_TURN)
     tube()

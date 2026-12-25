@@ -30,13 +30,37 @@ assert -(NUT_SLOT_X + NUT[1]) - (float(SHAFT_KEY) - float(SHAFT_BORE) / 2) >= 1.
 assert HUB_D / 2 - math.hypot(NUT_SLOT_X, NUT[0] / 2) >= 1.2, "the hub has no wall left outside the nut's slot"
 assert SET_Y - NUT_CORNER > DISC_WEB, "the nut's slot would go deeper than the counterweight: is that meant?"
 PIN_NUT_DEPTH = 2.5             # the crank pin's nut: how deep its pocket is in the back of the web
+# Four pockets in the back of the crank disc, each holding two stacked 1/8 oz stick-on steel wheel
+# weights (8 segments = 28.4 g steel). Placed at +-75 and +-140 deg from the crank pin (r = 21 mm), they
+# bring the reciprocating balance factor from ~9% to ~52% and raise flywheel inertia by ~1.5x.
+WEIGHT_POCKET_R = 21.0
+WEIGHT_POCKET_RAD = WEIGHT_L + 0.46     # 13.7 mm radial
+WEIGHT_POCKET_TAN = WEIGHT_W + 0.45     # 11.0 mm tangential
+WEIGHT_POCKET_DEPTH = 2 * WEIGHT_T + 0.5  # 9.5 mm deep from DISC_RIM (-3.0 to -12.5; 3.5 mm solid front wall)
+WEIGHT_ANGLES = (75.0, 140.0, 220.0, 285.0)
+WEIGHT_SECTOR = 135.0           # solid counterweight sector half-angle from away (+-135 deg -> leaves +-45 deg open at crank pin)
+assert DISC_RIM - WEIGHT_POCKET_DEPTH - DISC_FRONT >= 3.0, "front wall behind weight pockets is too thin"
+assert WEIGHT_POCKET_R - WEIGHT_POCKET_RAD / 2 - HUB_D / 2 >= 3.0, "weight pockets too close to hub"
+assert DISC_D / 2 - math.hypot(WEIGHT_POCKET_R + WEIGHT_POCKET_RAD / 2, WEIGHT_POCKET_TAN / 2) >= 3.0, \
+    "weight pockets too close to outer rim"
 EYES = (8.0, 7.0)               # the rod's eyes: outside radius at the big end, at the small end
 CHEEK = 3.0                     # thickness of each of the piston's two cheeks, which hold the wrist pin
 
 
+def _weight_pocket(c, angle_deg):
+    """Rectangular pocket (WEIGHT_POCKET_RAD x WEIGHT_POCKET_TAN) centred at radius WEIGHT_POCKET_R, angle_deg."""
+    a = math.radians(angle_deg)
+    ca, sa = math.cos(a), math.sin(a)
+    hr, ht = WEIGHT_POCKET_RAD / 2, WEIGHT_POCKET_TAN / 2
+    pts = [(c[0] + (WEIGHT_POCKET_R + u) * ca - v * sa, c[1] + (WEIGHT_POCKET_R + u) * sa + v * ca)
+           for u, v in ((-hr, -ht), (hr, -ht), (hr, ht), (-hr, ht))]
+    return geo.rounded(pts, 0.8)
+
+
 def crank_disc():
-    """Front face flat, so it prints on it. Behind the web, the half away from the crank pin is solid to
-    the rim's back: that is the counterweight. The set screw comes in through it, onto the shaft's flat."""
+    """Front face flat, so it prints on it. Behind the web, a 270 degree sector away from the crank pin
+    is solid to the rim's back and carries four pockets for 8 x 1/8 oz stick-on steel wheel weights (two
+    stacked in each pocket). The set screw comes in through the back, onto the shaft's flat."""
     p = Part("crank_disc", "Crank disc", "red")
     c = (0.0, ZA)
     pin = crank_pin()
@@ -44,9 +68,12 @@ def crank_disc():
     p.disc("XZ", DISC_RIM, c, DISC_D, span + DISC_RIM, "Rim", "negative", hole=2 * RIM_IN)
     p.disc("XZ", DISC_WEB, c, 2 * RIM_IN + 0.2, DISC_WEB - DISC_FRONT, "Web", "negative")
     p.disc("XZ", DISC_HUB, c, HUB_D, DISC_HUB - DISC_FRONT, "Hub", "negative")
-    away = math.degrees(math.atan2(pin[1] - ZA, pin[0])) + 180.0
-    p.prism("XZ", DISC_RIM, geo.arc_band(c, HUB_D / 2 - 0.1, RIM_IN + 0.1, away - 90.0, away + 90.0, False),
+    pin_ang = math.degrees(math.atan2(pin[1] - ZA, pin[0]))
+    away = pin_ang + 180.0
+    p.prism("XZ", DISC_RIM, geo.arc_band(c, HUB_D / 2 - 0.1, RIM_IN + 0.1, away - WEIGHT_SECTOR, away + WEIGHT_SECTOR, False),
             DISC_RIM - DISC_WEB + 0.01, "Counterweight", "negative")
+    p.cut("XZ", DISC_RIM + 0.01, [_weight_pocket(c, pin_ang + a) for a in WEIGHT_ANGLES],
+          WEIGHT_POCKET_DEPTH + 0.01, "Weight pockets", "negative")
     # the bore: round, then a key across it that fits the shaft's flat
     p.hole("XZ", DISC_HUB + 0.01, c, SHAFT_BORE, None, "Shaft bore", "negative")
     key = float(SHAFT_KEY) - float(SHAFT_BORE) / 2
@@ -107,11 +134,11 @@ def conrod():
 
 
 def piston():
-    """A cup: a solid crown with the O-ring groove, a thin skirt, and two cheeks inside that hold the
-    wrist pin (an M3 screw put in through a hole in the front of the skirt)."""
+    """A cup: a cored crown (3 mm top wall, lightened to reduce reciprocating mass) with the O-ring groove,
+    a thin skirt, and two cheeks inside that hold the wrist pin (an M3 screw put in through the skirt)."""
     p = Part("piston", "Piston", "steel")
-    # The piston prints crown down, so the groove's wall toward the skirt is a roof: it slopes at 45
-    # degrees, as the head's groove does, and needs no support.
+    # The piston prints crown down, so the groove's wall toward the skirt is a roof (sloping at 45 degrees),
+    # and the crown core pocket opens straight up with zero overhangs.
     zp = wrist_z()
     top = zp + PIN_DOWN
     r, rg, ri = float(PISTON_D) / 2, PISTON_GROOVE / 2, float(PISTON_D) / 2 - SKIRT
@@ -120,6 +147,10 @@ def piston():
             (ri, top - PISTON_LEN), (ri, top - CROWN_SOLID), (0.0, top - CROWN_SOLID)]
     p.revolve("XZ", YC, geo.rounded(prof, 0.0), AXIS_Z, "Crown and skirt")
     gap = BRG[2] / 2 + float(RING_H)            # the cheeks' inner faces, either side of the rod's mid plane
+    # Lightening pocket strictly between the cheeks, leaving a 3.0 mm solid crown top and zero overhangs
+    # under the cheeks when printed crown down.
+    p.cut("XY", top - CROWN_SOLID - 0.01, geo.rect((-8.0, YC - gap + 0.2), (8.0, YC + gap - 0.2), 1.5),
+          CROWN_SOLID - 3.0 + 0.01, "Crown lightening pocket")
     cheek = geo.rect((-ri + 0.1, zp - 6.0), (ri - 0.1, top - CROWN_SOLID + 0.01), 0.0)
     p.prism("XZ", YC - gap, cheek, CHEEK, "Front cheek", "negative")
     p.prism("XZ", YC + gap, cheek, CHEEK, "Back cheek")

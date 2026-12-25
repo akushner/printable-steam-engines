@@ -19,6 +19,7 @@ FILAMENT = {"iron": "Grey PETG", "clear": "Clear PETG", "red": "Red", "steel": "
             "tpu": "TPU"}
 SLICE_ALL = {"wall_loops": "3", "sparse_infill_density": "15%", "brim_type": "no_brim"}
 AIRTIGHT = {"wall_loops": "5", "top_shell_layers": "6", "bottom_shell_layers": "6"}
+STIFF = dict(AIRTIGHT, sparse_infill_density="40%")
 FINE = {"layer_height": "0.12"}
 SOLID = {"sparse_infill_density": "100%"}
 SHEET = {"layer_height": "0.2", "initial_layer_print_height": "0.2", "sparse_infill_density": "100%"}
@@ -42,13 +43,18 @@ BARB = dict(SOLID, **FINE, enable_support="1", support_type="tree(auto)", suppor
             support_interface_top_layers="3", support_interface_spacing="0", overhang_1_4_speed="60",
             overhang_2_4_speed="30", overhang_3_4_speed="10")
 SUPPORT_FILAMENT = {"barb": "Clear PETG", "sensor_barb": "Clear PETG"}
-SLICE = {"head": AIRTIGHT, "head_cover": AIRTIGHT, "foot": AIRTIGHT, "tank_manifold": dict(AIRTIGHT, **SOLID),
-         "tank_nut": SOLID, "fit_test": AIRTIGHT, "crank_disc": SOLID, "piston": dict(FINE, **SOLID),
+SLICE = {"frame": STIFF, "base": STIFF, "head": AIRTIGHT, "head_cover": AIRTIGHT, "foot": AIRTIGHT,
+         "tank_manifold": dict(AIRTIGHT, **SOLID),
+         "tank_nut": SOLID, "fit_test": AIRTIGHT, "crank_disc": SOLID,
+         "piston": dict(FINE, wall_loops="4", sparse_infill_density="25%"),
          "conrod": SOLID, "pin_washer": SOLID, "barb": BARB,
-         "sensor_barb": BARB, "valve_sheet": SHEET, "tank_gasket": SHEET,
+         "sensor_barb": BARB, "barb_cradle": dict(FINE, **SOLID), "barb_flat": dict(FINE, **SOLID),
+         "barb_45": dict(FINE, **SOLID), "valve_sheet": SHEET, "tank_gasket": SHEET,
          "foot_pad": SOLID}
 FIT_PLATE = "Fit test"
+BARB_TEST_PLATE = "Barb tests"
 FIRST = ("fit_test",)
+BARB_TESTS = ("barb_cradle", "barb_flat", "barb_45")
 
 
 def manifest(name, designs):
@@ -56,11 +62,12 @@ def manifest(name, designs):
     for d in designs:
         src = sc.COPIES.get(d, d)
         count[src] = count.get(src, 0) + 1
-    return {"name": name, "defaults": SLICE_ALL, "mixed_plates": [FIT_PLATE],
+    return {"name": name, "defaults": SLICE_ALL, "mixed_plates": [FIT_PLATE, BARB_TEST_PLATE],
             "filaments": [{"name": n, "colour": c, "type": t} for n, c, t in FILAMENTS],
             "parts": [dict({"name": nm, "title": title, "stl": "../../stl/%s.stl" % nm,
                             "filament": FILAMENT[sc.LOOK[nm]], "settings": SLICE.get(nm, {}),
-                            "plate": FIT_PLATE if nm in FIRST else None, "optional": False},
+                            "plate": FIT_PLATE if nm in FIRST else BARB_TEST_PLATE if nm in BARB_TESTS else None,
+                            "optional": False},
                            **({"count": count[nm]} if count[nm] > 1 else {}),
                            **({"support": SUPPORT_FILAMENT[nm]} if nm in SUPPORT_FILAMENT else {}))
                       for nm, title, note, hw in sc.PARTS if nm in count]}

@@ -38,7 +38,7 @@ SHAFT_BORE = param("shaft_bore_d", 6.15, "the crank disc's bore on the motor's 6
 SHAFT_KEY = param("shaft_key", 5.6, "the crank disc's bore across its flat: the shaft's is 5.5")
 
 # ------------------------------------------------------------------ datums
-ZB = 5.0                        # top of the base
+ZB = 7.5                        # top of the base
 ZA = 42.0                       # the motor's shaft
 PHI0 = 90.0                     # crank angle the parts are modelled at, from top dead centre
 R = 16.0                        # crank radius: a 32 mm stroke
@@ -95,28 +95,41 @@ FOOT = (Z_TUBE[0] - 6.0, Z_TUBE[0] + 7.0)        # the foot the tube stands in: 
 HEAD = (Z_CEIL - 12.0, Z_CEIL + 4.0)             # the head: bottom, top (its valve face)
 HEAD_GROOVE_Z = Z_CEIL - 4.0                     # the groove's flat wall, the side toward the valves
 VALVE_T = param("valve_t", 0.6, "thickness of the TPU valve sheet: three layers of 0.2")
-COVER_T = 12.0
+COVER_T = 17.0                  # deep enough for 8.5 mm M8 x 1.25 brass barb sockets above the enlarged outlet chamber
 COVER = (HEAD[1] + float(VALVE_T), HEAD[1] + float(VALVE_T) + COVER_T)
 BLOCK_X = 21.0                  # the head and the foot: half their width
 BLOCK_Y = (Y_FRAME[0], YC - 21.0)                # their back (on the plate) and front faces
 
 # The reed valves. Each is a tongue cut in the sheet on three sides, over a port 6 x 8 mm. The inlet's
-# tongue bends down into a pocket in the head, the outlet's up into the cover's chamber.
+# tongue bends down into a pocket in the head, the outlet's up into the cover's chamber. Both pockets
+# start with straight vertical walls (INLET_STRAIGHT, CHAMBER_STRAIGHT) before tapering at 45 degrees, so
+# the tongue's tip and sides keep full clearance at full lift instead of pinching against a sloping wall.
 PORT = (3.0, 4.0)               # half width (x), half length (y) of a port
 PORT_X = 7.0                    # ports' centres either side of the axis: inlet at -x, outlet at +x
 TONGUE = (5.0, -10.0, 6.5)      # half width, root and tip (y from the axis)
 SLIT = 0.6                      # the cut round a tongue
-LIFT = 1.5                      # how far each tongue can bend before its edges meet the pocket's sloping sides
-CHAMBER_DEPTH = TONGUE[0] + LIFT - 0.4   # the outlet chamber in the cover: its 45 degree sides stop 0.8 mm apart
+LIFT = 1.5                      # horizontal margin around each tongue inside its pocket
+INLET_STRAIGHT = 1.5            # straight vertical entry of the inlet pocket in the head before 45 deg taper
+CHAMBER_STRAIGHT = 2.0          # straight vertical entry of the outlet chamber in the cover before 45 deg gable
+CHAMBER_DEPTH = TONGUE[0] + LIFT - 0.4   # 45 degree gable height above the straight entry (stops 0.8 mm wide)
 COVER_SCREWS = [(sx * 16.5, YC + sy * 14.0) for sx in (-1, 1) for sy in (-1, 1)]
 BLOCK_SCREW_X = 17.5            # the head's and the foot's screws from the plate, either side
 
-# Hose barbs screw in, as on the engine: an M8 x 1.25 thread in the part, a smaller one on the barb for
-# a printed fit, a hexagon to turn it by, and ridges for a 5 to 6 mm tube.
-THREAD_IN, THREAD_OUT, THREAD_LEN = "M8x1.25", (7.6, "M7.6x1.25"), 5.0
+# Stick-on 1/8 oz steel wheel weight segments (same bought strips as the steam engines in this repo)
+WEIGHT_W, WEIGHT_L, WEIGHT_T = 10.55, 13.24, 4.5    # along strip, across strip, thickness on tape (mm)
+WEIGHT_G = 28.35 / 8.0                              # 3.544 g per 1/8 oz segment
+
+# Hose barbs use the repo-standard M8 x 1.25 thread so machined brass M8 x 1.25 barbs (6 mm or 8 mm hose)
+# and printed barbs both fit. Sockets are 8.5 mm deep (THREAD_LEN = 8.0) for bought brass barbs; printed
+# barbs use a 6.0 mm threaded stub with a 4.0 mm bore (3.2x lower backpressure than the old 3.0 mm bore).
+THREAD_IN, THREAD_OUT, THREAD_LEN = "M8x1.25", (7.6, "M7.6x1.25"), 8.0
+BARB_THREAD_LEN = 6.0           # printed barb's male thread length
+BARB_TAP = 6.8                  # tap bore diameter for M8 x 1.25
 BARB_HEX = 10.0
-BARB_RIDGES = ((0.0, 2.75), (1.4, 2.75), (1.4, 3.6), (5.4, 2.75), (5.4, 3.6), (9.4, 2.75), (9.4, 3.6),
-               (13.4, 2.75), (14.9, 2.2), (14.9, 1.5))
+BARB_BORE = 4.0                 # printed hose barb through-bore (1.03 mm wall at M7.6 x 1.25 thread root)
+OUTLET_BORE = 5.0               # head cover throat from the outlet chamber into the barb socket
+BARB_RIDGES = ((0.0, 2.9), (1.4, 2.9), (1.4, 3.6), (5.4, 2.9), (5.4, 3.6), (9.4, 2.9), (9.4, 3.6),
+               (13.4, 2.9), (14.9, 2.5), (14.9, BARB_BORE / 2))
 # the small one, for the pressure sensor's 2.5 to 3 mm silicone tube
 SENSOR_RIDGES = ((0.0, 1.6), (1.2, 1.6), (1.2, 2.0), (4.2, 1.45), (4.2, 2.0), (7.2, 1.45), (8.2, 1.2),
                  (8.2, 0.75))

@@ -19,10 +19,11 @@ import running_gear   # noqa: E402
 import cylinder       # noqa: E402
 import tank           # noqa: E402
 import fit_test       # noqa: E402
+import barb_tests     # noqa: E402
 import assembly       # noqa: E402
 import printing       # noqa: E402
 
-MODULES = [frame, running_gear, cylinder, tank, fit_test]
+MODULES = [frame, running_gear, cylinder, tank, fit_test, barb_tests]
 
 
 if __name__ == "__main__":

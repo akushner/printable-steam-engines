@@ -6,8 +6,10 @@ import os
 import solidcraft as sc
 from layout import *  # noqa: F401,F403
 
-# printed or bought, but not part of the pump: the tank's manifold sits on a bottle, the coupon is a test
-LOOSE = ("fit_test", "tank_manifold", "tank_gasket", "tank_nut", "sensor_barb", "tank_barb_in", "tank_barb_out")
+# printed or bought, but not part of the pump: the tank's manifold sits on a bottle, the coupon and barb
+# variants are tests
+LOOSE = ("fit_test", "tank_manifold", "tank_gasket", "tank_nut", "sensor_barb", "tank_barb_in", "tank_barb_out",
+         "barb_cradle", "barb_flat", "barb_45")
 FIXED = ["frame", "motor", "foot", "head", "valve_sheet", "head_cover", "barb", "tube",
          "foot_pad", "foot_pad_2", "foot_pad_3", "foot_pad_4"]
 RIGID = [("crank_disc", "motor_shaft"), ("crank_disc", "pin_washer"), ("crank_disc", "pin_washer_2"),

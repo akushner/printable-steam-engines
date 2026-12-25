@@ -137,7 +137,7 @@ def where(f):
 def pump_only(part, body=""):
     """Is this body part of the pump as it stands on the table? Not the tank's fitting, which is modelled
     beside it, and not the screws that go down into a board."""
-    return part not in TANK and not body.startswith("#4")
+    return part not in TANK and not body.startswith("#8")
 
 
 def count(d, word):
@@ -212,7 +212,7 @@ way up it pushes that air out through the <b>outlet valve</b> to the hose barb o
 <p>Both valves are <b>reeds</b>: tongues cut on three sides in one thin sheet of soft plastic, which lies between
 the <b>cylinder head</b> and the <b>head cover</b>. Each tongue lies over a hole. Air going the right way lifts it and gets
 past. Air trying to go back presses it shut.</p>
-<p>The disc is the flywheel too. The half of it away from the crank pin is solid: that is the counterweight.</p>
+<p>The disc is the flywheel too: four pockets in its back hold eight 1/8 oz stick-on steel wheel weights (two stacked per pocket) for balance and smoother torque.</p>
 <p>The piston sweeps %.1f cm³ each turn. The motor turns up to %d times a minute, so the pump can move at most
 %.2f litres of air a second, and less once it has pressure to work against. It is made for a little pressure and a
 steady flow, which is what the steam engines in this collection want. A soda bottle between the pump and the
@@ -251,7 +251,7 @@ GROUPS = [
     ("What turns and slides", ["crank_disc", "conrod", "pin_washer", "piston"]),
     ("Cylinder", ["foot", "head", "valve_sheet", "head_cover", "barb"]),
     ("The tank's fitting", ["tank_manifold", "tank_gasket", "tank_nut", "sensor_barb"]),
-    ("Print this first", ["fit_test"]),
+    ("Print this first / barb tests", ["fit_test", "barb_cradle", "barb_flat", "barb_45"]),
 ]
 
 
@@ -324,8 +324,9 @@ def hardware(doc, d, numbers):
                  "the cylinder. Cut it to length with its ends square and smooth (page {gauges})", "tube"))
     rows.append(("Soda bottle, 1 to 2 litres, with its cap", 1, "the tank: it evens out the pump's puffs (page "
                  "{running})", None))
-    rows.append(("Soft hose, 5 to 6 mm wide inside", "2 pieces", "from the pump to the tank, and from the tank to the "
-                 "engine: as long as each run needs", None))
+    rows.append(("Stick-on wheel weights, 1/8 oz", 8,
+                 "10.55 × 13.24 × 4.5 mm: two stacked in each of the crank disc's four back pockets", None))
+    rows.append(("Soft silicone hose, 6 mm (1/4 in) ID", "2 pieces", "pump to tank, and tank to engine: as long as each run needs", None))
     rows.append(("Silicone tube, 2.5 to 3 mm wide inside", "", "from the tank's sensor barb to a pressure sensor. Until "
                  "you have one, a short piece folded over closes the barb", None))
     rows.append(("Silicone grease, PTFE tape", "", "the O-rings and the inside of the tube; the barbs' threads", None))
@@ -333,19 +334,19 @@ def hardware(doc, d, numbers):
                  "a %d A slow-blow fuse (T%dA, 5 × 20 mm) in an inline holder, and %d AWG stranded wire, red and black: "
                  "see “Power” on page {running}" % (FUSE_A, FUSE_A, WIRE_AWG), None))
     for spec, uses in gp.other_fasteners(d["model"]).items():
-        rows.append((gp.fraction(spec), len(uses), "only if you fix the pump to a board (step %s). Brass ones take a "
-                     "#0 square bit" % numbers["board"], None))
-    tr = "".join('<tr><td style="width:0.55in;padding:2pt 5pt">%s</td><td style="padding:2pt 5pt"><b>%s</b><br><span class="muted small">%s</span></td>'
+        rows.append((gp.fraction(spec), len(uses), "only if you fix the pump to a board (step %s)" % numbers["board"],
+                     None))
+    tr = "".join('<tr><td style="width:0.55in;padding:1.2pt 5pt">%s</td><td style="padding:1.2pt 5pt"><b>%s</b><br><span class="muted small">%s</span></td>'
                  '<td class="q">%s</td></tr>' % (gp.table_picture(pic), E(t), E(w), q) for t, q, w, pic in rows)
     body = band("What you need · 2", "Hardware and supplies")
     body += '<table>%s</table>' % tr
     # the hub's gap to the two heads it passes over, as modelled. The gauge of the disc's step sets it a little
     # smaller, and guide_steps.py checks that it stays clear
     assert 0.3 <= -DISC_HUB - BUTTON_H < 0.6, "the words below say about half a millimetre"
-    body += """<div class="box tip small" style="margin-top:8pt"><b>Button heads.</b> The crank disc's hub, the thick
+    body += """<div class="box tip small" style="margin-top:5pt"><b>Button heads.</b> The crank disc's hub, the thick
 middle round its hole for the shaft, turns about half a millimetre in front of the heads of the motor's top two
 screws. A taller head, such as a socket cap screw's, would touch it.</div>
-<div class="box small" style="margin-top:8pt"><b>Running it from a controller.</b> A microcontroller board with
+<div class="box small" style="margin-top:5pt"><b>Running it from a controller.</b> A microcontroller board with
 a pressure sensor is to stop the motor at 20 kPa (not in this folder yet). Until then, switch it yourself, and keep
 the outlet open: to the tank and a running engine, or to the open air.</div>"""
     return doc.page(body, "Hardware and supplies")
@@ -421,8 +422,7 @@ O-ring there.</li></ul></div>
 <li>A drill, with a %s bit and one or two smaller ones to start with, for the bottle's cap</li>
 <li>A %g mm spanner and needle-nose pliers, for the barbs</li>
 <li>A soldering iron or two clip leads, for the motor</li>
-<li>For a board: a 1/16 in drill (5/64 in for oak), a %s drill for the printed foot pads, and a screwdriver with a
-shank 6 in long (a #0 square bit for brass screws)</li></ul></div></div>""" % (
+<li>For a board: a 3/32 in drill (7/64 in for oak), a %s drill for the printed foot pads, and a screwdriver</li></ul></div></div>""" % (
         TUBE_MIN, TUBE_MAX, TUBE_CUT, GAUGE[0], numbers["gear_on"], GAUGE_MM, CAP_DRILL, BARB_HEX, PEG_DRILL)
     assert abs(GAUGE[1] - 2.0) < 0.05, "the tools list offers a second 2 mm hex key in place of the gauge"
     return doc.page(body, "Life-size gauges")
@@ -448,18 +448,23 @@ def settings_check(d):
     def any_of(key):
         return {n for n, st in made.items() if key in st}
 
-    walled, sheets, barbs = {"foot", "head", "head_cover", "tank_manifold", "fit_test"}, {"valve_sheet", "tank_gasket"}, \
-        {"barb", "sensor_barb"}
+    walled, stiff, sheets, barbs = {"frame", "base", "foot", "head", "head_cover", "tank_manifold", "fit_test"}, \
+        {"frame", "base"}, {"valve_sheet", "tank_gasket"}, {"barb", "sensor_barb"}
+    barb_tests = {"barb_cradle", "barb_flat", "barb_45"}
     for words, got, want in (
             ("five walls and six top and bottom layers",
              having(wall_loops="5", top_shell_layers="6", bottom_shell_layers="6"), walled),
-            ("five walls", any_of("wall_loops") | any_of("top_shell_layers") | any_of("bottom_shell_layers"), walled),
+            ("five walls or four walls (piston)",
+             any_of("wall_loops") | any_of("top_shell_layers") | any_of("bottom_shell_layers"), walled | {"piston"}),
+            ("40% infill", having(sparse_infill_density="40%"), stiff),
+            ("25% infill (piston)", having(sparse_infill_density="25%"), {"piston"}),
             ("solid", having(sparse_infill_density="100%"),
-             {"crank_disc", "conrod", "piston", "pin_washer", "tank_manifold", "tank_nut", "foot_pad"} | barbs | sheets),
-            ("solid", any_of("sparse_infill_density"), having(sparse_infill_density="100%")),
-            ("0.12 mm layers", having(layer_height="0.12"), {"piston"} | barbs),
+             {"crank_disc", "conrod", "pin_washer", "tank_manifold", "tank_nut", "foot_pad"} | barbs | barb_tests | sheets),
+            ("solid, 40% or 25% infill", any_of("sparse_infill_density"),
+             having(sparse_infill_density="100%") | stiff | {"piston"}),
+            ("0.12 mm layers", having(layer_height="0.12"), {"piston"} | barbs | barb_tests),
             ("0.2 mm layers, the first too", having(layer_height="0.2", initial_layer_print_height="0.2"), sheets),
-            ("0.12 or 0.2 mm layers", any_of("layer_height"), {"piston"} | barbs | sheets),
+            ("0.12 or 0.2 mm layers", any_of("layer_height"), {"piston"} | barbs | barb_tests | sheets),
             ("tree support under the barbs", having(enable_support="1", support_type="tree(auto)"), barbs),
             ("no support but under the barbs", any_of("enable_support"), barbs)):
         assert got == want, "the printing page's boxes say %r for %s, the print project for %s" % (
@@ -511,9 +516,10 @@ already lying on the face it prints on, for any other slicer.</p>
 <li>0.20 mm layers, three walls, 15 %% infill, no brim, except as below. The table gives each plate's
 plastic.</li>
 <li><b>Five walls and six top and bottom layers</b> for the cylinder head, the head cover and the tank manifold,
-so that they hold air. The cylinder foot and the fit test print the same way.</li>
-<li><b>Solid (100 %% infill)</b> for the crank disc, which is the flywheel: solid, it is heavier. Also for the
-connecting rod, the piston, the pin washers, the barbs, the tank manifold and its nut, and the foot pads.</li>
+so that they hold air; the cylinder foot and the fit test print the same way. The <b>frame and base</b> use the
+same shells with <b>40 %% infill</b>, so the frame stays stiff under load.</li>
+<li><b>Solid (100 %% infill)</b> for the crank disc, connecting rod, pin washers, barbs (and barb test prints),
+tank manifold, tank nut, and foot pads. The <b>piston</b> prints with 4 walls and 25 %% infill to keep it light.</li>
 <li><b>0.12 mm layers</b> for the piston and the barbs.</li>
 <li>The <b>valve sheet</b> and the tank gasket: solid, in %g mm layers, the first layer too. The sheet is %d
 layers, %g mm. No TPU yet? Cut them from rubber (page {rubber}).</li></ul></div>
@@ -651,7 +657,7 @@ GASKET_D = PUCK_D - 2.0         # the tank gasket, as tank.py makes it
 STOP_HOLE = 1.5                 # a punched hole at each end of a tongue's cut: a cut that ends in a hole tears on less
 RUBBER_T = (1.0, 1.6)           # the rubber sheets the guide names, mm: 1 mm (or 1/32 in), and 1/16 in to try next
 COVER_SCREW_LEN = 16.0          # the head cover's screws
-COVER_SCREW_SEAT = 6.0          # how far below the cover's top their heads sit, as cylinder.py cuts the recesses
+COVER_SCREW_SEAT = COVER_T - 6.0  # how far below the cover's top their heads sit, as cylinder.py cuts the recesses
 # the thickest sheet must leave the cover's screws twice their width of thread in the head
 assert COVER_SCREW_LEN - (COVER_T - COVER_SCREW_SEAT) - max(RUBBER_T) >= 6.0, "a 1/16 in rubber sheet is too thick"
 
