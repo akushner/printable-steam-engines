@@ -17,8 +17,9 @@ COLOURS = {"grey": "#d5d9dc"}
 sc.start(os.path.join(HERE, "build"), COLOURS)
 
 import tube_jig           # noqa: E402
+import gasket_templates   # noqa: E402
 
-MODULES = [tube_jig]
+MODULES = [tube_jig, gasket_templates]
 
 # What plates.py tells the slicer: one filament, and the settings that differ from the slicer's own
 FILAMENTS = [("Light grey", COLOURS["grey"], "PLA")]

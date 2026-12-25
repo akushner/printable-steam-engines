@@ -124,7 +124,7 @@ Never connect it to an air line without a regulator turned right down.</p></div>
 
 
 ENGINE_GROUPS = [
-    ("Cylinder and valve", ["cylinder", "legs_front", "legs_rear", "barb", "piston", "gland_piston", "valve", "valve_driver",
+    ("Cylinder and valve", ["cylinder", "legs", "barb", "piston", "gland_piston", "valve", "valve_driver",
                             "gland_valve", "valve_knuckle"]),
     ("Base, frame and flywheel", ["base", "frame", "pedestal_front", "pedestal_rear", "flywheel", "flywheel_tyre",
                                   "crosshead", "conrod", "crank_web", "return_crank"]),
@@ -203,10 +203,10 @@ def hardware(doc, d):
                          ("front pedestal" if "687" in title else "rear pedestal"),
                          gp.rod_icon(int(rod.group(1)), int(rod.group(2))) if rod else name))
     rows.append(("Clear acrylic sheet, 2 mm, at least 65 × 76 mm", 1, "the window (page {window})", None))
-    rows.append(("Soft tube, 5–6 mm bore", "", "from the pump to the inlet barb", None))
+    rows.append(("Soft tube, 5–6 mm bore, and PTFE thread tape", "", "the tube from the pump to the inlet barb; a turn "
+                 "of tape round the barb's thread", None))
     rows.append(("Silicone grease, and thin oil", "", "grease for the piston, the valve and the window's face; "
                  "oil for the rods and the bearings", None))
-    rows.append(("PTFE thread tape", "", "a turn round the inlet barb's thread", None))
     rows.append(("Rubber band or round belt, up to 2 mm", "optional", "to drive something from the flywheel", None))
     tr = "".join('<tr><td style="width:0.55in;padding:2pt 5pt">%s</td><td style="padding:2pt 5pt"><b>%s</b><br><span class="muted small">%s</span></td>'
                  '<td class="q">%s</td></tr>' % (gp.table_picture(pic, "0.36in"), E(t), E(w), q) for t, q, w, pic in rows)

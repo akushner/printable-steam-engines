@@ -22,15 +22,17 @@ from solidcraft import Part, param, r4
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def plan(model, *names):
-    """Numbers from a model's plan, its scripts/layout.py. Each plan is read by a Python of its own: two
-    cannot be loaded side by side, because both are called layout and both name their own fits. That
-    Python runs in the model's scripts folder, which is how the model's own fits.json, if it has one, is
-    found; the jigs' fits are kept from it."""
+def plan(model, *names, module="layout"):
+    """Numbers from a model's plan, its scripts/layout.py, or from another of its modules. Each plan is read
+    by a Python of its own: two cannot be loaded side by side, because both are called layout and both name
+    their own fits. That Python runs in the model's scripts folder, which is how the model's own fits.json,
+    if it has one, is found; the jigs' fits are kept from it."""
     scripts = os.path.join(ROOT, model, "scripts")
     # whatever the plan prints goes to the error stream, so that the answer is all there is to read
-    code = ("import json, sys; out = sys.stdout; sys.stdout = sys.stderr; import layout; "
-            "out.write(json.dumps([float(getattr(layout, n)) for n in %r]))" % (list(names),))
+    # a number comes back as a float, and a tuple or list of them as a list
+    code = ("import json, sys; out = sys.stdout; sys.stdout = sys.stderr; import %s as m\n"
+            "def num(v): return [num(x) for x in v] if isinstance(v, (list, tuple)) else float(v)\n"
+            "out.write(json.dumps([num(getattr(m, n)) for n in %r]))" % (module, list(names)))
     env = {k: v for k, v in os.environ.items() if k != "FITS"}
     env["PYTHONPATH"] = os.pathsep.join([os.path.join(ROOT, "lib"), scripts])
     r = subprocess.run([sys.executable, "-B", "-c", code], cwd=scripts, env=env, capture_output=True, text=True)
@@ -39,7 +41,7 @@ def plan(model, *names):
             raise ValueError(r.stderr[-800:])
         return json.loads(r.stdout)
     except ValueError as e:
-        raise SystemExit("could not read %s from %s/scripts/layout.py:\n%s" % (", ".join(names), model, e))
+        raise SystemExit("could not read %s from %s/scripts/%s.py:\n%s" % (", ".join(names), model, module, e))
 
 
 TUBE_OD, TUBE_ID, PUMP_LEN = plan("air-compressor", "TUBE_OD", "TUBE_ID", "TUBE_LEN")

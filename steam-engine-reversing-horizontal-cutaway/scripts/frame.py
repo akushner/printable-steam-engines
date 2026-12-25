@@ -40,6 +40,13 @@ SLOT_Y = (PED_Y[0][1] + 0.85, PED_Y[1][0])      # 1.65 in front of the wheel; th
 # bearings lines the pedestals up, and then they are tightened.
 PED_SCREW_X = 5.5
 X_FLANGE = (-162.0, -158.0)
+# The frame is screwed to an arm of the front pedestal here (x, height above the axis), on its spine. Without
+# it the frame only hung on the pedestal's boss and was a 160 mm cantilever off the cylinder, free to swing
+# toward the viewer, taking the motion bracket and the expansion link with it. The screw is far enough out
+# that its head and washer miss the crank web turning in front of the frame.
+FRAME_LUG = (-26.5, 5.0)
+FRAME_LUG_R = 4.5               # the arm's round end, about the screw
+assert math.hypot(*FRAME_LUG) - 3.5 > 22.0 + 1.0, "the frame screw's washer would meet the crank web"
 X_GUIDE_END = -81.5             # free end of the lower guide bar
 QUAD_R = (31.0, 37.0)
 
@@ -245,7 +252,12 @@ def pedestal_front():
     p = Part("pedestal_front", "Front pedestal", "iron")
     ya, yb = PED_Y[0]
     p.prism("XZ", yb, bell(), yb - ya, "Pedestal", "negative")
+    # an arm reaching toward the cylinder behind the frame's spine, its face against the frame's back,
+    # for the screw that ties the frame to the pedestal
+    p.prism("XZ", yb, geo.tapered(ax((0.0, 0.0)), 7.5, ax(FRAME_LUG), FRAME_LUG_R), yb - Y_FRAME[1], "Frame arm",
+            "negative")
     p.disc("XZ", ya, (0, ZA), 14.0, ya - Y_FRAME[0], "Frame seat", "negative")
+    p.hole("XZ", Y_FRAME[1], ax(FRAME_LUG), TAP, 6.0, "Frame screw")
     # The bearing goes in from the back, which is the face on the bed. Behind it a narrow ledge takes the
     # outer ring and a 45 degree cone runs down to the shaft bore, so the pocket prints without support.
     # The bore is wider than the bearing's inner ring, so a rod pushed in from the front pushes the bearing
@@ -306,6 +318,8 @@ def frame():
     p.prism("XZ", y0, geo.rect((X_FLANGE[0], ZA - 21), (X_FLANGE[1], ZA + 21), 0.0), 16.5, "Cylinder flange")
     p.hole("XZ", y0, (0, ZA), 14.3, None, "Pedestal seat")
     p.hole("XZ", y0, ax(W), 6.3, None, "Weigh shaft bearing")
+    p.hole("XZ", y0, ax(FRAME_LUG), CLR, None, "Pedestal screw")
+    fastener("frame", "frame to front pedestal", "M3 x 10", front(FRAME_LUG, y0), (0, -1, 0))
     for i, b in enumerate((BRIDGE, BRIDGE2)):
         p.disc("XZ", y1, ax(b), 6.5, 3.4, "Bracket screw boss %d" % (i + 1))
     p.hole("XZ", y0, [ax(BRIDGE), ax(BRIDGE2)], TAP, y1 + 3.4 - y0, "Bracket screws")
@@ -314,7 +328,7 @@ def frame():
     p.hole("YZ", X_FLANGE[0], FLANGE_SCREWS, CLR, None, "Flange screws")
     p.hole("YZ", X_FLANGE[0], (0, ZA), 5.5, X_FLANGE[1] - X_FLANGE[0], "Piston rod notch")
     # detent holes in the quadrant: a pip on the lever clicks into them
-    p.hole("XZ", y0, [ax(geo.polar(H, DETENT_R, th)) for th in (THETA_F, kin.LEVER_MID, THETA_R)], 2.2, None,
+    p.hole("XZ", y0, [ax(geo.polar(H, DETENT_R, th)) for th in (THETA_F, kin.LEVER_MID, THETA_R)], DETENT_HOLE, None,
            "Gear detents")
     fastener("frame", "lever pivot", "M3 x 8", front(H, Y_B1[1] + 0.2), (0, 1, 0))
     for y, z in FLANGE_SCREWS:

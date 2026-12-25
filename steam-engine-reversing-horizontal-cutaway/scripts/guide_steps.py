@@ -27,22 +27,21 @@ FRONT_LEFT = {"yaw": 0.55, "pitch": 0.32}
 FRONT_RIGHT = {"yaw": -0.5, "pitch": 0.3}
 BEHIND = {"yaw": 2.65, "pitch": 0.3}
 
-CYL_GROUP = ["cylinder", "legs_front", "legs_rear", "barb", "valve", "valve_driver", "valve_spindle", "gland_valve",
+CYL_GROUP = ["cylinder", "legs", "barb", "valve", "valve_driver", "valve_spindle", "gland_valve",
              "piston", "gland_piston", "frame", "piston_rod", "crosshead",
-             "M3 x 10, front legs to cylinder", "M3 x 10, front legs to cylinder 2",
-             "M3 x 10, rear legs to cylinder", "M3 x 10, rear legs to cylinder 2",
+             "M3 x 10, legs to cylinder", "M3 x 10, legs to cylinder 2",
+             "M3 x 10, legs to cylinder 3", "M3 x 10, legs to cylinder 4",
              "M3 x 12, frame to cylinder", "M3 x 12, frame to cylinder 2"]
 WHEEL = ["flywheel", "flywheel_tyre", "flywheel_weights", "tail_pin"]
 
 ENGINE = [
     dict(id="legs", title="Legs under the cylinder", at="cylinder",
-         new={"cylinder": STILL, "legs_front": v("D", 32), "legs_rear": v("D", 32),
-              "M3 x 10, front legs to cylinder": v("D", 62), "M3 x 10, front legs to cylinder 2": v("D", 62),
-              "M3 x 10, rear legs to cylinder": v("D", 62), "M3 x 10, rear legs to cylinder 2": v("D", 62)},
+         new={"cylinder": STILL, "legs": v("D", 32),
+              "M3 x 10, legs to cylinder": v("D", 62), "M3 x 10, legs to cylinder 2": v("D", 62),
+              "M3 x 10, legs to cylinder 3": v("D", 62), "M3 x 10, legs to cylinder 4": v("D", 62)},
          cam=dict(target=[-192, 6, 48], yaw=0.6, pitch=-0.42, distance=190),
-         text=["Screw the two leg frames under the cylinder with four <b>M3 × 10</b>, from below.",
-               "The thin legs go to the outside: the front pair flush with the cut face, the rear pair flush "
-               "with the back."]),
+         text=["Screw the <b>legs</b>, one arched piece, under the cylinder with four <b>M3 × 10</b>, from "
+               "below, up through the top of the arch. Their front face goes flush with the cut face."]),
     dict(id="barb", title="Inlet barb", at="cylinder",
          new={"barb": v("L", 46)},
          cam=dict(target=[-222, 4, 90], yaw=0.75, pitch=0.25, distance=175),
@@ -127,28 +126,33 @@ ENGINE = [
                "all four pedestal screws. The shaft has lined both pedestals up, and they stay that way."]),
     dict(id="mount_cyl", title="Cylinder and frame onto the base",
          new={**{p: v("F", 45) for p in CYL_GROUP},
-              "M3 x 8, front legs to base": v("D", 34), "M3 x 8, front legs to base 2": v("D", 34),
-              "M3 x 8, rear legs to base": v("D", 34), "M3 x 8, rear legs to base 2": v("D", 34)},
+              "M3 x 8, legs to base": v("D", 34), "M3 x 8, legs to base 2": v("D", 34),
+              "M3 x 8, legs to base 3": v("D", 34), "M3 x 8, legs to base 4": v("D", 34),
+              "M3 x 10, frame to front pedestal": v("F", 40)},
          arrows=[([0, -39, 70], [0, -7, 70])],       # the frame's ring, onto the pedestal's boss
          cam=dict(target=[-80, -8, 62], yaw=-1.05, pitch=0.38, distance=360),
          text=["Stand the cylinder and frame on the base about 12 mm in front of their place (the picture draws "
                "them further out), so that the ring at the end of the frame is just in front of the end of the "
                "flywheel's shaft.",
-               "Slide them straight back. The ring goes over the shaft and onto the front pedestal's boss. Stop "
-               "when the end of the boss is level with the front of the ring and the four feet are over their "
-               "holes.",
-               "Fix the feet from below with four <b>M3 × 8</b> and washers."]),
+               "Slide them straight back. The ring goes over the shaft and onto the front pedestal's boss, until "
+               "the frame meets the arm that reaches out from the pedestal behind it. The end of the boss is then "
+               "level with the front of the ring, and the four feet are over their holes.",
+               "Fix the feet from below with four <b>M3 × 8</b> and washers. Then screw the frame to the "
+               "pedestal's arm with an <b>M3 × 10</b> and a washer, from the front, through the hole in the frame "
+               "a little left of the ring. This is what keeps the frame from flexing."]),
     dict(id="crank", title="Crank web",
          new={"crank_web": v("F", 40), "M3 x 10 countersunk, web on shaft": v("F", 72)},
          cam=dict(target=[0, -28, 76], yaw=-0.95, pitch=0.25, distance=175),
          text=["Push the <b>crank web</b> onto the flats of the shaft, crank pin toward you, and fix it with the "
                "<b>countersunk M3 × 10</b>."]),
     dict(id="conrod", title="Connecting rod",
-         new={"conrod": v("F", 30), "M3 x 8, wrist pin": v("B", 30)},
+         new={"conrod": v("F", 30), "M3 x 16, wrist pin": v("B", 30)},
          cam=dict(target=[-45, -8, 76], yaw=-0.35, pitch=0.3, distance=230),
          text=["Put the red <b>connecting rod</b>'s long pin through the crosshead from the front, and its other "
                "end over the crank pin.",
-               "Fit an <b>M3 × 8</b> and a washer into the back of the wrist pin (reach it from behind the engine)."]),
+               "Fit an <b>M3 × 16</b> and a washer into the back of the wrist pin (reach it from behind the engine). "
+               "It slides down the middle of the pin and cuts its thread in the rod behind it: turn it in until "
+               "the washer meets the pin's end, then stop. An M3 tap run into the rod first makes it easier."]),
     dict(id="return_crank", title="Return crank",
          new={"return_crank": v("F", 42), "M3 x 8, return crank on crank pin": v("F", 72)},
          cam=dict(target=[2, -32, 78], yaw=-0.95, pitch=0.25, distance=175),
@@ -176,11 +180,15 @@ ENGINE = [
                "radius rod: an <b>M3 × 6</b> and a washer on each."]),
     dict(id="link", title="Expansion link and eccentric rod",
          new={"die_block": v("F", 18), "link": v("F", 34), "ecc_rod": v("F", 40),
+              "M3 x 6, die block on radius rod": v("F", 50),
               "M3 x 6, eccentric rod on link": v("F", 62), "M3 x 8, eccentric rod on return crank": v("F", 58)},
          cam=dict(target=[-48, -22, 76], yaw=-0.42, pitch=0.3, distance=230),
-         text=["Drop the <b>die block</b> into the slot of the <b>expansion link</b> from the back, flange to "
-               "the back. Holding it there, put the link in front of the radius rod so the rod's end pin enters the "
-               "die.",
+         text=["Drop the <b>die block</b> into the slot of the <b>expansion link</b> from the front, flange "
+               "toward you, at one end of the slot, clear of the bar across the middle. Holding it there, put the "
+               "link in front of the radius rod so the rod's pin goes through the die from behind.",
+               "With the die still at the end of the slot, fit an <b>M3 × 6</b> and a washer into the end of the "
+               "pin. Stop when the washer meets the pin: the die must slide freely. Its head passes under the bar "
+               "through the tunnel.",
                "Fit the <b>eccentric rod</b> between the link's lower pin (<b>M3 × 6</b> and a washer) and the "
                "return crank's pin (<b>M3 × 8</b> and a washer)."]),
     dict(id="bracket", title="Motion bracket",
@@ -190,7 +198,7 @@ ENGINE = [
          text=["Place the <b>motion bracket</b> over the pin on the link's round pad and the end of the weigh "
                "shaft, its two posts against the frame. Fix it with two <b>M3 × 30</b>.",
                "Then fit an <b>M3 × 6</b> and a washer in the link's pin, and an <b>M3 × 12</b> and a washer in the "
-               "end of the weigh shaft."]),
+               "end of the weigh shaft. Each sits down in a round recess in the bracket's face."]),
     dict(id="lever", title="Reversing lever",
          new={"lever": v("U", 85, "B", 5), "M3 x 8, lever pivot": v("B", 56)},
          via={"lever": v("B", 5)},

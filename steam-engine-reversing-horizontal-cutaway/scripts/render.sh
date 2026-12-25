@@ -47,6 +47,8 @@ EOF
   fi
 }
 
+# the whole engine running ahead with the governor, four turns that loop without a jump
+anim Running   running   145 '{"target":[-100,12,72],"yaw":-0.5,"pitch":0.3,"distance":310}'
 anim Reversing reversing 161
 anim Ahead     ahead      73
 anim Governor  governor  121 '{"target":[-85,25,80],"yaw":2.6,"pitch":0.26,"distance":260}'

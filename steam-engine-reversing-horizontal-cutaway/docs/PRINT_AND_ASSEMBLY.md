@@ -12,8 +12,8 @@ is a Bambu Studio project with every part already laid out on eight plates,
 one filament to a plate (the barb's plate also uses PETG, for its support),
 and all the settings of section 3 in it. Building the governor too?
 `print/steam-engine-reversing-horizontal-cutaway-with-governor-A1.3mf` has the
-engine and the governor together, still on eight plates: 13 h 44 min and
-323 g, against about 15¼ hours for the two projects one after the other. One
+engine and the governor together, still on eight plates: 13 h 52 min and
+327 g, against about 15 h 20 min for the two projects one after the other. One
 plate holds all three barbs and the thread test, so the PETG for their
 supports is loaded once.
 
@@ -26,14 +26,15 @@ the end). Only the A1 projects are kept in `print/`.
 
 | Item | Qty | Where it goes |
 |---|---|---|
-| M3 × 6 button head screw | 7 | pivots of the link, the lifting link and the reach rod (6), valve knuckle clamp (1) |
-| M3 × 8 button head screw | 9 | legs to base (4), remaining pivots (5) |
-| M3 × 10 button head screw | 8 | window (4), legs to cylinder (4) |
+| M3 × 6 button head screw | 8 | pivots of the link, the lifting link and the reach rod (6), die block on the radius rod (1), valve knuckle clamp (1) |
+| M3 × 8 button head screw | 8 | legs to base (4), remaining pivots (4) |
+| M3 × 10 button head screw | 9 | window (4), legs to cylinder (4), frame to front pedestal (1) |
 | M3 × 10 countersunk screw | 1 | crank web to shaft |
 | M3 × 12 button head screw | 7 | pedestals (4, two each), frame to cylinder (2), weigh shaft (1) |
+| M3 × 16 button head screw | 1 | wrist pin: it runs down the middle of the pin |
 | M3 × 30 button head screw | 2 | motion bracket |
 | #4 × ¾" flathead wood screw | 4 | optional: one through the lug at each corner of the base, to screw the engine to a wooden board |
-| M3 washer, 7 mm outside | 20 | under every pivot screw and the eight screws that come up through the base |
+| M3 washer, 7 mm outside | 22 | under every pivot screw, the frame's screw into the front pedestal and the eight screws that come up through the base |
 | Strip of 24 stick-on steel wheel weights, 1/8 oz each (13.24 × 10.55 mm, 4.5 mm thick on the tape), or 18 M6 hex nuts | 1 strip | weights in the flywheel rim. The strips are sold for balancing motorcycle wheels; the whole strip goes in, uncut. For nuts, print `stl/flywheel-for-m6-nuts.stl` and `stl/fit_test_bearings-for-m6-nuts.stl` in place of `flywheel.stl` and `fit_test_bearings.stl` |
 | Ball bearing 687ZZ, 7 × 14 × 5 | 1 | front pedestal |
 | Ball bearing 624ZZ, 4 × 13 × 5 | 1 | rear pedestal |
@@ -177,13 +178,13 @@ print them:
 |---|---|---|---|---|
 | 1 Fit test | Light grey or silver | `fit_test_pins`, `fit_test_link`, `fit_test_bearings`, `fit_test_bore`, `piston` | 1:03 | 20 g |
 | 2 Barb | Gold or brass-coloured, and PETG for the support | `barb`, `thread_test` | 1:00 | 10 g |
-| 3 Dark grey, 1 of 2 | Dark grey | `base`, on its own | 2:21 | 102 g |
-| 4 Dark grey, 2 of 2 | Dark grey | `frame`, `pedestal_front`, `pedestal_rear`, `legs_front`, `legs_rear`, `bracket` | 1:14 | 28 g |
-| 5 Light grey | Light grey or silver | `cylinder`, `crank_web`, `return_crank`, `link`, `ecc_rod`, `radius_rod`, `lifting_link`, `lifting_arm`, `weigh_shaft`, `reach_rod`, `lever`, `valve_knuckle` | 2:27 | 44 g |
-| 6 Red | Red (the nuts version of the flywheel: and PETG for the support in its pockets) | `flywheel`, `flywheel_tyre`, `conrod` | 1:52 | 44 g |
+| 3 Dark grey, 1 of 2 | Dark grey | `base`, on its own | 2:22 | 102 g |
+| 4 Dark grey, 2 of 2 | Dark grey | `frame`, `pedestal_front`, `pedestal_rear`, `legs`, `bracket` | 1:20 | 31 g |
+| 5 Light grey | Light grey or silver | `cylinder`, `crank_web`, `return_crank`, `link`, `ecc_rod`, `radius_rod`, `lifting_link`, `lifting_arm`, `weigh_shaft`, `reach_rod`, `lever`, `valve_knuckle` | 2:29 | 44 g |
+| 6 Red | Red (the nuts version of the flywheel: and PETG for the support in its pockets) | `flywheel`, `flywheel_tyre`, `conrod` | 1:51 | 44 g |
 | 7 Black | Black | `crosshead` | 0:21 | 3 g |
 | 8 Brass | Gold or brass-coloured | `valve`, `valve_driver`, `gland_piston`, `gland_valve`, `die_block`, `pto_pulley` | 0:17 | 2 g |
-| | | | 10:38 | 253 g |
+| | | | 10:47 | 256 g |
 
 The inlet barb prints on its side, so it needs support (and so do the pockets
 of the nuts version of the flywheel). The layers of support that touch it are
@@ -232,7 +233,7 @@ corner for the prime tower, so `--mixed` stops there on an A1.
 
 | Printer | Plates | Time | Plastic |
 |---|---|---|---|
-| A1, one filament per plate | 8 | 10:38 | 253 g |
+| A1, one filament per plate | 8 | 10:47 | 256 g |
 | A1 with an AMS, filaments sharing (older) | 4 | 21:01 | 372 g |
 | P3C, one filament per plate | 8 | 8:12 | 248 g |
 | P3C, filaments sharing | 4 | 8:42 | 271 g |
@@ -263,7 +264,7 @@ whenever a part has changed.
 | `frame` | front face down; flange and lever boss upward | 16.5 |
 | `pedestal_front` | on the back face, bearing pocket down, boss upward | 14 |
 | `pedestal_rear` | on the back face, bearing pocket upward | 5.5 |
-| `legs_front`, `legs_rear` | on the face with the thin legs | 9 |
+| `legs` (one arched piece) | on its front face; no supports | 19 |
 | `flywheel` | back face down, shaft upward; no supports (the nuts version: PETG-topped support in its pockets) | 34.9 |
 | `flywheel_tyre` | flat, lip down; the belt groove needs no support | 15.5 |
 | `pto_pulley` (optional) | on either end | 6.4 |
@@ -276,10 +277,10 @@ whenever a part has changed.
 | `valve` | on its back, the step for the spindle upward | 11.6 |
 | `valve_driver` | flat | 9 |
 | `valve_knuckle` | block down, pin upward | 17.7 |
-| `link`, `radius_rod`, `lifting_arm` | back face down, pins upward | 7–10 |
-| `die_block` | flange down | 2.8 |
-| `bracket` | plate down, posts upward | 21.7 |
-| `weigh_shaft` | arm down, shaft upward | 30.4 |
+| `link`, `radius_rod`, `lifting_arm` | back face down, pins upward | 7–12 |
+| `die_block` | flange down | 3.2 |
+| `bracket` | plate down, posts upward | 25.6 |
+| `weigh_shaft` | arm down, shaft upward | 32.8 |
 | `lever` | back face down, the small cone upward | 3.9 |
 | `ecc_rod`, `lifting_link` | flat | 3 |
 | `reach_rod` | back face down, its two bosses upward | 6.7 |
@@ -304,9 +305,9 @@ on the left.
 
 ### Cylinder
 
-1. Screw the two leg frames under the cylinder with four **M3 × 10**, from
-   below. The thin legs go to the outside: the front pair flush with the cut
-   face, the rear pair flush with the back.
+1. Screw the **legs**, one arched piece, under the cylinder with four
+   **M3 × 10**, from below, up through the top of the arch. Their front face
+   goes flush with the cut face.
 2. Wrap a turn of PTFE tape round the **barb**'s thread and screw it into
    the boss on the left end of the cylinder, by hand and then an eighth of a
    turn with a 10 mm spanner: the threads are plastic.
@@ -371,18 +372,24 @@ on the left.
 14. Stand the cylinder and frame on the base about 12 mm in front of their
     place, so that the ring at the end of the frame is just in front of the
     end of the flywheel's shaft. Slide them straight back: the ring goes over
-    the shaft and onto the front pedestal's boss. Stop when the end of the
-    boss is level with the front of the ring and the four feet are over
-    their holes. The ring is closed: it cannot be lowered onto the boss from
-    above. Fix the feet from below with four **M3 × 8** and washers.
+    the shaft and onto the front pedestal's boss, until the frame meets the
+    arm that reaches out behind it from the pedestal. The end of the boss is
+    then level with the front of the ring, and the four feet are over their
+    holes. The ring is closed: it cannot be lowered onto the boss from
+    above. Fix the feet from below with four **M3 × 8** and washers. Then
+    screw the frame to the pedestal's arm with an **M3 × 10** and a washer,
+    from the front, through the hole in the frame a little left of the ring.
+    That screw is what stops the frame flexing.
 
 ### Crank and connecting rod
 
 15. Push the **crank web** onto the flats of the shaft, crank pin forward, and
     fix it with the **countersunk M3 × 10**.
 16. Put the **connecting rod**'s long pin through the crosshead from the front
-    and its other end over the crank pin. Fit **M3 × 8** and a washer into the
-    back of the pin.
+    and its other end over the crank pin. Fit **M3 × 16** and a washer into
+    the back of the pin. It slides down the middle of the pin and cuts its
+    thread in the rod's eye behind it: turn it in until the washer meets the
+    pin's end, then stop. An M3 tap run into the eye first makes it easier.
 17. Push the **return crank** onto the flats at the end of the crank pin, its
     arm pointing back toward the shaft so that its pin ends up close to the
     shaft's centre. Fix it with **M3 × 8** and a washer. This also keeps the
@@ -404,14 +411,21 @@ each end.
 21. Hang the **lifting link** between the pin on the lifting arm and the pin
     in the middle of the radius rod: **M3 × 6** and a washer on each.
 22. Drop the **die block** into the slot of the **expansion link** from the
-    back, flange to the back. Holding it there, put the link in front of the
-    radius rod so the rod's end pin enters the die.
+    front, flange toward you, at one end of the slot, clear of the bar across
+    the middle (the trunnion pad). The flange sits down in the step round the
+    slot. Holding it there, put the link in front of the radius rod so the
+    rod's 5 mm pin goes through the die from behind. With the die still at the
+    end of the slot, fit an **M3 × 6** and a washer into the end of the pin,
+    from the front. Turn it in until the washer meets the pin's end, then stop:
+    the die must slide and turn freely. Slide the die along under the pad and
+    back: the screw head passes through the tunnel under it.
 23. Fit the **eccentric rod** between the link's lower pin (**M3 × 6**,
     washer) and the return crank's pin (**M3 × 8**, washer).
 24. Place the **motion bracket** over the pin on the link's round pad and the
     end of the weigh shaft, with its two posts against the frame. Fix it with
     two **M3 × 30**. Then fit **M3 × 6** and a washer in the link's pin and
-    **M3 × 12** and a washer in the end of the weigh shaft.
+    **M3 × 12** and a washer in the end of the weigh shaft. Each sits down in
+    a round recess in the bracket's face.
 
 ### Reversing lever
 

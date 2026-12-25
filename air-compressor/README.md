@@ -149,6 +149,10 @@ rule, each side in one firm stroke. Cut the outline with scissors and punch the 
 1/8 in), or cut a small cross for each. Each tongue must lift freely along its three cut sides. Lay it
 on as in step 12; either face may be up.
 
+If you would rather not print the paper, [`jigs/`](../jigs/README.md#gasket-templates) has printed
+templates for both, which take about 20 minutes: the knife runs down slots in the valve sheet's
+template and round its edge.
+
 ## A jig for cutting the tube
 
 ![The tube jig at work, with the near half of its arch cut away to show the pad under the screw](../jigs/snapshots/tube_jig.png)
