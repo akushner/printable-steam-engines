@@ -12,7 +12,7 @@ from fit_test import COUPONS
 from valve_gear import DIE_LEN, SLOT_HALF
 
 LOOSE = COUPONS + ("pto_pulley", "thread_test")      # printed, but not part of the engine
-FIXED = ["cylinder", "legs_front", "legs_rear", "glass", "gland_piston", "gland_valve", "barb", "frame",
+FIXED = ["cylinder", "legs", "glass", "gland_piston", "gland_valve", "barb", "frame",
          "pedestal_front", "pedestal_rear", "bracket", "bearing_front", "bearing_rear", "gov_stand", "gov_valve", "gov_barb", "gov_barb_2", "gov_pivot_rod"]
 RIGID = [("flywheel", "crank_web"), ("flywheel", "return_crank"),
          ("flywheel", "flywheel_tyre"), ("flywheel", "tail_pin"), ("flywheel", "flywheel_weights"),
@@ -26,6 +26,8 @@ RIGID = [("flywheel", "crank_web"), ("flywheel", "return_crank"),
 UP, BACK = [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]
 FRONT = [0.0, -1.0, 0.0]     # joint axis toward the viewer: positive turns counter-clockwise as seen
 JOINTS = []          # (part, part, joint name) for every moving joint
+RUN_STEPS, RUN_TURNS = 72, 4    # the Running study: steps a turn (5 degrees each), and turns
+RUN_ARM = 10.0                  # the governor's arms in it, degrees out from rest
 
 
 def write():
@@ -112,6 +114,12 @@ def write():
     stop = SLOT_HALF - DIE_LEN / 2
     add("joint.limits", joint="Die in slot", min=r4(math.degrees((-stop - P["u"]) / kin.RHO)),
         max=r4(math.degrees((stop - P["u"]) / kin.RHO)))
+    # Running: the whole engine turning ahead at a steady speed, the governor's balls part way out. It
+    # ends exactly where it starts, so played on a loop it runs without a jump. It is listed first.
+    add("motion.study", name="Running", steps=RUN_STEPS * RUN_TURNS,
+        keys=[{"joint": "Crank", "points": [[0, 0], [RUN_STEPS * RUN_TURNS, -360 * RUN_TURNS]]},
+              {"joint": "Reversing lever", "points": [[0, 0], [RUN_STEPS * RUN_TURNS, 0]]},
+              {"joint": "Governor arm", "points": [[0, RUN_ARM], [RUN_STEPS * RUN_TURNS, RUN_ARM]]}])
     add("motion.study", name="Ahead", steps=144,
         keys=[{"joint": "Crank", "points": [[0, 0], [144, -720]]},
               {"joint": "Reversing lever", "points": [[0, 0], [144, 0]]}])

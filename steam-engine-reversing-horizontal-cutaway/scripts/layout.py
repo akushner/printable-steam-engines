@@ -38,7 +38,16 @@ GAP = param("layer_gap", 0.5, "air between neighbouring layers of the valve gear
 LINK_T = param("link_t", 3.0, "thickness of every rod and link")
 WEB_T = param("web_t", 4.5, "thickness of the crank web")
 PAD_ROOM = param("pad_room", 1.0, "extra depth in front of the expansion link for its trunnion pad")
-BRACKET_STEP = param("bracket_step", 1.7, "how far the motion bracket's back stands in front of the eccentric rod's")
+# The trunnion pad bridges the die slot in front of the link. A tunnel runs through it along the slot, so
+# that the screw and washer holding the die block on the radius rod's pin pass under it in mid gear; its
+# roof carries the trunnion pin. The motion bracket stands just in front of the roof.
+PAD_TUNNEL = param("pad_tunnel", 2.6, "height of the tunnel under the trunnion pad, from the link's front face")
+PAD_ROOF = param("pad_roof", 2.8, "thickness of the trunnion pad's roof over the tunnel")
+# The motion bracket holds the trunnion out in front of everything, so it is thicker than a link: it must
+# not let the expansion link lean forward off the die block. It grows toward the viewer, where nothing
+# moves; round the trunnion and the weigh shaft a counterbore takes the screw and washer down to where a
+# link's front face would be, so those pins stay short.
+BRACKET_T = param("bracket_t", 4.5, "thickness of the motion bracket")
 
 
 def _layer(name, back, thick, what):
@@ -53,7 +62,8 @@ Y_CON = _layer("con", Y_WEB[0] - GAP, LINK_T, "the connecting rod")
 Y_L3 = _layer("l3", Y_CON[0] - GAP, LINK_T, "layer 3: return crank, radius rod, lifting arm")
 Y_L4 = _layer("l4", Y_L3[0] - GAP, LINK_T, "layer 4: expansion link, lifting link")
 Y_L5 = _layer("l5", Y_L4[0] - GAP - PAD_ROOM, LINK_T, "layer 5: eccentric rod")
-Y_L6 = _layer("l6", Y_L5[1] - BRACKET_STEP, LINK_T, "layer 6: motion bracket")
+Y_L6 = _layer("l6", Y_L4[0] - PAD_TUNNEL - PAD_ROOF - 0.2, BRACKET_T, "layer 6: motion bracket")
+Y_L6_SEAT = param("y_l6_seat", Y_L6[1] - LINK_T, "floor of the counterbores in the motion bracket's front")
 _b1 = param("y_b1_front", Y_FRAME[1] + GAP, "front face of the first layer behind the frame: lever, weigh shaft arm")
 Y_B1 = (_b1, param("y_b1_back", _b1 + LINK_T, "back face of the first layer behind the frame"))
 _b2 = param("y_b2_front", Y_B1[1] + GAP, "front face of the reach rod")
@@ -86,8 +96,8 @@ PORT_C = EXH_HALF + BRIDGE_W + PORT_W / 2   # steam port centre from XV0
 FLANGE_SCREWS = [(11.0, ZA + 16.5), (11.0, ZA - 16.5)]   # (y, z) on the crank-end face, where the frame fixes
 
 # Where the cylinder's legs stand on the base
-LEG_Y = (3.0, 10.0)             # front and rear trestle screw lines
-FOOT_X = (-214.0, -170.0)       # trestle feet
+LEG_Y = (3.0, 10.0)             # the stand's screw lines, front and rear (into the cylinder and into the base)
+FOOT_X = (-214.0, -170.0)       # the stand's feet
 BASE_SKIN = 3.0                 # thickness of the base's top
 
 # The crankshaft runs in two ball bearings, and the flywheel carries steel weights under a sleeve
@@ -138,6 +148,12 @@ BRIDGE = (-61.0, 23.0)          # motion bracket posts: two, so the bracket cann
 BRIDGE2 = (-50.0, 23.0)
 GUIDE = 7.0                     # guide bars run at +-GUIDE from the axis
 DETENT_R = 34.0                 # radius of the lever's detent holes in the quadrant
+# The detent: a cone on the lever's face that drops into a hole in the quadrant: the cone's base and height,
+# and the hole. The lever stands 0.5 mm off the frame, so the cone reaches 1.0 mm into the hole and the lever
+# has to spring back that far to leave it; at the frame's face the cone is about as wide as the hole, so it
+# sits on the hole's edge without rattling (a printed hole comes out a little small: a slight preload).
+DETENT_PIP = (3.0, 1.5)
+DETENT_HOLE = 2.45
 
 COLOURS = {
     "iron": "#7d848a",       # base, frame, pedestals, legs

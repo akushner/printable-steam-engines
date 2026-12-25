@@ -1,13 +1,25 @@
-"""The cylinder block, cut open 3 mm in front of its axis, the window over the cut, and its two leg frames."""
+"""The cylinder block, cut open 3 mm in front of its axis, the window over the cut, and the stand it sits on."""
 from layout import *  # noqa: F401,F403
 
 GLASS_SCREWS = [(-209.5, 113.5), (-174.5, 113.5), (-209.0, 53.5), (-175.0, 53.5)]
 # the window's outline on the cut face (x, z), and the radius of each corner
 GLASS_OUTLINE = [(-224, 45.5), (-159, 45.5), (-159, 113.5), (-167, 121.5), (-216, 121.5), (-224, 113.5)]
 GLASS_CORNERS = [2, 2, 1, 1, 1, 1]
-LEG_TOP_X = (-204.0, -180.0)    # where the legs meet the top bar
-LEG_X = (-196.0, -188.0)        # trestle-to-cylinder screws
+# The lintel over each port's mouth: its depth from the cut face (1/16 in), and its height under the port face
+LINTEL = (1.6, 1.2)
+LEG_X = (-196.0, -188.0)        # stand-to-cylinder screws
 FOOT_H = 5.0
+# The stand: its top under the cylinder, the crown of its arch, how far the legs lean out (mm of x per mm
+# of height, as the old legs did), the feet's inside and outside edges from the middle, the depth of the
+# front and rear legs either side of the windows, the windows' bottom and top, and the rounds that make
+# the outline sweep (r: the inside corners where a leg meets the top bar and its foot carry the load).
+STAND_TOP, STAND_CROWN = 49.0, 4.0
+STAND_SPLAY = 10.0 / 14.5
+STAND_FOOT = (17.5, 26.2)
+STAND_LEG_W = 6.2               # a leg's width across the engine, measured level (5.1 mm square to the leg)
+STAND_LEG_T = 4.5
+STAND_WINDOW = (37.0, 43.5)
+STAND_ROUNDS = {"heel": 4.0, "shoulder": 8.0, "ankle": 6.0, "top": 2.0}
 
 
 def piston_entry():
@@ -59,6 +71,14 @@ def cylinder():
     p.cut("XZ", Y_FACE, geo.rect((XV0 - EXH_HALF, 92.0), (XV0 + EXH_HALF, Z_PORT + 1.0)), 10.0, "Exhaust port")
     p.hole("XZ", Y_FACE, (XV0, 91.0), 8.0, 10.0, "Exhaust pocket")
     p.hole("XZ", Y_FACE, (XV0, 91.0), 5.0, None, "Exhaust outlet")
+    # A lintel across the mouth of each port, against the window. A valve leg is as wide as a steam port,
+    # and at the end of its travel it lies wholly over the exhaust: without these the front of a leg had
+    # nothing under it and dropped into the port as it crossed. Behind a lintel the port stays open for
+    # the air; below it the passage still shows through the window. Each runs into the solid either side.
+    lintels = {"%s lintel" % nm: geo.rect((xc - hw - 0.6, Z_PORT - LINTEL[1]), (xc + hw + 0.6, Z_PORT), 0.0)
+               for nm, xc, hw in (("Head-end port", XV0 - PORT_C, PORT_W / 2), ("Exhaust port", XV0, EXH_HALF),
+                                  ("Crank-end port", XV0 + PORT_C, PORT_W / 2))}
+    p.prism("XZ", Y_FACE, lintels, LINTEL[0], "Port lintels")
     # glands and the air inlet
     p.hole("YZ", BORE_X1, (0, ZA), 5.0, 5.0, "Piston rod passage")
     p.hole("YZ", BORE_X1 + 1.5, (0, ZA), 8.0, 3.5, "Piston rod gland seat")
@@ -87,32 +107,49 @@ def glass():
     p.write((XV0, Y_FACE, 60.0), "cut from 2 mm acrylic, or print in clear PETG")
 
 
-def trestle(name, title, y_bed, y_far):
-    """Leg frame: thin splayed legs with a thick top bar and thick feet."""
-    p = Part(name, title, "iron")
-    sgn = 1.0 if y_far > y_bed else -1.0
-    direction = "positive" if sgn > 0 else "negative"
-    thin, thick = 3.0, abs(y_far - y_bed)
-    top = geo.rect((-207.5, 45.0), (-176.5, 49.0), 0.0)
-    feet = [geo.rect((fx - 4.5, ZB), (fx + 4.5, ZB + FOOT_H), 0.0) for fx in FOOT_X]
-    legs = [geo.bar([(LEG_TOP_X[i], 47.0), (FOOT_X[i], ZB + 0.5 * FOOT_H)], 4.6, caps=("flat", "flat"))
-            for i in (0, 1)]
-    ends = ("Head-end", "Crank-end")
-    p.prism("XZ", y_bed, top, thick, "Top bar", direction)
-    p.prism("XZ", y_bed, {"%s foot" % e: f for e, f in zip(ends, feet)}, thick, "Feet", direction)
-    p.prism("XZ", y_bed, {"%s leg" % e: g for e, g in zip(ends, legs)}, thin, "Legs", direction)
-    ymid = y_bed + sgn * 6.0          # screw line, clear of the thin legs
-    p.hole("XY", 49.0, [(x, ymid) for x in LEG_X], CLR, 4.0, "Cylinder screws", "negative")
-    p.hole("XY", ZB, [(x, ymid) for x in FOOT_X], TAP, FOOT_H, "Foot screws")
+def stand():
+    """The cylinder's stand: one arched casting, the cylinder's full depth, standing on two feet.
+
+    It used to be two leg frames, each with thin legs (3 x 4.6 mm) meeting a thick top bar at sharp
+    corners, copied from metal practice; printed, one cracked at the top of a leg. This is one piece that
+    prints on its front face, so every layer runs along the legs. The legs splay as before but sweep into
+    the top bar and the feet on curves, and a window through each end, pointed front and back so that it
+    prints without a bridge, leaves a front and a rear leg there, as on the demonstration engines."""
+    p = Part("legs", "Legs", "iron")
+    xc = 0.5 * (FOOT_X[0] + FOOT_X[1])
+    s = STAND_SPLAY
+    fi, fo = STAND_FOOT                       # the feet, inside and outside, from the middle
+    zf, zc, zt = ZB + FOOT_H, STAND_TOP - STAND_CROWN, STAND_TOP
+    # a leg's inside edge comes down at the splay and turns into the foot's upright inside face; its
+    # outside edge, a leg's width further out, does the same into the foot's outside face
+    xo = fo - STAND_LEG_W                     # the outside edge's lowest point, carried in to the inside edge
+    lean = lambda x0, z0, z: x0 - (z - z0) * s       # noqa: E731
+    z_in = zf + (xo - fi) / s                 # where the inside edge meets the foot's inside face
+    half = [(-fo, ZB), (-fi, ZB), (-fi, z_in), (-lean(xo, zf, zc), zc)]
+    top = lean(fo, zf, zt)                    # the outside edge, carried up to the top
+    pts = half + [(-x, z) for x, z in reversed(half)] + [(fo, zf), (top, zt), (-top, zt), (-fo, zf)]
+    r = STAND_ROUNDS
+    radii = [0.0, 0.0, r["heel"], r["shoulder"]]
+    radii = radii + list(reversed(radii)) + [r["ankle"], r["top"], r["top"], r["ankle"]]
+    p.prism("XZ", Y_FACE, geo.rounded([(xc + x, z) for x, z in pts], radii), Y_BACK - Y_FACE, "Stand")
+    # the windows, through both ends at once, along the engine
+    y0, y1 = Y_FACE + STAND_LEG_T, Y_BACK - STAND_LEG_T
+    w0, w1 = STAND_WINDOW
+    h = 0.5 * (w1 - w0)
+    win = [(y0, w0 + h), (y0 + h, w0), (y1 - h, w0), (y1, w0 + h), (y1 - h, w1), (y0 + h, w1)]
+    p.cut("YZ", xc - fo - 1.0, geo.rounded(win, 0.8), None, "Leg windows")
+    p.hole("XY", zc, [(x, y) for x in LEG_X for y in LEG_Y], CLR, STAND_CROWN, "Cylinder screws")
+    p.hole("XY", ZB, [(x, y) for x in FOOT_X for y in LEG_Y], TAP, FOOT_H, "Foot screws")
     for x in LEG_X:
-        fastener(name, "%s to cylinder" % title.lower(), "M3 x 10", (x, ymid, 45.0), (0, 0, -1), washer=False)
+        for y in LEG_Y:
+            fastener("legs", "legs to cylinder", "M3 x 10", (x, y, zc), (0, 0, -1), washer=False)
     for x in FOOT_X:
-        fastener(name, "%s to base" % title.lower(), "M3 x 8", (x, ymid, ZB - BASE_SKIN), (0, 0, -1))
-    p.write((XV0, y_bed, 47.0), "flat on its face")
+        for y in LEG_Y:
+            fastener("legs", "legs to base", "M3 x 8", (x, y, ZB - BASE_SKIN), (0, 0, -1))
+    p.write((xc, Y_FACE, zt - 1.0), "on its front face; no supports")
 
 
 def build():
     cylinder()
     glass()
-    trestle("legs_front", "Front legs", Y_FACE, Y_FACE + 9.0)
-    trestle("legs_rear", "Rear legs", Y_BACK, Y_BACK - 9.0)
+    stand()

@@ -53,8 +53,12 @@ def conrod():
     p.hole("XZ", y0, ax(c), 6.3, None, "Big end")
     p.disc("XZ", y1, ax(w), 8.0, -5.4 - y1, "Wrist shoulder")
     p.disc("XZ", -5.4, ax(w), PIN, 10.8, "Wrist pin")
-    p.hole("XZ", 5.4, ax(w), TAP, 9.0, "Wrist pin screw", "negative")
-    fastener("conrod", "wrist pin", "M3 x 8", front(w, 5.4), (0, 1, 0))
+    # The screw passes freely down the middle of the pin and cuts its thread in the rod's eye behind it, so
+    # that screwing it in twists the eye and not the slender pin (a printed pin broke off that way), and the
+    # steel screw then stiffens the pin from inside. Its tip stops 0.9 short of the rod's front (the hole 0.4).
+    p.hole("XZ", 5.4, ax(w), CLR, 10.8, "Wrist pin core", "negative")
+    p.hole("XZ", -5.4, ax(w), TAP, -5.4 - y0 - 0.4, "Wrist pin screw", "negative")
+    fastener("conrod", "wrist pin", "M3 x 16", front(w, 5.4), (0, 1, 0))
     p.write((0.5 * (w[0] + c[0]), y0, ZA + 0.5 * c[1]), "flat, wrist pin upright")
 
 

@@ -11,6 +11,8 @@ principles at its own size, and every printed part fits a Bambu Lab A1.
 
 ![Running ahead, reversing, running astern](snapshots/reversing.gif)
 
+![The whole engine running, governor and all](snapshots/running.gif)
+
 | | |
 |---|---|
 | Overall size | 289 × 91 × 126 mm (over the hose barb, the flywheel, the lever and the base's corner lugs) |
@@ -21,8 +23,8 @@ principles at its own size, and every printed part fits a Bambu Lab A1.
 | Flywheel | 100 mm, a whole strip of 24 stick-on steel wheel weights round the rim under a sleeve: 127 g (or eighteen M6 nuts: 101 g). It turns in a slot through the base |
 | Power take-off | V groove round the flywheel for a belt up to 2 mm; a 10 mm pulley for the driven shaft, 12 : 1 |
 | Crankshaft | runs in two ball bearings, a 687ZZ and a 624ZZ |
-| Printed parts | 31 and the optional belt pulley. Only two need supports: the inlet barb (PETG-topped) and the cylinder, under its round inlet boss, from the bed only (the flywheel for nuts needs them too, in its pockets) |
-| Hardware | 34 M3 screws, 20 washers, a strip of 24 stick-on wheel weights (or 18 M6 nuts), 2 bearings, a 4 mm and a 3 mm metal rod (brass, steel or hard aluminium), a 65 × 76 mm window; for a board, 4 #4 × ¾" flathead wood screws (#0 square drive for brass ones) |
+| Printed parts | 30 and the optional belt pulley. Only two need supports: the inlet barb (PETG-topped) and the cylinder, under its round inlet boss, from the bed only (the flywheel for nuts needs them too, in its pockets) |
+| Hardware | 36 M3 screws, 22 washers, a strip of 24 stick-on wheel weights (or 18 M6 nuts), 2 bearings, a 4 mm and a 3 mm metal rod (brass, steel or hard aluminium), a 65 × 76 mm window; for a board, 4 #4 × ¾" flathead wood screws (#0 square drive for brass ones) |
 | Runs on | Breath, or a tyre inflator with its stop set low. Never steam: the plastic softens at 60 °C |
 | Add-on | A flyball governor, driven by a belt from the flywheel, that holds the speed by spilling air (below) |
 
@@ -50,7 +52,7 @@ It stands behind the engine, between the flywheel and the cylinder, and its
 balls are two 16 mm stainless steel ones held in printed clamps. It is a
 separate print project (`print/…-governor-A1.3mf`, five plates, about 4½ hours
 and 78 g), or comes with the engine in `print/…-with-governor-A1.3mf` (eight
-plates, 14 hours, 323 g). Its stand screws to the back edge of the base, which
+plates, 14 hours, 327 g). Its stand screws to the back edge of the base, which
 has two bosses underneath for it; nothing else on the engine changes. How it was worked
 out is in `docs/DESIGN.md`, and how to build it in `docs/PRINT_AND_ASSEMBLY.md`,
 section 9.
@@ -70,7 +72,7 @@ optional section, and a full-size drilling template for the window. Print it at
 | `stl/` | One STL per printed part, already lying on its print face (`base.stl` is turned 45° to fit the plate) |
 | `print/` | Bambu Studio projects, ready to slice: the engine on eight plates, the governor on five, and both together on eight, one filament to a plate (the barbs' plate also uses PETG, for their supports; the cylinder's inlet boss has support from the bed); and a drawing of each (`plates.py --printer` lays them out for other printers) |
 | `step/` | STEP of every part and of the assembly, for any CAD program |
-| `solidcraft/` | SolidCraft designs; `assembly.solidcraft` has the joints and four motion studies |
+| `solidcraft/` | SolidCraft designs; `assembly.solidcraft` has the joints and five motion studies (open it and play "Running" on a loop to watch it all move) |
 | `snapshots/` | Renders and animations |
 | `scripts/` | The generator that all of the above comes from |
 
@@ -80,7 +82,7 @@ optional section, and a full-size drilling template for the window. Print it at
 |---|---|
 | `kin.py` | Solves the mechanism: where every pin is at any crank angle and lever position |
 | `layout.py` | The plan: datums, fits, the depth stack, and the sizes several parts share |
-| `cylinder.py` | Cylinder block, window, leg frames |
+| `cylinder.py` | Cylinder block, window, the legs under it |
 | `frame.py` | Base, bearing pedestals, frame |
 | `piston_valve.py` | Piston, slide valve, glands, inlet barb |
 | `crank.py` | Crosshead, connecting rod, crank, flywheel, belt pulley |

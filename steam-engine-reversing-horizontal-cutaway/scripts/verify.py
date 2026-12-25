@@ -56,7 +56,7 @@ def allowed(pair, volume):
     return pair in FITS or (pair in THREADS and volume < THREAD_TOUCH)
 
 
-# between detents the lever's cone rides on the face of the quadrant (the lever springs back 0.4 mm)
+# between detents the lever's cone rides on the face of the quadrant (the lever springs back 1.0 mm)
 PIP = frozenset(("Frame", "Reversing lever"))
 WATCH = ["crosshead", "valve_knuckle", "die_block", "lever", "link"]
 NEAR = float(os.environ.get("NEAR", "0.45"))    # report unjointed parts that come closer than this (mm)

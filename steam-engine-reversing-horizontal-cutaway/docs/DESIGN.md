@@ -100,6 +100,14 @@ disc with the same flat; the window closes the bore.
   the valve stays down on the port face however the spindle sits.
 - The spindle has no guide but its gland, so the gland is a bush 12 mm long.
   The spindle cannot tilt more than a degree in it.
+- Each of the three ports has a lintel across its mouth, against the window:
+  1.6 mm deep (1/16 in) and 1.2 mm high, flush with the port face. A valve leg
+  is exactly as wide as a steam port, and at the end of its travel it lies
+  wholly over the exhaust port, so without them the front of a leg had nothing
+  under it and dropped into a port as it crossed (the first printed engine
+  caught there). With them, a leg crossing any port rests on the lintel at the
+  front and on the 2 mm of port face behind the port. The air passes behind the
+  lintel, through 84 % of the port's depth, and the passage still shows below it.
 - The valve's exhaust cavity shows in section at the window but stops 1.2 mm
   short of the valve's back face, so air in the chest cannot pass round the
   back of the valve straight to the exhaust.
@@ -107,6 +115,27 @@ disc with the same flat; the window closes the bore.
   two lips are eased by 0.33 mm so the piston drops in, but only along the
   14 mm at the head end where the piston stands at dead centre. Along the
   rest of the stroke the bore wraps the piston with no way past it.
+
+### The stand
+
+The demonstration engines stand the cylinder on two cast trestles, each a
+top bar with two thin splayed legs. The first design copied that: two leg
+frames, each leg 3 × 4.6 mm, meeting a top bar three times as thick at sharp
+corners. Cast iron takes that; printed PLA did not, and a leg cracked at its
+top when the engine was handled.
+
+So the stand is now one arched piece, the cylinder's full 19 mm depth. Seen
+from the front its legs splay as before, but they sweep into the top on 8 mm
+curves and flare into the feet on 4 and 6 mm curves, with no sharp inside
+corner anywhere. A window through each end, along the engine, leaves a front
+and a rear leg there, each 4.5 mm deep and 5.1 mm across the leg, so that
+seen from an angle it still stands on four legs. Each of those is 1.7 times the old leg's
+section, and two to two and a half times as strong in bending, before the
+sharp corners are counted. It prints lying on its front face, so every layer runs along
+the legs, the strong way; printed standing up, the layers would run across
+them. The windows are pointed front and back, 45° each side, so their tops
+print without a bridge. Its screws are where the two frames' were, so the
+base did not change.
 
 ### What keeps the air in
 
@@ -154,6 +183,15 @@ cylinder it turns into a flange, screwed to the cylinder's end. At the other
 end it is a ring that sits on a boss of the front bearing pedestal, so the
 pedestal locates the frame and the shaft runs in the pedestal's bearing alone.
 
+The ring alone held the frame up and down but not front to back, so the frame
+was a 160 mm cantilever off the cylinder in its thinnest direction. On the
+first printed engine it flexed easily, and the motion bracket, which is
+screwed to the frame, swung with it. So the front pedestal has an arm that
+reaches 26.5 mm toward the cylinder behind the frame's spine, and an M3 × 10
+from the front ties the frame to it. The screw is 27 mm from the shaft, so its
+head and washer clear the crank web turning in front of the frame. The arm's
+face is also the stop the frame slides back against when it goes on.
+
 A printed shaft turning in a printed bore, with about 1.5 N on it, would cost
 roughly a fifth of the work a steady breath can do. So the crankshaft runs in
 two ball bearings: a 687ZZ in the front pedestal and a 624ZZ in the rear one.
@@ -196,6 +234,12 @@ grips both bars, is offered up under the upper bar in that gap and slid onto
 the lower one. The connecting rod carries the wrist pin as part of itself;
 the pin passes through the crosshead and takes a screw and washer at the
 back, so nothing stands proud at the front where the valve gear swings.
+The pin is 10.8 mm long and prints upright. In the first design its screw
+cut its thread in a hole 9 mm deep inside the pin, and screwing it in snapped
+the pin off at its root. Now an M3 × 16 slides down a 3.4 mm hole through
+the whole pin and cuts its thread in the rod's eye behind it, 4.7 mm of it.
+The twist of screwing in goes into the eye, the washer only squeezes the pin
+along its length, and the steel screw stiffens the pin from inside.
 
 The crank is overhung, as on the demonstration engines: flywheel and shaft are
 one print, between the two pedestals. The shaft is Ø6.95 where it passes
@@ -324,16 +368,49 @@ first principles in `scripts/kin.py`:
 The trunnion lies inside the sweep of the connecting rod, so it cannot be
 held from behind. A bracket standing on two posts reaches round the front of
 the gear to hold it, as the bent strip does on the demonstration engines.
+It is 4.5 mm thick, half as thick again as a link, about three times as stiff
+against bending toward the viewer. It grows toward the viewer, where nothing
+moves. Round the trunnion and the weigh shaft a counterbore takes each screw
+and washer down to where a link's face would be, so those two pins stay short.
 
-What holds the die block: across the link, the slot widens toward the back
-and the die has a flange to match, so it cannot come out at the front, and
-the radius rod lying behind the link closes the back. Along the slot, the
+What holds the die block: a square step runs round the front of the slot and
+the die has a flange in it, so the die cannot come out through the back of
+the link. The radius rod's 5 mm pin runs right through the die, and an M3 × 6
+and a washer in its end hold the die on it: the washer bears on the pin's end,
+0.2 mm clear of the die. So the link is caught between the die's flange in
+front and the radius rod behind, and neither the die nor the link can come
+away, however the parts bend. The screw's thread runs through the pin and on
+into the rod behind it, so screwing it in does not twist the pin alone. The
+die stands 0.35 mm out of the back of the link, so the radius rod bears on the
+die and not on the link.
+
+The screw head and washer stand 2.15 mm in front of the link, and in mid gear
+the die passes under the trunnion pad. So the pad is a short bar across the
+link, standing on the rims either side of the step, with a tunnel 2.6 mm high
+along the slot under it; its roof, 2.8 mm thick, carries the trunnion pin, and
+the motion bracket stands just in front of the roof. The pad is only 7.5 mm
+long along the slot, so that at the ends of the slot the die is clear of it:
+there the die drops straight in from the front, and there its screw goes in.
+Both were checked in CAD, the die dropped in at each end and slid under the
+pad, and a washer-sized cylinder run in along the screw's path, against
+controls that must touch. The slot and the die are 1 mm wider than at first
+(7.2 and 7.0) to hold a 5 mm pin with a screw in it: a 4 mm pin with a 2.6 mm
+hole would split, as the wrist pin broke.
+
+The first design had the flange at the back, in a slot that flared toward the
+back. On the first printed engine the die came out of the back of the link
+when the valve caught: the slot was open that way, and the pin was in the die
+only 2.2 mm. The play in the pivots between the bracket and the radius rod,
+and the bracket bending, add up to about that much. The step is square rather
+than sloping: a slope would push the die toward the radius rod whenever the
+link pushed it sideways. It also prints without overhangs: the link prints
+back down, so the step is open upward, and the die prints flange down. Along the slot, the
 die is wherever the radius rod puts it, and the radius rod hangs from the
 lever through the lifting link, the weigh shaft and the reach rod. So the
 lever's detent holds the die. In the end holes the die stands 6 mm from the
 middle of the slot and slips 0.6 mm either way as the engine turns; the slot
-gives it 7.3 mm, where the die's end meets the slot's end. That is the stop
-if the lever is pushed past an end hole, about 2° further on.
+gives it 7.8 mm, where the die's end meets the slot's end. That is the stop
+if the lever is pushed past an end hole, about 3° further on.
 
 The flywheel's rim covers the back of the lever joint, so both ends of the
 reach rod are pivots like the rest: a boss through the eye, and a screw and
@@ -379,8 +456,9 @@ millimetre apart. The reversing rods are behind the frame, out of the way.
 | −11 … −8 | | connecting rod |
 | −14.5 … −11.5 | L3 | return crank, radius rod, lifting arm |
 | −18 … −15 | L4 | expansion link and die block, lifting link |
-| −22.5 … −19.5 | L5 | eccentric rod; the trunnion pad |
-| −24.2 … −21.2 | L6 | motion bracket |
+| −22.5 … −19.5 | L5 | eccentric rod |
+| −23.4 … −18 | | the trunnion pad: a tunnel −20.6 … −18 for the die block's screw, under a roof |
+| −28.1 … −23.6 | L6 | motion bracket (4.5 mm; the trunnion and weigh shaft screws sit in counterbores) |
 
 Each part has its bosses and pins on one side only, so it prints flat on the
 other.
@@ -397,13 +475,23 @@ other.
 | Weight channel | 13.5 across the rim for a 13.24 mm strip, on 24 flats 10.72 long; the segments' corners stay 0.3 under the tyre. With `--nuts`: hexagonal pockets 10.2 across the flats for M6 nuts |
 | Crosshead | 0.15 above and below each bar, 0.2 at the sides |
 | Piston | Ø23.8 in Ø24, 11 long; the flat stands 0.1 off the window. Both follow `piston_gap` |
-| Die block | 6.0 in a 6.2 slot. The slot flares at the back and the die has a matching flange, so it cannot come out at the front |
+| Die block | 7.0 in a 7.2 slot; its front flange 8.8 in a step 9.2 wide and 1.2 deep, 0.1 clear front and back. The radius rod's 5.0 pin in a 5.2 hole, held by an M3 × 6 and a washer on the pin's end |
 | Metal rods | Every 4 mm rod that is pressed in (piston, crosshead, tail pin, the governor's) goes into Ø3.95 (`gov_press_d`); the 3 mm spindle into the driver's Ø2.9 (`rod3_press_d`); glands 0.2 larger |
 | Valve knuckle | Slides on the spindle (Ø3.1) and is clamped by a screw from above: this is the valve adjustment |
 | Screws | M3 into a Ø2.6 hole forms its own thread; Ø3.4 where it passes through |
 
-The reversing lever has a small cone on its face that drops into one of three
-holes in the quadrant. The lever is thin enough to spring over between them.
+The reversing lever has a cone on its face that drops into one of three holes
+in the quadrant. The lever is thin enough to spring over between them. The
+first printed lever crept out of its hole: its cone was 0.9 mm tall, and with
+the lever standing 0.5 mm off the frame it reached only 0.4 mm into the hole,
+and loosely. Now the cone is 3.0 mm across and 1.5 mm tall, at 30° from its
+axis, so it reaches 1.0 mm into the hole, and the lever has to spring back
+that far to leave it: about two and a half times the push it took before. At
+the frame's face the cone is 2.42 mm across in a 2.45 mm hole, so it sits on
+the hole's edge with no rattle; a printed hole comes out a little small, which
+gives it a slight preload. Bent back 1 mm between holes, the lever's PLA works
+at about 14 MPa, well inside what it takes, and the grip needs only about 4 N
+to change gear.
 
 The rods carry very little. The piston rod takes the push on the piston along
 its length, about 0.3 N for each kPa (the bore is cut open for the window, so
@@ -642,7 +730,7 @@ passes through when it is reversed) it:
 - sets the lever, holds it as the detent would, and turns only the crank;
 - compares where the crosshead and the valve end up with `kin.py`;
 - checks every body against every other for interference, with every screw
-  and washer (38 screws on the engine, counting the four wood screws in the
+  and washer (40 screws on the engine, counting the four wood screws in the
   base's lugs, and 13 on the governor), the bearings and the 24 weights
   modelled;
 - lists any two parts that are not jointed to each other and pass closer than
@@ -652,7 +740,7 @@ Result: the two models agree to 0.0001 mm in all 60 poses. Nothing
 interferes except the intended press fits (the rods and pins pressed into
 printed holes, the ribs under the tyre and in the bearing), the two clamp
 screws, and modelled threads that touch by a few hundredths of a cubic
-millimetre. The closest unjointed approach is the 0.5 mm between layers.
+millimetre. The closest unjointed approach is the bevel gears, 0.10 mm apart as drawn; elsewhere it is the 0.5 mm between layers.
 A finer run, every 6° of crank at each of the five lever positions (300
 poses), gave the same result.
 
@@ -680,7 +768,7 @@ every file.
 
 - Depth is fully parametric. Plane offsets, extrusion distances and hole
   depths are expressions of the stack: `frame_t`, `layer_gap`, `link_t`,
-  `web_t`, `pad_room`, `bracket_step`.
+  `web_t`, `pad_room`, `pad_tunnel`, `pad_roof`, `bracket_t`.
 - Round features sized by a fit carry a diameter dimension on `pin_d`, `eye_d`,
   `tap_d`, `clr_d`, `bearing_fit`, `piston_gap`, `gov_press_d`, `rod3_press_d`,
   `gov_run_d` or `shaft_grip_d`.

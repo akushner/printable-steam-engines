@@ -7,11 +7,15 @@ pedestal_front	-7.1 11.1 70.0	a 0.1 mm step where the pocket's 45 degree mouth m
 crank_web	3.4 -5.6 70.3	the floor of the shaft socket, a bridge 7 mm across with the screw hole in its middle
 flywheel	6.8 28.9 70.0	the hub groove's floor, 0.6 mm above the bed: a ring 4 mm wide that bridges
 flywheel	1.9 19.6 70.0	the end of the tail pin socket: a bridge 4 mm across
-link	-78.6 -18.0 78.1	beside the slot: the 1 mm ledge the die block's flange runs in
-link	-89.0 -16.2 67.0	the pad that bridges the end of the slot, as the part's print note says
 lifting_arm	-70.3 -14.5 97.9	where the hub's bore meets the wider keyed hole below it: a crescent a few tenths wide
 gov_stand	-124.0 58.2 65.2	the spindle's footstep, 10 mm across, lying on its side: its top sags a few tenths at most
 gov_stand	-123.5 37.6 75.0	the bearing block's back ring, 9 mm across and 0.6 mm thick, lying on its side
 gov_stand	-123.5 29.0 75.0	the bearing block's front ring, 9 mm across and 0.6 mm thick, lying on its side
-gov_sleeve	-110.0 50.0 119.9	a link eye's boss, 10 mm across, lying on its side
+gov_sleeve	-110.0 52.2 119.9	a link eye's boss, 10 mm across, lying on its side
 gov_sleeve	-128.0 66.3 119.9	a link eye's boss, 10 mm across, lying on its side
+cylinder	-192.0 -1.4 100.0	the exhaust port's lintel against the window: a 4.4 mm bridge between the bridges, four layers from the top
+cylinder	-186.1 -1.4 100.0	the crank-end port's lintel against the window: a 2.2 mm bridge
+cylinder	-197.9 -1.4 100.0	the head-end port's lintel against the window: a 2.2 mm bridge
+bracket	-71.0 -26.6 98.6	the weigh shaft washer counterbore's floor: a ring 1.15 mm wide bridging round the journal's hole
+bracket	-80.0 -26.6 76.6	the trunnion washer counterbore's floor: a ring 0.9 mm wide bridging round the trunnion's hole
+link	-74.6 -20.6 73.0	the roof of the tunnel under the trunnion pad: a 9.7 mm bridge between the pad's two legs
