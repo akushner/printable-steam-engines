@@ -1,0 +1,11 @@
+Bambu Lab P3C 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL P3C, filaments share plates
+    plate                      bed   time  plastic  parts
+1   Fit test, 0.2 mm layers     3%   0h27      9 g  fit_test_pins fit_test_bushing
+                                                    in Light grey, Brass
+2   Fit test, 0.12 mm layers   10%   1h58     47 g  fit_test_tube fit_test_bearings fit_test_piston_1 fit_test_piston_2 fit_test_piston_3 fit_test_piston_4
+                                                    in Clear PETG, Brass
+3   Parts, 0.2 mm layers       39%   4h48    183 g  column foot tyre flywheel arm_r arm_r (2) tube_retainer_r tube_retainer_r (2) ecc_rod_r ecc_rod_r (2) piston_rod_r piston_rod_r (2) valve_driver rod_cheek_r rod_cheek_r (2) bushing_r bushing_r (2)
+                                                    in Dark grey, Red, Light grey, Brass
+4   Parts, 0.12 mm layers      13%   4h02    101 g  chest_cover cyl_block crank_web crank_cap crank_hub barb piston_r piston_r (2) valve_shim valve_disc seal_washer
+                                                    in Clear PETG, Brass
+    all 4                           11h16    339 g  

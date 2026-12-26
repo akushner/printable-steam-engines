@@ -10,7 +10,8 @@ import solidcraft as sc
 from layout import *  # noqa: F401,F403
 
 BASE = "foot"
-FIXED = ["column", "cyl_block", "tube_r", "tube_l", "oring_tube_l", "oring_tube_r", "oring_block", "bushing_r", "bushing_l",
+FIXED = ["column", "cyl_block", "tube_r", "tube_l", "tube_retainer_r", "tube_retainer_l",
+         "oring_tube_l", "oring_tube_r", "oring_block", "bushing_r", "bushing_l",
          "bearing_front", "chest_cover", "barb", "bearing_rear", "oring_cover", "seal_washer"]
 # what turns with the shaft (and, below, everything the flywheel module makes)
 TURNING = ["crank_hub", "crank_web", "crank_cap", "valve_driver", "valve_disc"]
@@ -18,13 +19,16 @@ RIGID = [("ecc_rod_r", "bearing_rod_r"), ("ecc_rod_r", "rod_cheek_r"), ("ecc_rod
          ("ecc_rod_l", "rod_cheek_l"), ("arm_r", "pin_mid_r"), ("arm_r", "pin_top_r"), ("arm_l", "pin_mid_l"),
          ("arm_l", "pin_top_l"), ("piston_rod_r", "pin_wrist_r"), ("piston_rod_l", "pin_wrist_l")]
 LOOSE_MODULES = ("fit_test",)     # printed, but not part of the engine
-# Pins and the shaft are pressed into holes printed smaller than they are, or pass through holes that are
-# printed small and drilled to size. The model shows the printed holes, so these pairs overlap by a
-# sliver: (one body, the other, the most that sliver may be in mm3).
+LOOSE_PARTS = ("valve_shim",)     # printed timing spacer shim, not assembled inside the running engine
+# Pins and press-fit bearings/set screws that intentionally engage by a controlled sliver:
 FITS = [("Shaft", "Crank hub", 16.0), ("Shaft", "Valve disc", 3.0), ("Shaft", "Valve driver", 8.0),
         ("Shaft", "Seal washer", 3.0), ("Shaft", "Flywheel", 22.0),
-        ("Flywheel", "Flywheel tyre", 3.0),         # the tyre is pressed over eighteen small ribs
-        ("Bearing 687ZZ, right rod", "Crank hub", 3.0), ("Bearing 687ZZ, left rod", "Crank web", 3.0)]
+        ("Shaft", "M3 x 8, set screw on the shaft's flat", 5.0),
+        ("Shaft", "M3 x 8, set screw on the shaft's flat 1", 5.0),
+        ("Shaft", "M3 x 8, set screw on the shaft", 5.0),
+        ("Flywheel", "Flywheel tyre", 4.5),
+        ("Bearing 687ZZ, right rod", "Crank hub", 3.0), ("Bearing 687ZZ, left rod", "Crank web", 3.0),
+        ("Chest cover", "Hose barb", 12.0)]
 for _s in ("right", "left"):
     FITS += [("Middle pin, " + _s, "Rocker arm, " + _s, 2.5), ("Middle pin, " + _s, "Eccentric rod, " + _s, 4.0),
              ("Middle pin, " + _s, "Fork cheek, " + _s, 3.0), ("Top pin, " + _s, "Rocker arm, " + _s, 2.5),
@@ -49,7 +53,7 @@ def wheel_spec(names):
 def write(module_of):
     c = []
     names = [nm for nm, title, note, hw in PARTS]
-    loose = [nm for nm in names if module_of.get(nm) in LOOSE_MODULES]
+    loose = [nm for nm in names if module_of.get(nm) in LOOSE_MODULES or nm in LOOSE_PARTS]
     wheel = [nm for nm in names if module_of.get(nm) == "flywheel" and not nm.endswith("_screws")]
     turning = [t for t in TURNING + wheel if t in names]
     rigid = [("shaft", t) for t in turning] + [r for r in RIGID if r[1] in names] + sc.SCREWED

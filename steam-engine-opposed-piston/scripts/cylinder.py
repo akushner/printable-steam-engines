@@ -30,12 +30,17 @@ ROD_TONGUE = float(ARM_T)       # the piston rod's end in the piston: thickness
 EYE_ROOT = 2.0                  # solid, behind the slot's bottom
 END_CUT = 0.3                   # the corners of the rod's end beyond the arm, seen from the front: one sloped, on the
                                 # bed, and one rounded
-TIE = (ARM_W / 2 + 1.0, 1.0 + END_CUT)  # The book's rod ends in an open fork. A printed fork's sides pull together as
-                                # they cool, so a tie joins them beyond the arm's round end: from the pin, and its
-                                # thickness (those corners come off it, and 1 mm is left on the bed and at the top)
+TIE = (ARM_W / 2 + 1.0, 1.8 + END_CUT)  # Sturdy 1.8 mm anti-warp tie bar (4.5 nozzle lines!)
 SLOT_CORNER = 0.3               # the corners of the window that leaves, seen from above: small, so that the arm's
                                 # round end clears them even when it lies against one side
+WRIST_BOSS_R = 4.5              # flared Ø 9.0 mm wrist boss (+50% wall above/below 3 mm pin -> resists layer splitting!)
 RING = (2.4, 1.56)              # an O-ring squeezed in its groove, as drawn: along the tube, and radially
+RET_LIP = 2.0                   # tube retainer end-ring thickness outside the acrylic tube (X = 37.5 .. 39.5)
+RET_CUP = 2.5                   # tube retainer outer centering cup wrapping over the tube end (X = 35.0 .. 37.5)
+RET_OD = 35.6                   # tube retainer outer ring diameter
+RET_ID = 26.2                   # open bore (> 26.0 mm tube ID -> 100% clear of arm & piston rod!)
+RET_BAR_T = 3.5                 # top & bottom rear tie-bar thickness (Z = ZC +/- 20.0 .. +/- 23.5)
+RET_BAR_Y = (-15.5, -7.5)       # tie-bars tucked cleanly BEHIND cylinder axis -> ZERO front view obstruction!
 
 
 def tubes():
@@ -73,8 +78,56 @@ def block():
     # the air's way in and out: a row of holes from the back, where the slot in the column feeds them
     p.hole("XZ", 0.0, [(0.0, ZC + dz) for dz in PORT_HOLES], PORT_HOLE, -YC, "Ports", "negative")
     p.hole("XZ", 0.0, BLOCK_SCREWS, TAP, SCREW_DEPTH, "Screw holes", "negative")
-    p.write((-BLOCK_X, -3.0, ZC), "clear PETG, standing on its left end, bore upright, 5 walls; no supports. Tap the four "
-            "holes M3")
+    # Positive tube-retainer M3 x 12 tapped holes on top (ZC+20) and bottom (ZC-20) flat faces!
+    ret_pts = [(sx * RETAINER_SCREWS_X, RETAINER_SCREWS_Y) for sx in (-1, 1)]
+    p.hole("XY", top + 0.1, ret_pts, TAP, 9.5, "Top retainer threads", "negative")
+    p.hole("XY", bot - 0.1, ret_pts, TAP, 9.5, "Bottom retainer threads")
+    p.write((-BLOCK_X, -3.0, ZC), "clear PETG, standing on its left end, bore upright, 5 walls; no supports. Tap the eight "
+            "M3 holes (4 rear mount + 4 top/bottom tube retainers)")
+
+
+def tube_retainer(side):
+    """Positive mechanical acrylic tube retainer (100% support-free, print 2 — left is right flipped 180° around Y!):
+    - Cups the outer 2.5 mm of each 35 mm acrylic tube and catches its outer rim with a 2.0 mm brass lip
+      (Ø 26.2 mm open bore clears the rocker arm and piston rod at every crank angle!).
+    - Two rear tie-bars along top (ZC + 20) and bottom (ZC - 20) at Y = -15.5..-7.5 bolt straight into
+      cyl_block with 2 x M3 x 12 screws -> locks both acrylic tubes solidly up to 100+ kPa with ZERO
+      drilling in acrylic and ZERO obstruction of the clear front view!"""
+    nm = "r" if side > 0 else "l"
+    p = Part("tube_retainer_" + nm, "Tube retainer, %s" % ("right" if side > 0 else "left"), "brass")
+    # Modelled on +X side first, then flipped 180° around Y for left side so both share 1 STL!
+    x_tube = WEB_X + TUBE_HALF                          # 37.50 (outer end of acrylic tube)
+    x_out = x_tube + RET_LIP                            # 39.50 (flat outer face on print bed!)
+    x_cup = x_tube - RET_CUP                            # 35.00
+    x_in = RETAINER_SCREWS_X - 4.0                      # 7.20 (overlaps cyl_block's top/bottom flat face!)
+    y0, y1 = RET_BAR_Y                                  # -15.5 .. -7.5
+    # End-ring lip + 2.5 mm outer tube cup
+    p.disc("YZ", x_out, (YC, ZC), RET_OD, RET_LIP + RET_CUP, "End ring", "negative", hole=RET_ID)
+    p.hole("YZ", x_cup - 0.1, (YC, ZC), TUBE_OD + 0.4, RET_CUP + 0.1, "Tube centering cup")
+    # Top & bottom tie-bars rising straight UP (-X) from the flat ring face, fused solidly into the end-ring!
+    for sz, tag in ((1, "Top"), (-1, "Bottom")):
+        z_in = ZC + sz * (BLOCK_R + 0.05)               # sits 0.05 mm clear of cyl_block flat face (zero coplanar mesh noise!)
+        z_out = z_in + sz * RET_BAR_T                   # ZC +/- 23.55
+        # Solid web on the bed face (X = 39.5..35.0) connecting the end-ring (Y = -21..-7.5, Z = ZC +/- 13.5) to the tie-bar!
+        z_web = ZC + sz * 13.5
+        p.prism("XZ", -21.0, geo.rect((x_cup, min(z_web, z_out)), (x_out, max(z_web, z_out)), 0.0),
+                y1 - (-21.0), "%s ring lug" % tag)
+        # Main rear tie-bar rising straight UP (-X) from X = 39.5 to X = 7.2 at Y = -15.5..-7.5!
+        p.prism("XZ", y0, geo.rect((x_in, min(z_in, z_out)), (x_out, max(z_in, z_out)), 1.0),
+                y1 - y0, "%s tie bar" % tag)
+        p.hole("XY", z_out + sz * 0.1, (RETAINER_SCREWS_X, RETAINER_SCREWS_Y), CLR, RET_BAR_T + 0.4,
+               "%s clamp screw hole" % tag, "negative" if sz > 0 else "positive")
+        fastener("tube_retainer_" + nm, "%s tube retainer %s" % ("right" if side > 0 else "left", tag.lower()),
+                 "M3 x 12", (side * RETAINER_SCREWS_X, RETAINER_SCREWS_Y, z_out), (0, 0, sz), washer=False)
+    # Re-bore the open inner bore and tube cup cleanly through the ring-lug fillets!
+    p.hole("YZ", x_out + 0.1, (YC, ZC), RET_ID, RET_LIP + RET_CUP + 0.2, "Bore cleanup", "negative")
+    p.hole("YZ", x_cup - 0.1, (YC, ZC), TUBE_OD + 0.4, RET_CUP + 0.1, "Tube cup cleanup")
+    if side < 0:
+        p.raw("solid.move", bodies=[p.title], angle=180.0, axis=[0.0, 1.0, 0.0], origin=[0.0, 0.0, r4(ZC)],
+              name="Turned for left tube")
+        p.write(None, copy_of="tube_retainer_r")
+    else:
+        p.write((x_out, YC - 15.0, ZC), "flat on outer end-ring face (both tie-bars upright); no supports. Print two")
 
 
 def o_rings():
@@ -170,10 +223,21 @@ def piston_rod(side):
     big = geo.rect((min(x_end, x_tail) - 2.0, zb - 2.0), (max(x_end, x_tail) + 2.0, zt + 2.0), 0.0)
     p.cut("XZ", Y_ARM - half - 1.0, [big, keep], None, "Ends")
     p.hole("XZ", Y_ARM - half - 1.0, t, RUN3, None, "Top pin hole")
+    # Flared Ø 9.0 mm wrist boss (+50% wall above/below 3 mm pin) with 45° lower flanks down to bed plane (0 overhang!)
+    rb = WRIST_BOSS_R
+    rb45 = rb / math.sqrt(2.0)
+    dx_bed = (ZC - rb45) - zb
+    boss_prof = [
+        ("L", (w[0] - rb45 + dx_bed, zb), (w[0] + rb45 - dx_bed, zb)),
+        ("L", (w[0] + rb45 - dx_bed, zb), (w[0] + rb45, ZC - rb45)),
+        ("A", (w[0] + rb45, ZC - rb45), (w[0], ZC + rb), (w[0] - rb45, ZC - rb45)),
+        ("L", (w[0] - rb45, ZC - rb45), (w[0] - rb45 + dx_bed, zb)),
+    ]
+    p.prism("XZ", Y_ARM - tongue, boss_prof, 2.0 * tongue, "Wrist boss")
     p.hole("XZ", Y_ARM - half - 1.0, w, PRESS3, None, "Wrist pin hole")
     if side > 0:
-        p.write((0.5 * (w[0] + t[0]), Y_ARM, ZC - r), "on edge, the eye's two sides upright; no supports. Print two. Drill "
-                "the eye's two holes #31, and the wrist pin's hole at the other end #32 (2.95 mm): the pin presses into it")
+        p.write((0.5 * (w[0] + t[0]), Y_ARM, ZC - r), "on edge, the eye's two sides upright; no supports. Print two. Chase "
+                "the eye's two holes with a 3.0 mm drill if tight; press the 3 mm wrist pin gently into the reinforced boss")
     else:
         p.write(None, copy_of="piston_rod_r")
     pin = Part("pin_wrist_" + nm, "Wrist pin, %s" % ("right" if side > 0 else "left"), "steel", hardware=True)
@@ -187,5 +251,6 @@ def build():
     block()
     o_rings()
     for side in (1, -1):
+        tube_retainer(side)
         piston(side)
         piston_rod(side)

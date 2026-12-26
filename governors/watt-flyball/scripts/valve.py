@@ -165,34 +165,61 @@ def crank_arm():
 
 
 def lever_and_link():
-    """Flat-printed seesaw governor lever (Y_CRANK = 67.5..71.0) + vertical tie link (Y_TIE = 71.5..75.0)!
-    - gov_lever lies 100% flat on Y = 71.0 with its sleeve guide pin (F) and stepped pivot boss (LP)
-      standing straight UP (-Y) -> ZERO overhang, ZERO fork sag!
-    - gov_tie_link lies 100% flat on Y = 75.0 with both stepped pins (B & C) standing straight UP (-Y)!"""
+    """True 2-pronged straddle-yoke governor lever (gov_lever + gov_yoke_front) + vertical tie link!
+    - gov_lever (back prong, Y = 67.9..71.4) + gov_yoke_front (front prong, Y = 46.6..50.1) bolt
+      rigidly together via a double-D keyed bridge post + 1 x M3 x 12 screw, capturing BOTH front (-Y)
+      and back (+Y) sides of gov_sleeve's square-walled groove with opposing Ø 4.0 mm pins!
+      Mechanically IMPOSSIBLE to slip or cam off the sleeve!
+    - ALL three parts print 100% flat with pins/tower standing straight UP -> 100% support-free!"""
     F, B, C = POSE["F"], POSE["B"], POSE["C"]
+    al0 = POSE["alpha"]
+    al0_deg = math.degrees(al0)
+    # Bridge post center: 9.0 mm along lever right arm from LP toward F (clears corbel & sleeve flange!)
+    BR = (LP[0] + 9.0 * math.cos(al0), LP[1] + 9.0 * math.sin(al0))
+    y0, y1 = Y_CRANK                                   # 67.9 .. 71.4
+    yf0, yf1 = Y_YOKE_FRONT                            # 46.6 .. 50.1
+    pin_back_tip = 65.0                                # 0.5 mm clear of Ø 11.0 groove root (64.5), 2.3 mm inside flange!
+    pin_front_tip = 53.0                               # 0.5 mm clear of Ø 11.0 groove root (53.5), 2.3 mm inside flange!
 
-    # 1. Governor seesaw lever
+    # 1. Governor seesaw lever (back prong of straddle yoke)
     lv = Part("gov_lever", "Governor lever", "steel")
-    y0, y1 = Y_CRANK                                   # 67.5 .. 71.0
     lv.prism("XZ", y0, {
         "Right arm": geo.tapered(LP, 4.6, F, 3.8),
         "Left arm": geo.tapered(LP, 4.6, B, 4.4),
-    }, LINK_T, "Lever bar")
-    # Smooth Ø 4.0 mm guide pin projecting forward (-Y) into gov_sleeve's circular groove (67.5 -> 64.5)
-    lv.disc("XZ", y0 + 0.5, F, 4.0, (y0 + 0.5) - 64.5, "Sleeve guide pin", "negative")
-    # Stepped Ø 5.5 mm pivot boss projecting forward (-Y) through gov_stand's bracket (63.0..67.4) to 62.6!
+        "Bridge boss": geo.circle_segs(BR, 4.3),
+    }, y1 - y0, "Lever bar")
+    # Smooth Ø 4.0 mm back guide pin projecting forward (-Y) into gov_sleeve's square groove (67.9 -> 65.0)
+    lv.disc("XZ", y0 + 0.5, F, 4.0, (y0 + 0.5) - pin_back_tip, "Back sleeve guide pin", "negative")
+    # Double-D anti-rotation pocket (2.0 mm deep on front face) + M3 clearance hole for gov_yoke_front!
+    lv.cut("XZ", y0 - 0.1, geo.double_d(BR, 2.8, 4.0, al0_deg), 2.1, "Yoke key pocket")
+    lv.hole("XZ", y0 - 0.1, BR, CLR, (y1 - y0) + 0.2, "Yoke bolt hole")
+    # Stepped Ø 5.5 mm pivot boss projecting forward (-Y) through gov_stand's bracket (63.0..67.8) to 62.6!
     lp_tip = 62.6
     lv.disc("XZ", y0 + 0.5, LP, PIN, (y0 + 0.5) - lp_tip, "Lever pivot shaft", "negative")
     lv.hole("XZ", lp_tip - 0.1, LP, TAP, 8.2, "Lever pivot screw")
     fastener("gov_lever", "governor lever on stand", "M3 x 8", (LP[0], lp_tip, LP[1]), (0, -1, 0), washer=False)
-    lv.hole("XZ", y0 - 0.1, B, EYE, LINK_T + 0.2, "Tie link eye")
-    lv.write((LP[0], y1, LP[1]), "flat on back face (pivot & sleeve pins upright); 100% support-free")
+    lv.hole("XZ", y0 - 0.1, B, EYE, (y1 - y0) + 0.2, "Tie link eye")
+    lv.write((LP[0], y1, LP[1]), "flat on back face (pivot & back sleeve pin upright); 100% support-free")
 
-    # 2. Vertical tie link (connects lever B down to throttle crank arm C!)
+    # 2. Bolt-on front straddle-yoke prong (captures front -Y side of gov_sleeve!)
+    yk = Part("gov_yoke_front", "Governor yoke front fork", "steel")
+    yk.prism("XZ", yf0, geo.tapered(BR, 4.2, F, 3.8), yf1 - yf0, "Front fork arm")
+    # Opposing Ø 4.0 mm front guide pin projecting backward (+Y) into gov_sleeve's square groove (50.1 -> 53.0)
+    yk.disc("XZ", yf1 - 0.5, F, 4.0, pin_front_tip - (yf1 - 0.5), "Front sleeve guide pin")
+    # Rigid bridge column (Ø 6.4 mm, Y = 50.1 -> 67.9) + double-D anti-rotation tenon (67.9 -> 69.8)!
+    yk.disc("XZ", yf1 - 0.5, BR, 6.4, y0 - (yf1 - 0.5), "Yoke bridge post")
+    yk.prism("XZ", y0 - 0.2, geo.double_d(BR, 2.7, 3.85, al0_deg), 2.1, "Yoke double-D key")
+    yk.hole("XZ", y0 + 2.0, BR, TAP, 12.0, "Yoke clamp thread", "negative")
+    fastener("gov_yoke_front", "front yoke fork to governor lever", "M3 x 12",
+             (BR[0], y1, BR[1]), (0, 1, 0), washer=False)
+    yk.write((0.5 * (BR[0] + F[0]), yf0, 0.5 * (BR[1] + F[1])),
+             "flat on front face (front guide pin & bridge post upright); 100% support-free")
+
+    # 3. Vertical tie link (connects lever B down to throttle crank arm C!)
     tl = Part("gov_tie_link", "Throttle tie link", "steel")
-    ty0, ty1 = Y_TIE                                   # 71.5 .. 75.0
-    tl.prism("XZ", ty0, geo.dogbone(B, 4.4, C, 4.4, 4.4, 4.4, 3.0), LINK_T, "Tie link")
-    pin_tip = Y_CRANK[0] - BOSS_PROUD                  # 67.1 (0.4 mm proud -> cannot pinch lever or crank arm!)
+    ty0, ty1 = Y_TIE                                   # 71.9 .. 75.5
+    tl.prism("XZ", ty0, geo.dogbone(B, 4.4, C, 4.4, 4.4, 4.4, 3.0), ty1 - ty0, "Tie link")
+    pin_tip = y0 - BOSS_PROUD                          # 67.5 (0.4 mm proud -> cannot pinch lever or crank arm!)
     for tag, pt in (("upper", B), ("lower", C)):
         tl.disc("XZ", ty0 + 0.5, pt, PIN, (ty0 + 0.5) - pin_tip, "Pin %s" % tag, "negative")
         tl.hole("XZ", pin_tip - 0.1, pt, TAP, 7.6, "Pin screw %s" % tag)

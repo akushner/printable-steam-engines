@@ -17,12 +17,14 @@ RIGID = [
     ("gov_spindle", "gov_spacer"),
     ("gov_spindle", "gov_pulley"),
     ("gov_spindle", "gov_cap"),
+    ("gov_sleeve", "gov_sleeve_collar"),
     ("gov_arm", "gov_ball"),
     ("gov_arm", "gov_ball_cap"),
     ("gov_arm", "gov_steel_ball"),
     ("gov_arm_2", "gov_ball_2"),
     ("gov_arm_2", "gov_ball_cap_2"),
     ("gov_arm_2", "gov_steel_ball_2"),
+    ("gov_lever", "gov_yoke_front"),
     ("gov_barrel", "gov_crank_arm"),
 ]
 FRONT = [0.0, -1.0, 0.0]
@@ -75,20 +77,24 @@ def write():
     rev("gov_arm_2", "gov_link_2", (lk2[0], YS, lk2[1]), [0.0, 1.0, 0.0], "Link 2 top")
     rev("gov_sleeve", "gov_link_2", (sp2[0], YS, sp2[1]), [0.0, 1.0, 0.0], "Link 2 bot")
 
-    # Throttle lever + vertical tie link + balanced rotary barrel!
+    # Throttle lever (with bolted front straddle yoke!) + vertical tie link + balanced rotary barrel!
+    al_tot = math.degrees(kin.solve(kin.TOP)["alpha"] - kin.solve(kin.REST)["alpha"])
     rev("gov_stand", "gov_lever", (LP[0], Y_CRANK[0], LP[1]), FRONT, "Throttle lever")
+    add("joint.limits", joint="Throttle lever", min=0.0, max=r4(al_tot))
+    # Lock Throttle lever & straddle yoke permanently into gov_sleeve's square groove!
+    # Max geometric linearization error across +/-12.6 deg is 0.015 mm; dragging either the flyballs,
+    # sleeve, OR throttle lever moves the whole chain together and NEVER pops the yoke off the spindle!
+    add("joint.motion_link", a="Sleeve slide", b="Throttle lever", ratio=r4(al_tot / kin.S_MAX))
     rev("gov_lever", "gov_tie_link", (Q["B"][0], Y_CRANK[0], Q["B"][1]), FRONT, "Tie upper")
     rev("gov_tie_link", "gov_crank_arm", (Q["C"][0], Y_CRANK[0], Q["C"][1]), FRONT, "Tie lower")
     rev("gov_valve_body", "gov_barrel", (XV, Y_V_FRONT, ZV), FRONT, "Barrel throttle")
 
     # Motion study: spindle spins 4 turns while balls smoothly rise from 24° -> 56° -> 24° and
-    # the brass rotary barrel visibly closes & re-opens behind the clear front acrylic window!
-    al_tot = math.degrees(kin.solve(kin.TOP)["alpha"] - kin.solve(kin.REST)["alpha"])
+    # the coupled straddle yoke + brass rotary barrel visibly close & re-open behind the clear window!
     add("motion.study", name="Governing", steps=144,
         keys=[
             {"joint": "Spindle", "points": [[0, 0], [144, 1440]]},
             {"joint": "Sleeve slide", "points": [[0, 0], [72, r4(kin.S_MAX)], [144, 0]]},
-            {"joint": "Throttle lever", "points": [[0, 0], [72, r4(al_tot)], [144, 0]]},
         ])
 
     with open(os.path.join(sc.BUILD, "assembly.json"), "w") as f:

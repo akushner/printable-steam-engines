@@ -114,7 +114,7 @@ def stand():
         fastener("gov_stand", "throttle valve to stand", "M3 x 12", (VALVE_MOUNT_X + 7.0, 61.5, zm), (1, 0, 0), washer=False)
     # Adjustable M3 x 12 idle-stop lug at back of cheek (45-deg sloped underside -> 100% support-free!)
     p.prism("YZ", VALVE_MOUNT_X, geo.rounded([
-        (Y_V_BACK - 1.0, ZV - 11.5), (Y_CRANK[1] + 1.0, ZV - 5.5),
+        (Y_V_BACK - 1.0, ZV - 12.5), (Y_CRANK[1] + 1.0, ZV - 5.5),
         (Y_CRANK[1] + 1.0, ZV + 2.0), (Y_V_BACK - 1.0, ZV + 2.0),
     ], [0.0, 1.0, 1.0, 0.0]), 7.0, "Idle stop lug")
     p.hole("YZ", VALVE_MOUNT_X - 0.1, (0.5 * (Y_CRANK[0] + Y_CRANK[1]), ZV - 1.5), TAP, 7.2, "Idle stop screw thread")

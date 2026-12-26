@@ -22,6 +22,7 @@ OUT = os.path.join(HERE, "build")
 FITS = {frozenset(p) for p in [
     ("Governor spindle", "M3 x 8, spindle pulley clamp on 5 mm shaft"),
     ("Governor spindle", "M3 x 8, governor cap clamp on 5 mm spindle"),
+    ("Governor sleeve", "Governor sleeve lower collar"),
     ("Valve window gasket", "Valve window acrylic"),
 ]}
 
@@ -33,14 +34,11 @@ def run():
                     if part not in skip_parts and not part.endswith("_screws")]
 
     poses = [(24, 0), (32, 45), (40, 90), (48, 135), (56, 180), (56, 0)]
-    al0 = kin.solve(kin.REST)["alpha"]
     cmds = []
     for th_deg, spin_deg in poses:
         st = kin.solve(th_deg)
-        d_al = math.degrees(st["alpha"] - al0)
         cmds.append({"command": "joint.drive", "params": {"joint": "Spindle", "value": spin_deg, "quiet": True}})
         cmds.append({"command": "joint.drive", "params": {"joint": "Sleeve slide", "value": st["lift"], "quiet": True}})
-        cmds.append({"command": "joint.drive", "params": {"joint": "Throttle lever", "value": d_al, "quiet": True}})
         cmds.append({"command": "occurrence.properties", "params": {"occurrence": "gov_crank_arm"}})
         cmds.append({"command": "inspect.interference", "params": {"bodies": check_bodies, "budget_s": 15}})
 
@@ -54,7 +52,7 @@ def run():
     clashes = {}
     print("arm_deg  spin_deg   lift_mm  barrel_rot   clashes")
     for i, (th_deg, spin_deg) in enumerate(poses):
-        block = res[i * 5:(i + 1) * 5]
+        block = res[i * 4:(i + 1) * 4]
         inter = block[-1]
         st = kin.solve(th_deg)
         bad = 0

@@ -53,8 +53,17 @@ SLICE = {"frame": STIFF, "base": STIFF, "head": AIRTIGHT, "head_cover": AIRTIGHT
          "foot_pad": SOLID}
 FIT_PLATE = "Fit test"
 BARB_TEST_PLATE = "Barb tests"
+TEMPLATE_PLATE = "Gasket templates"
 FIRST = ("fit_test",)
 BARB_TESTS = ("barb_cradle", "barb_flat", "barb_45")
+GASKET_TEMPLATES = [
+    {"name": "valve_sheet_template", "title": "Valve sheet cutting template",
+     "stl": "../../../jigs/stl/valve_sheet_template.stl", "filament": "Light grey",
+     "settings": SOLID, "plate": TEMPLATE_PLATE, "optional": False},
+    {"name": "tank_gasket_template", "title": "Tank gasket cutting template",
+     "stl": "../../../jigs/stl/tank_gasket_template.stl", "filament": "Light grey",
+     "settings": SOLID, "plate": TEMPLATE_PLATE, "optional": False},
+]
 
 
 def manifest(name, designs):
@@ -62,15 +71,17 @@ def manifest(name, designs):
     for d in designs:
         src = sc.COPIES.get(d, d)
         count[src] = count.get(src, 0) + 1
-    return {"name": name, "defaults": SLICE_ALL, "mixed_plates": [FIT_PLATE, BARB_TEST_PLATE],
+    parts = [dict({"name": nm, "title": title, "stl": "../../stl/%s.stl" % nm,
+                   "filament": FILAMENT[sc.LOOK[nm]], "settings": SLICE.get(nm, {}),
+                   "plate": FIT_PLATE if nm in FIRST else BARB_TEST_PLATE if nm in BARB_TESTS else None,
+                   "optional": False},
+                  **({"count": count[nm]} if count[nm] > 1 else {}),
+                  **({"support": SUPPORT_FILAMENT[nm]} if nm in SUPPORT_FILAMENT else {}))
+             for nm, title, note, hw in sc.PARTS if nm in count]
+    parts += GASKET_TEMPLATES
+    return {"name": name, "defaults": SLICE_ALL, "mixed_plates": [FIT_PLATE, BARB_TEST_PLATE, TEMPLATE_PLATE],
             "filaments": [{"name": n, "colour": c, "type": t} for n, c, t in FILAMENTS],
-            "parts": [dict({"name": nm, "title": title, "stl": "../../stl/%s.stl" % nm,
-                            "filament": FILAMENT[sc.LOOK[nm]], "settings": SLICE.get(nm, {}),
-                            "plate": FIT_PLATE if nm in FIRST else BARB_TEST_PLATE if nm in BARB_TESTS else None,
-                            "optional": False},
-                           **({"count": count[nm]} if count[nm] > 1 else {}),
-                           **({"support": SUPPORT_FILAMENT[nm]} if nm in SUPPORT_FILAMENT else {}))
-                      for nm, title, note, hw in sc.PARTS if nm in count]}
+            "parts": parts}
 
 
 def write(name):

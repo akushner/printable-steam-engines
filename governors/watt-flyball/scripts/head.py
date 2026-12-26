@@ -2,8 +2,9 @@
 spindle, integrated 0.4 mm proud stepped pivot bosses -> zero loose washers!):
   - gov_cap: clamps onto top of 5 mm brass spindle (captive M3 nut + M3 x 8), carries twin arm pivots
     and built-in rest stops.
-  - gov_sleeve: ONE-PIECE sliding brass sleeve with integral 45-deg upper-cone fork groove (eliminates
-    v2's superglued collar!) and twin stepped link lugs.
+  - gov_sleeve + gov_sleeve_collar: 2-piece threaded brass spool (M10 x 1.5, ZERO superglue!) with
+    DEAD-FLAT 90-deg square upper AND lower groove shoulders (ZERO 45-deg camming wedge!) for the
+    2-pronged straddle yoke!
   - gov_arm (x2), gov_link (x2), gov_ball / gov_ball_cap (x2) clamping standard 16 mm stainless steel balls.
 """
 from layout import *  # noqa: F401,F403
@@ -21,12 +22,15 @@ ZS1 = kin.ZS1
 SLEEVE_H = 5.0
 Z_CAP = (ZS1 + SLEEVE_H + 0.6, ZP + 14.0)              # clamp head sits ABOVE arm pivots -> 1.4+ mm clear!
 
-GROOVE_R_IN = 5.0                                      # 10.0 mm groove root (2.34 mm wall around 5.32 bore!)
-GROOVE_R_OUT = 8.0                                     # 16.0 mm outer flange -> Y_max = 67.0 (0.5 mm clear of lever!)
-GROOVE_H = 4.6                                         # clean slot for Ø 4.0 mm lever guide pin (0.3 mm top/bot gap!)
-Z_GR0 = kin.Z_GROOVE0 - GROOVE_H / 2.0                 # 115.90
-Z_GR1 = kin.Z_GROOVE0 + GROOVE_H / 2.0                 # 120.50
-Z_SLV_BOT = Z_GR0 - 1.6                                # 114.30 (15.3 mm above Upper 685ZZ!)
+GROOVE_R_IN = 5.5                                      # Ø 11.0 mm groove root (2.84 mm wall around 5.32 bore!)
+GROOVE_R_OUT = 8.3                                     # Ø 16.6 mm square flanges -> 0.6 mm clear of front & back yoke!
+GROOVE_H = 4.6                                         # clean slot for opposing Ø 4.0 mm yoke pins (0.3 mm top/bot gap!)
+Z_GR0 = kin.Z_GROOVE0 - GROOVE_H / 2.0                 # 115.90 (positive shoulder stop for lower collar!)
+Z_GR1 = kin.Z_GROOVE0 + GROOVE_H / 2.0                 # 120.50 (dead-flat 90-deg upper groove face!)
+Z_SLV_THREAD_BOT = Z_GR0 - 4.8                         # 111.10 (12.1 mm clear above Upper 685ZZ at Z = 99.0!)
+COLLAR_T = 3.8                                         # lower flange nut thickness (Z = 112.10 .. 115.90)
+COLLAR_THREAD_IN = "M10x1.5"
+COLLAR_THREAD_OUT = (9.6, "M9.6x1.5")                  # 0.4 mm diametral FDM clearance for silky finger-threading!
 
 
 def _unit(th):
@@ -94,46 +98,72 @@ def cap():
 
 
 def sleeve():
-    """ONE-PIECE sliding brass sleeve on 5 mm brass spindle — ZERO superglue!
-    Prints upright on its flat bottom flange (Z_SLV_BOT = 114.30):
-    - Flat lower groove flange + 45-deg upper groove cone (prints with ZERO support!).
-    - Twin link lugs with smooth EYE bores (links carry the stepped proud pins!)."""
+    """2-piece threaded brass spool sleeve (ZERO superglue, ZERO 45-deg wedge inside groove!):
+    - gov_sleeve prints UPSIDE DOWN on its flat top face (Z_top = 147.70) so:
+      * Twin link lugs sit flat on the bed and taper cleanly into the Ø 11.4 mm barrel well ABOVE the
+        upper flange (zero ugly spike dipping into the collar!).
+      * Upper groove flange flares at 45° on its NON-CONTACT top side, then steps 90° DEAD-SQUARE
+        inward to the Ø 11.0 mm groove root (zero overhang, zero camming wedge!).
+      * Below Z_GR0 (115.90), a crisp positive stop shoulder drops to an M9.6x1.5 printed stub.
+    - gov_sleeve_collar prints flat on its 90° dead-square bearing face (Z_GR0 = 115.90) with a
+      14 mm hex lower grip, threading solidly up against the Z_GR0 shoulder to form an exact 4.6 mm
+      square-walled spool groove!"""
     p = Part("gov_sleeve", "Governor sleeve", "brass")
-    z_top = ZS0 + SLEEVE_H                             # 131.70
-    # 45-deg upper cone from (GROOVE_R_IN, Z_GR1) out to (GROOVE_R_OUT, Z_GR1 + (GROOVE_R_OUT - GROOVE_R_IN))
-    z_cone_top = Z_GR1 + (GROOVE_R_OUT - GROOVE_R_IN)  # 120.50 + 3.60 = 124.10 (< ZS0 - 2.6!)
+    z_top = ZS0 + SLEEVE_H                             # 147.70
+    r_hub = 5.7                                        # Ø 11.4 mm central hub above groove
+    r_th = COLLAR_THREAD_OUT[0] / 2.0                  # 4.80 mm (M9.6 x 1.5 external stub)
+    # Upper flange flares at 45° on its upper (non-contact) face: (r_hub=5.7, 124.5) -> (r_out=8.3, 121.9)
+    z_flare_top = Z_GR1 + 1.4 + (GROOVE_R_OUT - r_hub) # 124.50
+    z_flare_bot = Z_GR1 + 1.4                          # 121.90
     prof = [
-        (2.66, Z_SLV_BOT), (GROOVE_R_OUT, Z_SLV_BOT), (GROOVE_R_OUT, Z_GR0),
-        (GROOVE_R_IN, Z_GR0), (GROOVE_R_IN, Z_GR1),
-        (GROOVE_R_OUT, z_cone_top), (GROOVE_R_OUT, z_cone_top + 1.2),
-        (5.5, z_cone_top + 1.2), (5.5, z_top), (2.66, z_top),
+        (2.66, Z_SLV_THREAD_BOT),
+        (r_th - 0.5, Z_SLV_THREAD_BOT),
+        (r_th, Z_SLV_THREAD_BOT + 0.5),
+        (r_th, Z_GR0),
+        (GROOVE_R_IN, Z_GR0),
+        (GROOVE_R_IN, Z_GR1),
+        (GROOVE_R_OUT, Z_GR1),                         # 90° DEAD-FLAT SQUARE upper groove face!
+        (GROOVE_R_OUT, z_flare_bot),
+        (r_hub, z_flare_top),                          # 45° self-supporting non-contact bevel (prints upside-down!)
+        (r_hub, z_top),
+        (2.66, z_top),
     ]
-    p.revolve("XZ", YS, geo.rounded([(XG + r, z) for r, z in prof], 0.0), SPINDLE_AXIS, "One-piece sleeve")
+    p.revolve("XZ", YS, geo.rounded([(XG + r, z) for r, z in prof], 0.0), SPINDLE_AXIS, "Sleeve spool")
+    p.thread((XG + r_th, YS, 0.5 * (Z_SLV_THREAD_BOT + 0.6 + Z_GR0)), COLLAR_THREAD_OUT[1], "Lower collar thread")
 
-    # Twin link lugs at Z = ZS0 (142.70), 50-deg sloped underside -> 100% support-free upright print!
+    # Twin link lugs sit DEAD FLAT on Z_top (147.70), fully wrap the Ø 5.85 link eye down to ZS0 - 4.4 (138.3),
+    # and then ramp cleanly back at 49° into the barrel by Z = 127.0 (> z_flare_top = 124.5 -> zero overhang, zero floating!)
     s = _sleeve_pin()
-    z_lug0, z_lug1 = ZS0 - 4.4, z_top
     for side in (1, -1):
         c = s if side > 0 else turn(s)
         ya = YS - 9.3 if side > 0 else YS + 5.8
-        # Steep >48 deg ramp straight out to outer edge of lug (eliminates semicircular bottom overhang!)
         x_out = c[0] + side * 4.4
         lug_pts = [
-            (XG, z_lug0 - 16.0), (x_out, ZS0), (x_out, z_lug1), (XG, z_lug1),
+            (XG + side * 4.5, 127.0), (x_out, ZS0 - 4.4), (x_out, z_top), (XG, z_top),
         ]
-        p.prism("XZ", ya, geo.rounded(lug_pts, [0.0, 2.0, 2.5, 0.0]), LINK_T, "Link lug %d" % side)
-        # 45-deg sloped bottom on Lug web (connects back to spindle tube at XG +/- 3.8 -> zero overhang!)
+        p.prism("XZ", ya, geo.rounded(lug_pts, [0.0, 1.5, 0.0, 0.0]), LINK_T, "Link lug %d" % side)
         yb_in = YS - 2.0 if side > 0 else YS + 2.0
         yb_out = YS - 5.8 if side > 0 else YS + 5.8
         web_yz = [
-            (yb_in, z_lug0 - 16.0), (yb_out, z_lug0 - 12.0),
-            (yb_out, z_lug1), (yb_in, z_lug1),
+            (yb_in, 132.0), (yb_out, 136.8),
+            (yb_out, z_top), (yb_in, z_top),
         ]
         p.prism("YZ", XG - 3.8, geo.rounded(web_yz, 0.0), 7.6, "Lug web %d" % side)
         p.hole("XZ", ya - 0.1, c, EYE, LINK_T + 0.2, "Link eye %d" % side)
 
-    p.hole("XY", Z_SLV_BOT - 0.1, (XG, YS), RUN5, (z_top - Z_SLV_BOT) + 0.2, "5 mm running bore")
-    p.write((XG + 6.0, YS, Z_SLV_BOT), "standing upright on bottom flange (zero glue!); 100% support-free")
+    p.hole("XY", Z_SLV_THREAD_BOT - 0.1, (XG, YS), RUN5, (z_top - Z_SLV_THREAD_BOT) + 0.2, "5 mm running bore")
+    p.write((XG + 4.0, YS, z_top), "upside down on flat top Z=147.7 (square upper flange, zero wedge!); 100% support-free")
+
+    # Separate screw-on lower brass flange nut (bottoms squarely on Z_GR0 = 115.90 shoulder!)
+    col = Part("gov_sleeve_collar", "Governor sleeve lower collar", "brass")
+    z_c0 = Z_GR0 - COLLAR_T                            # 112.10
+    z_mid = Z_GR0 - 1.6                                # 114.30 (1.6 mm round flange + 2.2 mm 14 mm hex grip!)
+    col.disc("XY", z_mid, (XG, YS), 2.0 * GROOVE_R_OUT, Z_GR0 - z_mid, "Square lower flange")
+    hex_pts = [geo.polar((XG, YS), 14.0 / math.sqrt(3.0), 60.0 * i) for i in range(6)]
+    col.prism("XY", z_c0, geo.rounded(hex_pts, 0.3), z_mid - z_c0 + 0.2, "14 mm hex grip")
+    col.hole("XY", z_c0 - 0.1, (XG, YS), 8.5, COLLAR_T + 0.2, "M10x1.5 tap bore")
+    col.thread((XG + 4.25, YS, 0.5 * (z_c0 + Z_GR0)), COLLAR_THREAD_IN, "M10x1.5 internal thread")
+    col.write((XG + 6.5, YS, Z_GR0), "flat on square top flange face (14 mm hex grip upright); 100% support-free")
 
 
 def arm(two=False):

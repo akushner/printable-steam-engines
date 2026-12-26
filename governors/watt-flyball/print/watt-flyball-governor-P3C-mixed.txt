@@ -1,8 +1,8 @@
 Bambu Lab P3C 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL P3C, filaments share plates
     plate                   bed   time  plastic  parts
 1   TPU gasket               1%   0h09      0 g  gov_window_gasket
-2   Parts, 0.2 mm layers    17%   4h10    125 g  gov_stand gov_pulley gov_window_frame gov_pto_pulley gov_lever gov_window_gasket_template gov_tie_link gov_cap gov_arm gov_arm (2) gov_sleeve gov_link gov_link (2) gov_ball gov_ball (2) gov_ball_cap gov_ball_cap (2) gov_bridge gov_crank_arm gov_spacer
+2   Parts, 0.2 mm layers    16%   3h45    116 g  gov_stand gov_pulley gov_window_frame gov_pto_pulley gov_lever gov_window_gasket_template gov_tie_link gov_cap gov_arm gov_arm (2) gov_link gov_link (2) gov_ball gov_ball (2) gov_ball_cap gov_ball_cap (2) gov_bridge gov_yoke_front gov_crank_arm gov_spacer
                                                  in Cast iron, Steel grey, Red, Brass
-3   Parts, 0.12 mm layers    2%   1h05     20 g  gov_valve_body gov_barrel
+3   Parts, 0.12 mm layers    3%   1h32     26 g  gov_valve_body gov_sleeve gov_sleeve_collar gov_barrel
                                                  in Cast iron, Brass
-    all 3                         5h25    145 g  
+    all 3                         5h26    142 g  

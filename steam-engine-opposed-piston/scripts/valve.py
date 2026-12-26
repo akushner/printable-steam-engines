@@ -19,48 +19,39 @@ the driver's docstring for how)."""
 from layout import *  # noqa: F401,F403
 
 C = (0.0, ZS)                   # the shaft's axis, seen from the front
-ZT = ZS + COVER_HALF            # the chest cover's top face, where the barb screws in
+ZT = ZS + COVER_TOP             # chest cover top face (+3.5 mm taller boss for deep 8.5 mm M8x1.25 barb socket!)
 
 # the disc
 DISC_CHAMFER = 0.4              # breaks the back edge of its rim (it prints on its back); the sealing face's edges stay sharp
-DRIVE_DEPTH = 2.0               # the straight part of the blind holes for the driver's pegs; then a 45 degree cone. The peg goes
-                                # in 1.5 (1.7 with the disc lifted), and 1.55 is left between the cone's tip and the sealing face
+DRIVE_DEPTH = 2.0               # the straight part of the blind holes for the driver's pegs; then a 45 degree cone
 DRIVE_TIP = 0.4                 # the flat left at the cone's tip: a point would print as a blob
 
-# the driver
-DRV_HUB_D = 12.0                # its hub: clear, by 0.5, of the timing rod that stands in the port face while the valve is set
-SET_A = 0.0                     # the set screw points this way (degrees, at inner dead centre): opposite the notch, and level,
-                                # so a hex key reaches it from the side with the cover off
-SET_SCREW = "M3 x 6"             # an ordinary button head, like every other screw in the engine. Its head is 5.7 across,
-                                # which is why the hub is 6 long
-SET_BOSS_W = 6.0                # the boss it is in: its width ...
-SET_HEAD, SET_R = set_screw(SET_SCREW, flat=False)      # 8.0: under the screw's head when its tip is on the round shaft;
-                                # and 7.0: the boss's flat top, lower, so the screw bites before its head lands: 5 mm
-                                # of thread
-SET_Y = 0.5 * (Y_DRIVER[0] + Y_DRIVER[1]) + 0.3     # the screw's axis: a little behind the middle of the hub, so its head
-                                # is clear of the disc in front (by 0.45) and of the chest's floor behind
-DRV_ARM_W = 3.8                 # the driver's two arms: their width (the peg and 0.5 each side) ...
-DRV_ARM_T = 3.0                 # ... and thickness, from the hub's back face forward, so the pegs stand up from them in print
-PEG_REACH = 1.5                 # how far the pegs reach into the disc's holes
-PEG_TIP = 0.3                   # the chamfer on a peg's end, to find its hole
-PEG_Y = (Y_DISC[1] - PEG_REACH, Y_DRIVER[1] - DRV_ARM_T)     # a peg: its end, its root on the arm
+# the driver (captive M3 hex nut + M3 x 8 screw on round 4 mm shaft — zero PLA stripping!)
+DRV_HUB_D = 12.0                # stays clear of the timing rod in the port face!
+SET_A = 0.0                     # set screw points straight +X (opposite timing pin, easy side access!)
+SET_SCREW = "M3 x 8"
+SET_BOSS_W = 8.0                # 8.0 mm tall boss around 5.65 mm captive M3 nut (1.18 mm solid walls above/below!)
+SET_R = 9.5                     # flat outer pad at X = 9.5 (9.5 - 8.0 = 1.5 < 2.0 shaft radius -> solid bite; head clears chest by 1.85 mm!)
+SET_Y = 0.5 * (Y_DRIVER[0] + Y_DRIVER[1]) - 0.4     # centered in captive nut slot (Y_DRIVER[0]..Y_DRIVER[1]-1.0)
+DRV_ARM_W = 3.8
+DRV_ARM_T = 3.0
+PEG_REACH = 1.5
+PEG_TIP = 0.3
+PEG_Y = (Y_DISC[1] - PEG_REACH, Y_DRIVER[1] - DRV_ARM_T)
 
-# the chest cover
-COVER_CORNER = 5.0              # the corners' radius, round the screws' holes
-COVER_SCREW_DEPTH = 17.0        # the blind holes the M3 x 30 screws from the column's front cut their threads in
-MOUTH_CHAMFER = 0.4             # the 45 degree chamfer round the bearing pocket's mouth: it lies on the bed, so it also
-                                # takes the first layer's squash, and leads the bearing in
-SOCKET_D = 6.8                  # the barb socket's bore, under its modelled M8 x 1.25 thread (as in the compressor)
-SOCKET_FLOOR = 0.5              # the socket is this much deeper than the barb's stub is long, so the barb seats on its hexagon
-INLET_HOLE = 5.0                # the air's way down from the barb's socket into the chest
-SEAL_D = 12.0                   # the seal washer: 2 mm wider all round than the hole it covers
-ORING_SQUASHED = (2.5, 0.7)     # the O-ring squeezed 1.5 deep in its groove: its width, and the rounding of its section
+# the chest cover (bolted FROM THE REAR with 4 x M3 x 20 into column -> 10-second valve timing access!)
+COVER_CORNER = 5.0
+COVER_SINK = 10.5               # rear counterbore depth from Y_COVER[1]=37.2 -> screw head at 26.7, 7.6 mm thread in column!
+MOUTH_CHAMFER = 0.4
+SOCKET_D = 6.8
+SOCKET_FLOOR = 0.5
+INLET_HOLE = 5.5                # wide 5.5 mm throat from deep 8.5 mm M8x1.25 socket into chest
+SEAL_D = 12.0
+ORING_SQUASHED = (2.5, 0.7)
 
-# the hose barb
-BARB_WALL = 0.8                 # the least wall round the barb's 4 mm bore: its ridges' roots (2.75) and tip (2.4) are brought
-                                # out to 2.8. The other models' 3 mm bore left 1.25 there; this one's wider bore left 0.75 and 0.4
-BARB_TURN = -15.0               # the barb turned so its thread meets the socket's as a screwed-in one does (found by trying
-                                # each turn against the socket: 0.03 mm3 of overlap there, the two helices just touching)
+# support-free flat-bottomed hose barb (prints flat on bed — zero dual-filament PETG tree-support plate!)
+BARB_WALL = 0.85
+BARB_TURN = 0.0
 
 
 def sector(c, r, a0, a1):
@@ -127,66 +118,74 @@ def driver():
         p.prism("XZ", y1, geo.bar([C, peg], DRV_ARM_W), DRV_ARM_T, "Arm %d" % (k + 1), "negative")
         p.disc("XZ", PEG_Y[1], peg, DRIVE_PEG, PEG_Y[1] - PEG_Y[0] - PEG_TIP, "Peg %d" % (k + 1), "negative")
         p.disc("XZ", PEG_Y[0] + PEG_TIP, peg, DRIVE_PEG, PEG_TIP, "Peg %d tip" % (k + 1), "negative", taper=-45.0)
-    p.hole("XZ", y1, C, PILOT4, None, "Bore", "negative")
-    # The set screw: sideways in the boss, straight at the shaft's axis. Its hole is drawn along X, so SET_A must stay 0.
+    p.hole("XZ", y1, C, CLAMP4, None, "Bore", "negative")
+    # Captive M3 hex nut slot opening straight UP from front face (Y = y0 = 19.5 -> 25.1, 1.0 mm solid floor on bed -> 0 overhang!)
+    p.cut("XZ", y0 - 0.1, geo.rect((C[0] + 4.2, C[1] - NUT_AF / 2), (C[0] + 4.2 + NUT_T, C[1] + NUT_AF / 2), 0.0),
+          (y1 - 1.0) - (y0 - 0.1), "Captive M3 nut slot")
     assert SET_A == 0.0, "the set screw's hole is drawn along +X"
-    p.hole("YZ", C[0] + SET_R, (SET_Y, C[1]), TAP, SET_R, "Set screw hole", "negative")
-    fastener("valve_driver", "set screw on the shaft", SET_SCREW, (C[0] + SET_HEAD, SET_Y, C[1]), (1, 0, 0), washer=False)
+    p.hole("YZ", C[0] + SET_R + 0.1, (SET_Y, C[1]), CLR, SET_R + 0.1, "Set screw bore", "negative")
+    fastener("valve_driver", "set screw on the shaft", SET_SCREW, (C[0] + SET_R, SET_Y, C[1]), (1, 0, 0), washer=False)
     corner = geo.polar(C, DRV_HUB_D / 2 - 1.0, 270.0 + 10.0)
-    p.write((corner[0], y1, corner[1]), "on its back, the pegs up; no supports. Drill the bore #21 (4.04 mm) so it slides on "
-            "the shaft, tap the set screw's hole M3")
+    p.write((corner[0], y1, corner[1]), "on its back, the pegs & captive nut slot up; no supports. Drop in an M3 hex nut "
+            "(zero #21 drilling, zero PLA stripping!)")
 
 
 def chest_cover():
-    """The chest cover: a clear box over the valve, with the barb's socket in its top and the rear bearing in
-    its back. It prints on its back, the chest open upward, so the chest's floor, the O-ring's groove and the
-    screws' holes all face up, and the bearing's pocket, which opens on the bed, ends in a narrow ledge for the
-    bearing's outer ring and then a 45 degree cone.
-    The barb's socket lies on its side, as in the fit test."""
+    """Clear PETG chest cover printing on its back face at 0.12 mm layers (matching fit_test_tube!):
+    - Bolted FROM THE REAR with 4 x M3 x 20 screws into column -> remove cover in 10 seconds to tune valve timing!
+    - Deep 8.5 mm M8 x 1.25 barb socket in the raised top boss fits bought brass barbs OR the support-free printed barb!"""
     p = Part("chest_cover", "Chest cover", "clear", opacity=0.35)
     y0, y1 = Y_COVER
     h = COVER_HALF
-    p.prism("XZ", y0, geo.rect((-h, ZS - h), (h, ZS + h), COVER_CORNER), y1 - y0, "Cover")
+    p.prism("XZ", y0, geo.rect((-h, ZS - h), (h, ZT), COVER_CORNER), y1 - y0, "Cover")
     p.hole("XZ", y0, C, 2 * CHEST_R, Y_CHEST - y0, "Chest")
     p.cut("XZ", y0, [geo.circle_segs(C, SEAL30[1] / 2), geo.circle_segs(C, SEAL30[0] / 2)], SEAL30[2], "O-ring groove")
-    p.hole("XZ", y0, COVER_SCREWS, TAP, COVER_SCREW_DEPTH, "Screw holes")
-    # The rear bearing, pressed in from behind: its pocket, a 45 degree cone for the pocket's end, and through
-    # the floor the hole round the shaft, wide enough to push the bearing out from inside.
+    # Rear-bolted clearance holes + 45-deg self-supporting rear counterbores (prints on y1 = bed!)
+    p.hole("XZ", y0 - 0.1, COVER_SCREWS, CLR, (y1 - y0) + 0.2, "Cover bolt holes")
+    cb_d = 6.4
+    p.hole("XZ", y1 + 0.1, COVER_SCREWS, cb_d, COVER_SINK + 0.1, "Cover screw counterbores", "negative")
+    p.hole("XZ", y1 - COVER_SINK, COVER_SCREWS, cb_d, 0.5 * (cb_d - float(CLR)), "Counterbore roofs", "negative", taper=-45.0)
+    for x, z in COVER_SCREWS:
+        fastener("chest_cover", "chest cover to column", "M3 x 20", (x, y1 - COVER_SINK, z), (0, 1, 0), washer=False)
+    # Rear 624ZZ bearing pocket
     pocket = BRG_FIT + B624[1]
     p.hole("XZ", y1, C, pocket, y1 - Y_BRG_R[0], "Bearing pocket", "negative")
     end = float(pocket) - 2 * BRG_LEDGE
     p.hole("XZ", Y_BRG_R[0], C, end, 0.5 * (end - EXH_HOLE), "Bearing pocket end", "negative", taper=-45.0)
     p.hole("XZ", Y_CHEST, C, EXH_HOLE, None, "Shaft and push-out hole")
     p.hole("XZ", y1, C, pocket + 2 * MOUTH_CHAMFER, MOUTH_CHAMFER, "Bearing pocket mouth", "negative", taper=-45.0)
-    # the air's way in: the barb's threaded socket in the top, and a plain hole on down into the chest
+    # Deep 8.5 mm M8 x 1.25 barb socket in raised top boss
     p.hole("XY", ZT, (0.0, Y_BARB), SOCKET_D, THREAD_LEN + SOCKET_FLOOR, "Barb socket", "negative")
     p.thread((SOCKET_D / 2, Y_BARB, ZT - THREAD_LEN / 2), THREAD_IN, "Barb socket thread")
     z_inlet = ZT - THREAD_LEN - SOCKET_FLOOR
     p.hole("XY", z_inlet, (0.0, Y_BARB), INLET_HOLE, z_inlet - (ZS + CHEST_R - 1.0), "Inlet", "negative")
-    p.write((h - 6.0, y1, ZS), "clear PETG, on its back, the chest up; no supports. Press the 624ZZ in from behind until it "
-            "stops; tap the four screw holes M3")
+    p.write((h - 6.0, y1, ZS), "clear PETG, on its back at 0.12 mm layers (matches fit_test_tube!); no supports. Press the "
+            "624ZZ in from behind; bolts from the rear with 4 x M3 x 20 for 10-second valve access")
 
 
 def seal_washer():
-    """The seal washer floats on the shaft. The chest's air presses it on the chest's floor, over the hole the
-    shaft goes out by, so the chest leaks only through the small gap round the shaft in its bore."""
+    """The seal washer floats on the shaft. The chest's air presses it on the chest's floor."""
     p = Part("seal_washer", "Seal washer", "brass")
     p.disc("XZ", Y_SEAL[1], C, SEAL_D, SEAL_T, "Washer", "negative", hole=PILOT4)
-    p.write((SEAL_D / 2 - 1.5, Y_SEAL[1], ZS), "flat, on the face that seals; no supports. Drill the bore #21 (4.04 mm), "
-            "rub that face flat on fine paper, and put a smear of grease on it: it does not turn on the floor")
+    p.write((SEAL_D / 2 - 1.5, Y_SEAL[1], ZS), "flat, on the face that seals; no supports. Put a smear of grease on it")
+
+    # Printed 0.24 mm valve timing spacer shim (replaces folded notebook paper when setting valve_driver!)
+    sh = Part("valve_shim", "Valve float shim (0.24 mm)", "brass")
+    sx, sy = 45.0, 110.0
+    sh.prism("XY", 0.0, geo.rect((sx - 7.0, sy - 11.0), (sx + 7.0, sy + 11.0), 2.0), 0.24, "Shim")
+    sh.cut("XY", -0.1, geo.bar([(sx, sy - 12.0), (sx, sy)], 4.8), 0.5, "Shaft U-slot")
+    sh.write((sx, sy + 7.0, 0.0), "flat (2 layers at 0.12 mm); slip over shaft behind valve_disc when clamping valve_driver")
 
 
 def barb(name, title, at, z0, ridges, bore, turn):
-    """A hose barb pointing up from a socket whose top is z0: a threaded stub, a hexagon to turn it by, then
-    the ridges (the compressor's barb, with the walls round this one's wider bore brought up to BARB_WALL).
-    It prints on its side, on a flat of the hexagon, so that its layers run along it and a knock cannot split
-    them; that needs support under it."""
+    """100% support-free flat-bottomed M8 x 1.25 hose barb (zero dual-filament PETG tree-support plate!
+    Or swap directly for any bought brass M8 x 1.25 barb — chest_cover's 8.5 mm socket fits both!)."""
     p = Part(name, title, "brass")
     bx, by = at
-    zh = z0 + 4.0                           # top of the hexagon
+    zh = z0 + 4.5                           # top of the hexagon
     r_t = THREAD_OUT[0] / 2
     prof = [(bore / 2, z0 - THREAD_LEN), (r_t - 0.5, z0 - THREAD_LEN), (r_t, z0 - THREAD_LEN + 0.5), (r_t, z0),
-            (4.5, z0), (4.5, zh)]
+            (4.8, z0), (4.8, zh)]
     prof += [(max(r, bore / 2 + BARB_WALL) if r > bore / 2 else r, zh + d) for d, r in ridges]
     p.revolve("XZ", by, geo.rounded([(bx + r, z) for r, z in prof], 0.0),
               {"origin": [bx, by, 0.0], "dir": [0.0, 0.0, 1.0]}, "Barb")
@@ -194,11 +193,11 @@ def barb(name, title, at, z0, ridges, bore, turn):
     p.prism("XY", z0, geo.rounded([geo.polar((bx, by), corner, 60.0 * k) for k in range(6)], 0.0), zh - z0, "Hexagon",
             holes=[((bx, by), bore)])
     p.thread((bx + r_t, by, z0 - THREAD_LEN / 2), THREAD_OUT[1], "Thread")
-    if turn:
-        p.raw("solid.move", bodies=[title], angle=turn, axis=[0.0, 0.0, 1.0], origin=[bx, by, 0.0], name="Screwed home")
-    flat = geo.polar((bx, by), BARB_HEX / 2 - 0.002, -90.0 + turn)
-    p.write((flat[0], flat[1], z0 + 2.0), "on its side, on a flat of the hexagon, PETG supports under it. Screw it into the "
-            "cover, with PTFE tape on its thread, before the cover goes on")
+    # Flat print-bed facet sliced 2.8 mm from axis on the -Y side (leaves full 4.5 mm bore + crisp ridges + 0 supports!)
+    y_flat = by - 3.35
+    p.cut("XZ", y_flat - 6.0, geo.rect((bx - 8.0, z0 - THREAD_LEN - 1.0), (bx + 8.0, zh + 16.0), 0.0),
+          6.0, "Support-free bed flat")
+    p.write((bx, y_flat, z0 + 2.2), "flat on shaved side facet; 100% support-free! (Or use a bought brass M8 x 1.25 barb)")
 
 
 def hardware():

@@ -239,13 +239,13 @@ def pins_bar(eyes):
         x = x0 + EYE_PITCH * (k - 1.5)
         p.hole("XY", 0.0, (x, ye), d, None, "Eye %d" % (k + 1))
         dots(p, ARM_T, (x, ye + EYE_DOTS), k + 1, "Eye dots %d" % (k + 1))
-    holes = [(PRESS3, "P", "Press pin"), (RUN3, "31", "Running pin"), (PILOT4, "22", "Shaft grip"),
-             (PILOT4, "21", "Shaft running"), (TAP, "T", "Screw thread"), (CLR, "C", "Screw clearance")]
+    holes = [(PRESS3, "P", "Press pin"), (RUN3, "3", "Running pin"), (CLAMP4, "4C", "Shaft clamp"),
+             (PILOT4, "4R", "Shaft running"), (TAP, "T", "Screw thread"), (CLR, "C", "Screw clearance")]
     for k, (d, mark, name) in enumerate(holes):
         x = x0 + HOLE_PITCH * (k - 2.5)
         p.hole("XY", 0.0, (x, yh), d, None, name + " hole")
         letters(p, ARM_T, (x, yl), LETTER_H, name + " mark", text=mark)
-    p.write((x0, y0 + 2.0, 0.0),
+    p.write((x0, y0 + BAR[1] - 2.0, 0.0),
             "flat, as the rocker arms print; no supports. Light grey PLA, sliced as the arms (5 walls). Eyes: put the "
             "bushing in each; the right one turns freely with no shake you can feel; one to four dots are eye_d 0.1 "
             "smaller, as drawn, 0.1 and 0.2 larger. Holes: P, press a 3 mm pin in (rod3_press_d); 31, drill #31 and a "

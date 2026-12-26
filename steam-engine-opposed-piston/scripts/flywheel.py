@@ -27,33 +27,29 @@ C = (0.0, ZS)
 FLY_AXIS = AXIS_SHAFT
 SPOKES = param("spokes", 6, "number of spokes", unit="")
 SPOKE_T = param("spoke_t", 3.5, "thickness of the spokes, measured from the back of the wheel")
-HUB_D = param("fly_hub_d", 16.0, "diameter of the flywheel's hub")
-SPOKE_W = (4.8, 3.2)            # each spoke's width at the hub and at the rim
+HUB_D = param("fly_hub_d", 19.0, "diameter of the flywheel's hub (room for captive M3 hex nut!)")
+SPOKE_W = (5.2, 3.6)            # each spoke's width at the hub and at the rim
 TYRE_GAP = 0.15                 # radial clearance under the tyre; the ribs take it up
 TYRE_T = 2.4                    # the tyre: clear of the weights' corners by WEIGHT_CLEAR, six lines of the nozzle
 LIP = 0.8                       # the tyre's lip across the front of the weights: four layers
 WEIGHT_CLEAR = 0.3              # from the corners of the weights to the tyre's bore
 RIM_T = 1.6                     # the rim under the middle of each flat (as on the first engine)
 LIP_DROP = 0.8                  # the lip reaches this far below the flats: it covers the segments' front edge
-                                # and bears on the rim's front face beyond the rim's 0.8 chamfer
-RIB_W = 1.0                     # the ribs the tyre presses over: wider than the nozzle, so they print
+RIB_W = 1.0                     # the ribs the tyre presses over
 RIB_PROUD = 0.1                 # ... and standing this far into the tyre's bore
 CHANNEL = WEIGHT_L + 0.26       # across the rim: the segments' width and a little room
-FACET = STRIP_PITCH + 0.05      # each flat of the channel floor: a little longer than the strip's pitch, so a long
-                                # strip still closes into a ring
+FACET = STRIP_PITCH + 0.05      # each flat of the channel floor
 Y0, Y1 = Y_FLY                  # front of the tyre's lip (and of the hub), back of the wheel
 Y_RIM = Y0 + LIP                # the rim's front face, behind the lip
 Y_CHANNEL = (Y_RIM, Y_RIM + CHANNEL)
 WEIGHT_Y = 0.5 * (Y_CHANNEL[0] + Y_CHANNEL[1])   # middle of the weights across the rim
-SET_Y = FLY_SET_Y                # the set screw's plane: mid hub, and its head and the key clear of the spokes
-SET_SCREW = "M3 x 6"
-FLAT_DEPTH, FLAT_LEN = SHAFT_FLAT       # the flat filed on the shaft under it: the same as the crank hub's
-SET_R, SET_SEAT = set_screw(SET_SCREW)  # under its head as drawn, from the shaft's axis (the screw's tip then stops 0.1
-                                # short of the flat, as the crank hub's does), and the spot face, lower: the screw
-                                # clamps even when it is a little short or the flat is filed a little deep
-HEAD_ROOM = 6.4                 # the spot face its head sits on
-SCREW_A = 90.0                  # the screw points straight up (+Z), as the crank hub's does; the spokes stand either
-FIRST_SPOKE = SCREW_A + 180.0 / float(SPOKES)    # side of it, so it is midway between two (30 degrees off for six)
+SET_Y = FLY_SET_Y               # captive-nut M3 x 8 set screw plane (wide open 30 mm gap between spokes!)
+SET_SCREW = "M3 x 8"
+FLAT_DEPTH, FLAT_LEN = SHAFT_FLAT
+SET_PAD_Z = ZS + 9.4            # flat pad at r = 9.4 (9.4 - 8.0 = 1.4 < 1.6 shaft flat -> solid clamp!)
+HEAD_ROOM = 6.4
+SCREW_A = 90.0
+FIRST_SPOKE = SCREW_A + 180.0 / float(SPOKES)
 
 assert Y1 - Y_CHANNEL[1] >= 1.0, "the wall behind the strip is too thin: the wheel needs widening"
 assert Y1 - float(SPOKE_T) > SET_Y + HEAD_ROOM / 2 + 0.5, "the set screw's head is in the spokes' way"
@@ -102,19 +98,17 @@ def flywheel():
     out = R_C + 1.0
     p.cut("YZ", out, geo.rect((Y0 - 1.0, ZS - 12.0), (Y_CHANNEL[1], ZS + 12.0), 0.0), out - FLOOR, "Strip flat", "negative")
     p.pattern("Strip flat", WEIGHTS, FLY_AXIS, "Strip channel")
-    # the land on the rear bearing's inner ring, then the bore through it all
+    # the land on the rear bearing's inner ring, then the printed 4.15 mm slip-and-clamp bore!
     p.disc("XZ", Y0, C, RING624, STEP, "Bearing land", "negative")
-    p.hole("XZ", Y0 - STEP, C, PILOT4, None, "Shaft bore")
-    # The set screw, straight up from the hub midway between two spokes, onto a flat filed on the shaft.
-    # Its head sits on a spot face; the thread runs from there into the bore.
-    top, seat = ZS + float(HUB_D) / 2 + 1.0, ZS + SET_SEAT
-    p.hole("XY", top, (0.0, SET_Y), HEAD_ROOM, top - seat, "Set screw seat", "negative")
-    p.hole("XY", seat, (0.0, SET_Y), TAP, seat - (ZS + 1.0), "Set screw", "negative")
-    fastener("flywheel", "set screw on the shaft's flat", SET_SCREW, (0.0, SET_Y, ZS + SET_R), (0, 0, 1), washer=False)
-    p.write((RI + 2.0, Y1, ZS), "on its back, hub up; no supports. Drill the bore #22 (a push fit on the shaft) and tap "
-            "the set screw's hole M3. File a flat %.1f deep and %.0f long on the shaft, its middle %.1f mm from the rear "
-            "end, on the same side as the crank hub's flat, for the %s set screw: it is tightened with a 2 mm L key, short "
-            "leg in, long leg out at the back between two spokes" % (FLAT_DEPTH, FLAT_LEN, Y1 - SET_Y, SET_SCREW))
+    p.hole("XZ", Y0 - STEP - 0.1, C, CLAMP4, (Y1 - (Y0 - STEP)) + 0.2, "Shaft bore")
+    # Captive M3 hex nut slot opening straight UP from front face (Y0 -> SET_Y + 3.0 -> ZERO overhang, ZERO PLA stripping!)
+    p.cut("XZ", Y0 - 0.1, geo.rect((-NUT_AF / 2, ZS + 4.2), (NUT_AF / 2, ZS + 4.2 + NUT_T), 0.0),
+          (SET_Y + 3.0) - (Y0 - 0.1), "Captive M3 nut slot")
+    p.cut("XY", SET_PAD_Z, geo.rect((-4.5, SET_Y - 4.0), (4.5, SET_Y + 4.0), 0.0), 4.0, "Set screw flat")
+    p.hole("XY", SET_PAD_Z + 0.1, (0.0, SET_Y), CLR, SET_PAD_Z - (ZS + 1.5), "Set screw bore", "negative")
+    fastener("flywheel", "set screw on the shaft's flat", SET_SCREW, (0.0, SET_Y, SET_PAD_Z), (0, 0, 1), washer=False)
+    p.write((RI + 2.0, Y1, ZS), "on its back, hub & captive nut slot up; no supports. 97 mm / 24-weight flywheel (2.4x "
+            "higher inertia!). Slip an M3 hex nut into the front slot (zero #22 drilling needed!) and clamp with %s" % SET_SCREW)
 
 
 def tyre():

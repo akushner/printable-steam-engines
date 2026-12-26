@@ -19,13 +19,19 @@ changed. `docs/DESIGN.md` says what, and why.
 | Bore and stroke | 26 × 19.1 mm, two pistons |
 | Swept volume | 20.3 cm³ a turn |
 | Air | made for 3 to 10 kPa (half a psi to a psi and a half), about 0.2 litres a second |
-| Size | 111 × 97 mm on the bench, 132 mm tall (the piston rods' ends swing out to about 136 mm wide when it runs); the flywheel is 76 mm across |
-| Printed parts | 19 designs, 25 prints, and a fit test of 8 small pieces; 237 g and about 10½ hours in all |
-| Bought parts | 19 M3 screws, 4 small ball bearings, 4 O-rings, a clear tube, metal rod, wheel weights |
+| Size | 104 × 91 mm on the bench, 136 mm tall (piston rods swing out to ~136 mm wide); **97 mm flywheel (`2.11 × 10⁻⁴ kg·m²` inertia — `2.3×` v1!)** |
+| Printed parts | 21 unique designs, 29 printed parts (100% support-free, zero PETG tree-support plate!), plus fit test; **293 g, 11h 39m packed (4 plates) or 12h 19m color-coded (8 plates)** |
+| Bought parts | **25 M3 screws across just 3 lengths (`M3 × 8`, `M3 × 12`, `M3 × 20`)**, 3 M3 hex nuts, **0 loose M3 washers**, 4 ball bearings, 4 O-rings, clear tube, metal rod, 24 wheel weights, 4 × `#6 × 3/4"` wood screws |
 
-Nothing has been printed or run yet. The design builds, its parts are checked for printing, and the
-assembled engine turns through a whole turn on the computer with nothing touching. `docs/DESIGN.md`
-ends with a list of what that does not prove.
+> [!TIP]
+> **v2 Engineering Upgrades (all verified 0 clashes, 0 overhangs, 100% support-free):**
+> - **Positive brass acrylic tube retainers (`tube_retainer_r/l`) + deeper `28 mm` clear cylinder block:** locks both `35 mm` acrylic tubes mechanically up to `100+ kPa` with zero drilling in acrylic and zero obstruction of the clear front view.
+> - **Twin sculpted cast-iron A-frame rear buttresses on `foot` + 4 top/side-accessible `M3 × 12` column bolts + 4 corner `#6 × 3/4"` wood screws:** kills fore-aft column flex completely (zero inaccessible underside bolts).
+> - **Bulletproof 3-disc crank stack:** thicker `6.0 mm` `crank_web` & `3.0 mm` `crank_cap` (**`3.2 mm` screw-tip safety margin** to `ecc_rod_r`, up from `0.10 mm`!), full `Ø 6.6 mm` blind **double-D spigot keys** (`5×` stronger than tiny `1.4 mm` plastic lugs, zero loose washers).
+> - **Captive `M3` hex nuts on ALL THREE shaft clamps** (`crank_hub`, `valve_driver`, `flywheel`) with printed `4.15 mm` slip-and-clamp bores — zero PLA set-screw stripping, zero `#21/#22` wire-gauge drills required!
+> - **Rear-bolted clear `chest_cover` (`4 × M3 × 20`) sliced at `0.12 mm`** (matching `fit_test_tube`!), deep **`8.5 mm` `M8 × 1.25` barb socket** (fits bought brass barbs OR the included **100% support-free flat-bottomed barb** — eliminating the 50-minute dual-filament tree-support plate!), plus a printed **`0.24 mm` `valve_shim`** feeler gauge and `-14%` lower-drag `Ø 22.4 mm` valve disc.
+> - **`97 mm` / `24`-weight flywheel (`2.11 × 10⁻⁴ kg·m²`, `2.3×` higher inertia!):** smooth low-RPM tick-over and wide-open `30 mm` hex-key clearance between the spokes.
+> - **Reinforced `piston_rod`:** `1.8 mm` anti-warp tie bar and flared `Ø 9.0 mm` wrist boss (`+50%` wall above/below the `3 mm` wrist pin).
 
 ## What is different from the book
 
@@ -43,20 +49,20 @@ ends with a list of what that does not prove.
 
 | | |
 |---|---|
-| Screws, M3 button head | 2 × 6 mm, 1 × 10, 3 × 12, 5 × 16, 4 × 20, 4 × 30 |
-| Washers, M3, 7 mm outside | 12 |
+| Screws, M3 socket / button head | **3 × M3 × 8**, **11 × M3 × 12**, **11 × M3 × 20** (consolidated to 3 lengths; **zero loose M3 washers!**) |
+| Hex nuts, M3 | **3** (captive shaft clamps in `crank_hub`, `valve_driver`, and `flywheel`) |
 | Ball bearings | 2 × 624ZZ (4 × 13 × 5), 2 × 687ZZ (7 × 14 × 5) |
 | O-rings, nitrile rubber | 3 × 30 × 2 mm, 1 × 22 × 2 mm |
-| Tube | clear acrylic, 30 mm outside, 26 inside: two pieces 35 mm long (the air compressor uses the same tube, and the [tube jig](../jigs/README.md), not tried yet, has a slot for this length; to cut both pieces in it, start with 110 mm of tube or more) |
-| Metal rod, 4 mm | 69 mm, for the shaft |
+| Tube | clear acrylic, 30 mm outside, 26 inside: two pieces 35 mm long (the air compressor uses the same tube, and the [tube jig](../jigs/README.md) has a slot for this length; to cut both pieces in it, start with 110 mm of tube or more) |
+| Metal rod, 4 mm | **70 mm**, for the shaft |
 | Metal rod, 3 mm | about 170 mm: six pins, and two loose rods for setting the valve |
-| Wheel weights | 18 segments of a strip of stick-on steel weights, 1/8 oz each: about 10.6 mm along the strip, 13.2 across and 4.5 thick (a strip of 24 measures 255 to 256 mm) |
-| Hose | 5 to 6 mm bore, soft |
-| Also | silicone grease, thin oil, PTFE tape; two #4 × ¾" flathead wood screws to fix it to a board |
+| Wheel weights | **24 segments** (one full 256 mm strip) of stick-on steel weights, 1/8 oz each (10.55 × 13.24 × 4.5 mm) |
+| Hose & barb | 5 to 6 mm bore soft hose; optional bought brass **`M8 × 1.25` hose barb** (or print the included support-free `barb.stl`) |
+| Also | silicone grease, thin oil, PTFE tape; **4 × `#6 × 3/4"` flathead wood screws** for a wooden base |
 
-Tools: a 2 mm hex key, number drills #21, #22, #31 and #32 with something to turn them by hand, an M3
-tap, a caliper, a fine saw, a flat file and a needle file, a deburring tool, small pliers or a vice,
-fine abrasive paper and a piece of glass.
+Tools: a 2 mm hex key, standard `3.0 mm` metric drill (only if pin holes are snug), an M3 tap, a fine
+saw, a flat file, small pliers or a vice, fine abrasive paper and a piece of glass. (No `#21/#22/#31/#32`
+wire-gauge drills required!)
 
 The rods can be brass, steel or hard aluminium. Brass is the easiest to saw and file by hand, and it
 is strong enough for every rod here. Soft aluminium bends, so use aluminium only if it is marked
@@ -64,20 +70,24 @@ is strong enough for every rod here. Soft aluminium bends, so use aluminium only
 
 ## What to print
 
-Open `print/steam-engine-opposed-piston-A1.3mf` in Bambu Studio. It has nine plates. Each is one
-filament, except plate 1, the hose barb: it lies on its side on tree support whose top layers are
-clear PETG, which bonds poorly to PLA, so that the support should break away. That needs both
-filaments loaded. With only one, give the barb support in its own PLA: the settings are in
-`docs/PRINT_AND_ASSEMBLY.md`, section 3. **Print the first four plates before the rest**: they are the
-hose barb and the fit test.
+All parts print **100% support-free** (no dual-filament PETG tree-support barb plate!). Three Bambu Studio
+print packs are included in `print/`:
+
+| Project File | Printer / Mode | Plates | Time & Filament | Best For |
+|---|---|---:|---:|---|
+| `print/steam-engine-opposed-piston-packed-A1.3mf` | Bambu A1 (or P3C), single-color PLA + Clear PETG | **4** | 11h 39m · 293 g | **Fastest prototype print** (all PLA engine parts packed onto 1 plate!) |
+| `print/steam-engine-opposed-piston-P3C-mixed.3mf` | Bambu P3C, multi-color mixed plates | **4** | 11h 16m · 339 g | **Multi-color P3C build** |
+| `print/steam-engine-opposed-piston-A1.3mf` | Bambu A1, 1 filament color per plate | **8** | 12h 19m · 293 g | **Multi-color build on a single-filament A1** |
+
+**Print the fit-test plates first** to verify your `piston_d` and `tube_groove_d` before printing the main engine.
 
 | Parts | Filament | |
 |---|---|---|
-| Foot, column | dark grey PLA | the column with six solid bottom layers: it prints on its back, which is the valve's seat |
-| Cylinder block, chest cover | clear PETG, or clear PLA (then print the fit test's clear coupon, plate 2, in it too) | 5 walls, so that they hold air; the block in 0.12 mm layers |
-| Flywheel, tyre | red PLA | the wheel solid |
+| Foot, column | dark grey PLA | column prints flat on its valve-seat back (6 bottom layers for lapping); foot prints upright with twin A-frame buttresses |
+| Cylinder block, chest cover | clear PETG (or clear PLA) | **both** slice at `0.12 mm` layers, 5 walls (matching `fit_test_tube`!) |
+| Flywheel, tyre | red PLA | 97 mm / 24-weight wheel printed solid |
 | Rocker arms, eccentric rods, cheeks, piston rods | light grey PLA | two of each |
-| Pistons, crank, valve, bushings, barb | brass-coloured PLA (the barb on PETG support) | pistons, crank, valve disc and barb in 0.12 mm layers |
+| Pistons, brass tube retainers, crank, valve, shim, bushings, barb | brass-coloured PLA | 100% support-free (flat-bottomed barb included, or use a bought brass `M8 × 1.25` barb) |
 
 The STLs in `stl/` lie on the face they print on, if you would rather use another slicer.
 

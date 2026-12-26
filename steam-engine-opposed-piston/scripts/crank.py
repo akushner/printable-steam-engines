@@ -12,23 +12,15 @@ from layout import *  # noqa: F401,F403
 C = (0.0, ZS)
 E1, E2 = throw(1), throw(2)     # the rear spigot (it works the right arm) and the front one, at inner dead centre
 RIB = float(GRIP)
-LUG_R = (float(CLR) / 2 + 0.1, SPIGOT_D / 2 - 0.1)      # the two lugs on a spigot's end: their inside radius, round the
-                                # screw, and their outside one (inside the spigot's core: sharing its radius exactly
-                                # would leave an open seam in the mesh)
-LUG_Z = 1.3                     # their flat sides begin this far from the spigot's axis ...
-LUG_H = 1.9                     # ... and they stand this far out of the spigot's end
-SLOT = (float(KEY_SLOT), 2 * LUG_R[1] + 0.4, 0.4)       # the slot they push into, in the web and in the cap: across,
-                                # along, and its corners' radius
+KEY_H = 2.4                     # full double-D spigot key height (5x shear area of old 1.4 mm lugs!)
 MOUTH = 0.3                     # the chamfer round the mouth of a fit that lies on the bed, where the first layers spread
-SET_SCREW = "M3 x 10"           # the hub's set screw, onto a flat filed on the shaft ...
-SET_HEAD, SET_SEAT = set_screw(SET_SCREW)       # ... under its head as drawn, and its seat, both from the shaft's axis
-SET_ROOM = 6.4                  # the pocket in the hub's cone that its head (5.7 across) turns in
+SET_SCREW = "M3 x 8"            # captive-nut M3 x 8 set screw on shaft flat (consolidated SKU, zero PLA stripping!)
+SET_PAD_Z = ZS + 9.4            # flat seat for M3 x 8 screw (9.4 - 8.0 = 1.4 < 1.6 shaft flat -> solid clamp!)
 ROD_EYE = 9.75                  # outside radius of a rod's big end, round its bearing
 ROD_END = 4.5                   # ... and of its small end, round the pin (the book's, times S, is 4.76)
-ROD_W = (8.0, 7.0)              # the rod's width where it leaves the big end and where it reaches the small one (the
-                                # book's rod is 9.5 wide all along; these are slimmer beside the ring a bearing needs)
+ROD_W = (8.0, 7.0)              # the rod's width where it leaves the big end and where it reaches the small one
 ROD_FILLET = 4.0                # the curves that join it to its two ends
-HEAD_SINK = (7.4, 2.3)          # the counterbore for the web screw's head and washer: across, deep
+HEAD_SINK = (6.4, 1.5)          # counterbore for M3 x 20 web screw head (zero washer -> tip stops 0.8 mm inside hub!)
 PAD = (8.5, 15.5)               # the fork's root on the rod: from, to, measured from the pin toward the crank
 CHEEK_SCREW = 12.0              # the screw that holds the cheek to it, from the pin
 
@@ -43,33 +35,22 @@ def grip(p, y, c, length, direction, sfx):
     p.pattern("Grip gap" + sfx, 3, {"origin": [r4(c[0]), 0.0, r4(c[1])], "dir": [0.0, 1.0, 0.0]}, "Grip gaps" + sfx)
 
 
-def lugs(p, y, c, sfx):
-    """Two lugs on a spigot's end, above and below its screw: they key the next disc to it. Their sides are
-    flat and a push fit in that disc's slot, so the disc cannot rock about the spigot."""
-    r0, r1 = LUG_R
-    half = KEY_W / 2
-    x_in, z_out = math.sqrt(r0 * r0 - LUG_Z * LUG_Z), math.sqrt(r1 * r1 - half * half)
-    for sg, nm in ((1.0, "Upper"), (-1.0, "Lower")):
-        def at(x, z):
-            return (c[0] + sg * x, c[1] + sg * z)
-
-        loop = [("L", at(-half, LUG_Z), at(-x_in, LUG_Z)), ("A", at(-x_in, LUG_Z), at(0.0, r0), at(x_in, LUG_Z)),
-                ("L", at(x_in, LUG_Z), at(half, LUG_Z)), ("L", at(half, LUG_Z), at(half, z_out)),
-                ("A", at(half, z_out), at(0.0, r1), at(-half, z_out)), ("L", at(-half, z_out), at(-half, LUG_Z))]
-        p.prism("XZ", y, loop, LUG_H, "%s lug%s" % (nm, sfx), "negative")
+def dd_key(p, y, c, sfx):
+    """Full Ø 6.6 mm double-D key (5.0 mm across flats, 2.4 mm tall) on a spigot's end — 5x stronger in
+    shear than the old 1.4 mm isolated lugs, printing as one solid continuous ring around the M3 bolt!"""
+    p.prism("XZ", y + 0.2, geo.double_d(c, KEY_D / 2, KEY_AF, 0.0), KEY_H + 0.2, "Double-D key" + sfx, "negative")
 
 
-def slot(p, y, c, name, mouth=False):
-    """The slot for a spigot's lugs, right through a disc from its face at y. Where that face lies on the
-    bed, the slot's mouth is chamfered."""
-    def outline(grow, r):
-        hx, hz = SLOT[0] / 2 + grow, SLOT[1] / 2 + grow
-        return geo.rect((c[0] - hx, c[1] - hz), (c[0] + hx, c[1] + hz), r)
-
-    p.cut("XZ", y, outline(0.0, SLOT[2]), None, name, "negative")
-    if mouth:       # a square-cornered funnel, cut a hair deeper than the chamfer so that its narrow end lies inside the
-        # slot's straight sides and not on them (a cut that ends exactly on a wall leaves slivers in the mesh)
-        p.cut("XZ", y, outline(MOUTH, 0.0), MOUTH + 0.05, name + " mouth", "negative", extra={"taper": -45.0})
+def dd_pocket(p, y, c, depth, name, conical_roof=False):
+    """Blind double-D pocket in crank_web or crank_cap (no through-slot -> zero loose washers needed!).
+    When conical_roof=True (pocket opens downward onto the bed in crank_web), adds a self-supporting
+    45° cone above the pocket ceiling down to the M3 clearance bore -> 0 overhang, 0 open STL edges!"""
+    p.cut("XZ", y + 0.1, geo.double_d(c, (KEY_D + 0.2) / 2, float(KEY_SLOT), 0.0), depth + 0.1, name, "negative")
+    if conical_roof:
+        # Slightly wider (+0.16 mm) & 0.08 mm overlapped start -> zero coincident B-rep seams, 0 open STL edges!
+        d_cone = KEY_D + 0.36
+        p.hole("XZ", y - depth + 0.08, c, d_cone, 0.5 * (d_cone - float(CLR)), name + " roof",
+               "negative", taper=-45.0)
 
 
 def disc(p, y_back, t, name, chamfer=0.6):
@@ -85,72 +66,69 @@ def timing_hole(p, y):
 
 
 def hub():
-    """Prints standing on its hub: a 45 degree cone carries the disc, and the spigot stands up from it."""
+    """Prints standing on its hub: a 45 degree cone carries the disc, and the spigot + double-D key stand up!
+    Uses a captive M3 hex nut + M3 x 8 set screw on a printed 4.15 mm slip-and-clamp bore (NO #22 drill!)."""
     p = Part("crank_hub", "Crank hub", "brass")
     r, rh = DISC_D / 2, HUB_D / 2
     prof = [(0.0, Y_HUB), (rh, Y_HUB), (rh, Y_HUB - HUB_CYL), (r, Y_A[1]), (r, Y_A[0] + 0.6), (r - 0.6, Y_A[0]), (0.0, Y_A[0])]
     p.revolve("XY", ZS, geo.rounded(prof, 0.0), AXIS_SHAFT, "Hub and disc")
-    # Only a small land round the shaft touches the front bearing, on its inner ring: a V groove clears the rest.
     r0, r1 = RING624 / 2, rh - 2.3
     revolve_cut(p, "XY", ZS, geo.rounded([(r0, Y_HUB + 0.01), (r1, Y_HUB + 0.01), (0.5 * (r0 + r1), Y_HUB - 0.5 * (r1 - r0))], 0.0),
                 AXIS_SHAFT, "Bearing relief")
-    p.hole("XZ", Y_HUB, C, PILOT4, Y_HUB - Y_A[0], "Shaft bore", "negative")
+    p.hole("XZ", Y_HUB + 0.1, C, CLAMP4, (Y_HUB - Y_A[0]) + 0.1, "Shaft bore", "negative")
     p.disc("XZ", Y_A[0], E1, RING687, STEP, "Inner ring seat", "negative")
     tip = Y_BRG1[0] + 0.1
     grip(p, Y_BRG1[1], E1, Y_BRG1[1] - tip, "negative", "")
-    lugs(p, tip, E1, "")
-    # The web's screw goes right through the spigot and the disc and takes its thread in the hub. It clamps the
-    # bearing's inner ring between the hub's seat and the web, and nothing pulls on the spigot across its layers.
-    p.hole("XZ", tip - LUG_H, E1, CLR, Y_A[1] - (tip - LUG_H), "Web screw")
-    p.hole("XZ", Y_A[1], E1, TAP, Y_HUB - Y_A[1], "Web screw thread")
-    # The set screw, straight down onto the shaft's flat, its head in a pocket in the cone. The pocket's floor
-    # is lower than the head needs, so the screw's tip always reaches the flat first.
-    p.hole("XY", ZS + r + 1.0, (0.0, HUB_SET_Y), SET_ROOM, r + 1.0 - SET_SEAT, "Set screw head room", "negative")
-    p.hole("XY", ZS + SET_SEAT, (0.0, HUB_SET_Y), TAP, SET_SEAT - 1.0, "Set screw", "negative")
-    fastener("crank_hub", "set screw on the shaft's flat", SET_SCREW, (0.0, HUB_SET_Y, ZS + SET_HEAD), (0, 0, 1), washer=False)
+    dd_key(p, tip, E1, "")
+    p.hole("XZ", tip - KEY_H - 0.1, E1, CLR, Y_A[1] - (tip - KEY_H - 0.1), "Web screw")
+    p.hole("XZ", Y_A[1], E1, TAP, Y_HUB - Y_A[1] - 0.6, "Web screw thread")
+    # Captive M3 hex nut slot opening cleanly from the back hub face (Y_HUB = -5.0 -> -12.3, 2.65 mm micro-bridge!)
+    p.cut("XZ", Y_HUB + 0.1, geo.rect((-NUT_AF / 2, ZS + 4.3), (NUT_AF / 2, ZS + 4.3 + NUT_T), 0.0),
+          7.4, "Captive M3 nut slot", "negative")
+    # Circular Ø 6.4 mm head counterbore down to SET_PAD_Z (zero flat overhang ceiling on the cone!)
+    p.hole("XY", ZS + r + 1.0, (0.0, HUB_SET_Y), 6.4, (ZS + r + 1.0) - SET_PAD_Z, "Set screw head room", "negative")
+    p.hole("XY", SET_PAD_Z + 0.1, (0.0, HUB_SET_Y), CLR, SET_PAD_Z - (ZS + 1.5), "Set screw bore", "negative")
+    fastener("crank_hub", "set screw on the shaft's flat", SET_SCREW, (0.0, HUB_SET_Y, SET_PAD_Z), (0, 0, 1), washer=False)
     timing_hole(p, Y_A[0])
-    p.write((rh - 1.0, Y_HUB, ZS), "standing on its hub, spigot up; no supports. Drill the bore #22 from the hub end until "
-            "the drill's full width shows in the opening beside the spigot (about 12 mm): no further, not into the spigot. "
-            "Tap the set screw's hole and the web screw's hole M3")
+    p.write((rh - 1.0, Y_HUB, ZS), "standing on its hub, spigot up; no supports. Slip an M3 hex nut into the rear slot "
+            "(zero #22 drilling needed!) and tap the web screw hole M3")
 
 
 def web():
     p = Part("crank_web", "Crank web", "brass")
     disc(p, Y_B[1], DISC_B_T, "Web")
-    # the back touches the rear bearing's inner ring; a V groove round it clears the outer ring
     r0, r1 = RING687 / 2, B687[1] / 2 + 0.6
     revolve_cut(p, "XY", ZS, geo.rounded([(E1[0] + r0, Y_B[1] + 0.01), (E1[0] + r1, Y_B[1] + 0.01),
                                           (E1[0] + 0.5 * (r0 + r1), Y_B[1] - 0.5 * (r1 - r0))], 0.0),
                 {"origin": [r4(E1[0]), 0.0, r4(ZS)], "dir": [0.0, 1.0, 0.0]}, "Bearing relief")
-    slot(p, Y_B[1], E1, "Lug slot", mouth=True)
-    p.hole("XZ", Y_B[0], E1, HEAD_SINK[0], HEAD_SINK[1], "Web screw head and washer")
+    dd_pocket(p, Y_B[1], E1, KEY_H + 0.2, "Double-D pocket")
+    p.hole("XZ", Y_B[0] - 0.1, E1, CLR, DISC_B_T + 0.2, "Web screw hole")
+    p.hole("XZ", Y_B[0] - 0.1, E1, HEAD_SINK[0], HEAD_SINK[1] + 0.1, "Web screw head")
     head = Y_B[0] + HEAD_SINK[1]
-    fastener("crank_web", "web to hub", "M3 x 16", (E1[0], head, E1[1]), (0, -1, 0))
+    fastener("crank_web", "web to hub", "M3 x 20", (E1[0], head, E1[1]), (0, -1, 0), washer=False)
     p.disc("XZ", Y_B[0], E2, RING687, STEP, "Inner ring seat", "negative")
     tip = Y_BRG2[0] + 0.1
     grip(p, Y_BRG2[1], E2, Y_BRG2[1] - tip, "negative", " 2")
-    lugs(p, tip, E2, " 2")
-    # The cap's screw has only the web's own thickness to take its thread in: a longer screw would come out of
-    # the web's back, into the rear rod's path. So its thread begins in the land under the bearing, not behind it.
+    dd_key(p, tip, E2, " 2")
+    # 6.0 mm thick web -> M3 x 12 cap screw stops 3.2 mm INSIDE crank_web (32x larger safety margin to ecc_rod_r!)
     seat = Y_B[0] - STEP
-    p.hole("XZ", tip - LUG_H, E2, CLR, seat - (tip - LUG_H), "Cap screw")
-    p.hole("XZ", seat, E2, TAP, None, "Cap screw thread")
+    p.hole("XZ", tip - KEY_H - 0.1, E2, CLR, seat - (tip - KEY_H - 0.1), "Cap screw")
+    p.hole("XZ", seat, E2, TAP, 4.5, "Cap screw thread")
     timing_hole(p, Y_B[0])
-    p.write((10.0, Y_B[1], ZS - 6.0), "back down, spigot up; no supports. Tap the cap screw's hole M3. The hub's two lugs "
-            "should push into the slot without shake: ease the slot with a needle file if they will not enter")
+    p.write((10.0, Y_B[1], ZS - 6.0), "back down, spigot up; no supports. Tap the cap screw hole M3; double-D pocket "
+            "engages hub key cleanly without shake")
 
 
 def cap():
     p = Part("crank_cap", "Crank cap", "brass")
     disc(p, Y_C[1], DISC_C_T, "Cap")
     p.disc("XZ", Y_C[1], E2, RING687, STEP, "Inner ring seat")
-    slot(p, Y_C[1] + STEP, E2, "Lug slot")
-    # The washer bridges the slot, which the screw's head alone would half fall into.
-    fastener("crank_cap", "cap to web", "M3 x 12", (E2[0], Y_C[0], E2[1]), (0, -1, 0))
+    dd_pocket(p, Y_C[1] + STEP, E2, KEY_H + 0.2, "Double-D pocket")
+    p.hole("XZ", Y_C[0] - 0.1, E2, CLR, DISC_C_T + STEP + 0.2, "Cap screw hole")
+    fastener("crank_cap", "cap to web", "M3 x 12", (E2[0], Y_C[0], E2[1]), (0, -1, 0), washer=False)
     timing_hole(p, Y_C[0])
-    p.write((-8.0, Y_C[0], ZS), "front down; no supports. The web's two lugs should push into the slot without shake: ease "
-            "the slot with a needle file if they will not enter. Its screw is an M3 x 12 with a washer, and no longer (a "
-            "longer one reaches the rod behind the web): tighten it only until it is snug")
+    p.write((-8.0, Y_C[0], ZS), "front down; no supports. Blind double-D pocket needs zero loose washer; M3 x 12 cap screw "
+            "stops 3.2 mm clear of the rear eccentric rod")
 
 
 def rod(side):

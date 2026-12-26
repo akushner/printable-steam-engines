@@ -61,7 +61,7 @@ def arm(side):
     b.disc("XZ", Y_ARMS[1], (px, ZP), FLANGE_D, FLANGE_T, "Flange")
     b.disc("XZ", y0, (px, ZP), PIN, Y_FOOT[0] - y0, "Bushing")
     b.hole("XZ", y0, (px, ZP), CLR, None, "Screw hole")
-    fastener("bushing_" + nm, "arm pivot", "M3 x 16", (px, y0, ZP), (0, -1, 0))
+    fastener("bushing_" + nm, "arm pivot", "M3 x 20", (px, y0, ZP), (0, -1, 0), washer=False)
     if side > 0:
         b.write((px + 3.5, Y_FOOT[0], ZP), "flange down; no supports. Print two")
     else:

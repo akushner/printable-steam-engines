@@ -57,8 +57,9 @@ SPINDLE_LEN = Z_SPINDLE[1] - Z_SPINDLE[0]
 Y_V_FRONT = 49.0                               # cutaway front face of gov_valve_body (gasket seats here!)
 Y_V_BACK = 67.0                                # flat back face of gov_valve_body (18 mm deep)
 Y_V_MID = 57.0                                 # centerline of M8x1.25 air ports
-Y_CRANK = (67.5, 71.0)                         # barrel rear crank arm & gov_lever plane (3.5 mm thick!)
-Y_TIE = (71.5, 75.0)                           # vertical tie link plane (3.5 mm thick!)
+Y_YOKE_FRONT = (46.6, 50.1)                    # front straddle-yoke prong (3.5 mm thick, 0.6 mm clear of flange!)
+Y_CRANK = (67.9, 71.4)                         # barrel rear crank arm & gov_lever back prong (3.5 mm thick!)
+Y_TIE = (71.9, 75.5)                           # vertical tie link plane (3.6 mm thick!)
 LINK_T = 3.5
 
 # Valve window (mini positive-stop flush bezel matching Options A & B!)

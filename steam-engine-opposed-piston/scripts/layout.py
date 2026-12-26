@@ -31,14 +31,18 @@ CLR = param("clr_d", 3.4, "hole an M3 screw passes through")
 BRG_FIT = param("bearing_fit", 0.1, "how much larger a pressed bearing's pocket is than the bearing")
 PIN = param("pin_d", 5.5, "the bushings the rocker arms turn on")
 EYE = param("eye_d", 5.9, "the arms' eyes that turn on them")
-PRESS3 = param("rod3_press_d", 2.9, "hole a 3 mm pin presses into")
-RUN3 = param("rod3_pilot_d", 2.8, "hole a 3 mm pin turns in, as printed: drill it #31 (3.05 mm)")
-PILOT4 = param("rod4_pilot_d", 3.8, "hole for the 4 mm shaft, as printed: drill #22 (3.99) to grip it, #21 (4.04) to turn on it")
+PRESS3 = param("rod3_press_d", 2.95, "hole a 3 mm pin presses into")
+RUN3 = param("rod3_pilot_d", 3.12, "hole a 3 mm pin turns in (clean running fit; chase 3.0 mm if tight)")
+CLAMP4 = param("rod4_clamp_d", 4.15, "slip-and-clamp bore for the 4 mm shaft (captive M3 nut clamps it — no #22 drill!)")
+PILOT4 = param("rod4_pilot_d", 4.22, "free-turning bore on the 4 mm shaft (valve disc & seal washer — no #21 drill!)")
+NUT_AF, NUT_T = 5.65, 2.65      # captive M3 hex nut pocket (across flats, thickness)
 GRIP = param("spigot_grip_d", 7.15, "across the three ribs on a crank spigot that grip a 687's inner ring")
 GRIP_RIB_W = 1.0                # each rib's width: wider than the nozzle, so it prints as a bump
 SPIGOT_D = 6.8                  # the spigot between its ribs: clear of the bearing's 7 mm bore
-KEY_SLOT = param("key_slot_w", 3.3, "the slot in the crank web and in the cap that a spigot's two lugs push into, without shake")
-KEY_W = 3.2                     # across those two lugs
+KEY_D = 6.6                     # full double-D spigot key diameter (0.1 mm inside SPIGOT_D -> clean B-rep seam!)
+KEY_AF = 5.0                    # double-D key across flats (mating pocket = KEY_AF + 0.18)
+KEY_SLOT = param("key_slot_w", 5.18, "double-D pocket across flats in crank_web and crank_cap")
+KEY_W = KEY_AF
 
 B624 = (4.0, 13.0, 5.0)         # 624ZZ: bore, outside diameter, width. Two carry the shaft
 B687 = (7.0, 14.0, 5.0)         # 687ZZ: one in each eccentric rod's big end
@@ -119,9 +123,11 @@ GROOVE_D = param("tube_groove_d", TUBE_OD + 3.2, "bottom of the block's grooves 
 GROOVE_W = 2.6                  # their flat width; then a 45 degree roof, so they print without support
 GROOVE_X = 5.8                  # each groove's flat part begins this far from the middle
 BLOCK_R = 20.0                  # the cylinder block: its round front, about the cylinder's axis
-BLOCK_X = 11.0                  # half its length
-BLOCK_SCREWS = [(sx * 8.0, ZC + sz * 16.5) for sx in (-1, 1) for sz in (-1, 1)]       # (x, z): M3 x 20 from behind the
+BLOCK_X = 14.0                  # half its length (11.5 mm deep sockets -> 2x stiffer tube support!)
+BLOCK_SCREWS = [(sx * 7.5, ZC + sz * 16.5) for sx in (-1, 1) for sz in (-1, 1)]       # (x, z): M3 x 20 from behind the
                                 # column into the block's back
+RETAINER_SCREWS_X = 11.2        # (x, y) for M3 x 12 tube-retainer clamping screws on top & bottom of cyl_block
+RETAINER_SCREWS_Y = -11.5
 PORT_HOLE = 3.2                 # the air's way through the block: a row of holes from its back into the middle bore,
 PORT_HOLES = (-10.0, -5.0, 0.0, 5.0, 10.0)      # at these heights from the cylinder's axis (40 mm2 in all)
 MANIFOLD = (3.6, 24.0)          # the slot in the column's face that feeds them: width, height
@@ -132,10 +138,9 @@ SEAL_TALL = SEAL_ACROSS + 0.5 * math.pi * (1.02 * (SEAL22[0] + SEAL22[1]) - SEAL
                                 # the height (29.6), which stretches the ring 2 %
 
 # ------------------------------------------------------------------ depth (Y); the front is negative
-COL_W = 1.25 * S                # 47.6: the column's width
+COL_W = 46.0                    # the column's width (cradled snugly between foot's twin rear A-frame buttresses!)
 COL_T = 0.375 * S               # 14.29: its thickness. Its back face is the valve's port face
-COL_TOP = ZC + BLOCK_R          # level with the top of the cylinder block, as in the book (5.7 higher than the book's
-                                # column times S, because the block round a 30 mm tube is taller than the book's)
+COL_TOP = ZC + BLOCK_R          # level with the top of the cylinder block
 Y_PORT = COL_T
 BOSS_D, BOSS_H = 0.5625 * S, 4.7        # the front bearing's boss on the column (the book's bearing flange)
 EXH_HOLE = 8.0                  # round the shaft, through the column: the exhaust's way forward, and wide enough
@@ -143,10 +148,10 @@ EXH_HOLE = 8.0                  # round the shaft, through the column: the exhau
 PLENUM = (10.8, 1.8)            # under the front bearing, sunk in the column's face: diameter, depth
 VENT_W = 7.0                    # the two slots, left and right, by which the exhaust leaves under the bearing
 Y_BRG_F = (-B624[2], 0.0)       # the front bearing: it stands 0.3 proud of its boss
-HUB_D = 19.0                    # the crank hub's end, toward the bearing
+HUB_D = 20.0                    # the crank hub's end, toward the bearing (room for captive M3 nut!)
 HUB_CYL = 2.2                   # its straight part, then a 45 degree cone out to the disc: prints hub down
 DISC_D = 32.0                   # the three crank discs (the book's are 33.3)
-DISC_A_T, DISC_B_T, DISC_C_T = 2.5, 4.4, 2.0
+DISC_A_T, DISC_B_T, DISC_C_T = 2.5, 6.0, 3.0            # thick web & cap -> 3.2 mm screw-tip safety margin!
 Y_HUB = Y_BRG_F[0]                                      # -5.0: the hub's end, on the bearing's inner ring
 Y_A = (Y_HUB - HUB_CYL - (DISC_D - HUB_D) / 2 - DISC_A_T, Y_HUB - HUB_CYL - (DISC_D - HUB_D) / 2)    # disc A: front, back
 Y_BRG1 = (Y_A[0] - STEP - B687[2], Y_A[0] - STEP)       # the rear rod's bearing
@@ -164,47 +169,40 @@ Y_ROD1 = (Y_BRG1[1], Y_BRG1[1] - float(ROD_T))          # the rear rod: it goes 
 Y_ROD2 = (Y_BRG2[0], Y_BRG2[0] + float(ROD_T))          # the front rod: to the left arm
 CHEEK_T = 3.0                   # the loose cheek that makes each eccentric rod's end a fork round its arm
 FORK_GAP = 0.5                  # Between an arm and a fork's side: each side of a piston rod's eye, and the cheek's
-                                # side of an eccentric rod's fork (the rod's own side is 1.1 away). The arms stand on
-                                # the foot and the rods hang from the column, so the gap takes up how those two sit
+                                # side of an eccentric rod's fork
 EYE_CHEEK = 2.3                 # each side of a piston rod's eye round its arm (the book's 0.060 in, times S)
 FLANGE_T = 0.4                  # the bushing's flange, between arm and foot
 Y_ARMS = (Y_ARM - float(ARM_T) / 2, Y_ARM + float(ARM_T) / 2)
-Y_FOOT = (Y_ARMS[1] + FLANGE_T, Y_ARMS[1] + FLANGE_T + 1.25 * S)    # the foot: front edge, back edge. Its front edge is
-                                # 21.5 in front of the column (the book's, times S, would be 11.9): the crank's stack of
-                                # discs and ball bearings is deeper than the book's eccentrics, and the arms stand in it
-FOOT_W = 2.5 * S                # 95.25
+Y_FOOT = (Y_ARMS[1] + FLANGE_T, 34.5)                   # extended rear stance supporting twin A-frame column buttresses!
+FOOT_W = 104.0                                          # room for 4 corner #6 x 3/4" countersunk wood-screw holes!
 TIMING_R = 12.6                 # a 3 mm rod through the three discs here, into the column, holds inner dead centre
 
-# Behind the column: the valve disc on the port face, its driver, the chest cover, the rear bearing in the cover's
-# back (from outside), and the flywheel, whose hub bears on that bearing's inner ring. So the crank hub in front of
-# the front bearing and the flywheel behind the rear one hold the shaft endways.
+# Behind the column: the valve disc on the port face, its driver (with captive M3 nut!), the clear chest cover
+# bolted from the REAR for 10-second timing access, the rear bearing in the cover's back, and the 97 mm flywheel!
 DISC_T = 5.0                    # the valve disc
 FLOAT = 0.2                     # how far it can lift off its seat before the driver stops it
-DRIVER_T = 6.0                  # the driver's hub: as long as its set screw's head is wide
+DRIVER_T = 6.6                  # room for captive M3 hex nut (5.65 mm AF) + 1.0 mm solid floor!
 Y_DISC = (Y_PORT, Y_PORT + DISC_T)
 Y_DRIVER = (Y_DISC[1] + FLOAT, Y_DISC[1] + FLOAT + DRIVER_T)
 CHEST_R = 13.0                  # the chest's inside radius
 SEAL_T = 2.0                    # the seal washer: it floats on the shaft, and the air presses it on the chest's floor
-Y_CHEST = 28.0                  # the chest's floor: the inside of the cover's back wall
+Y_CHEST = 29.0                  # the chest's floor: the inside of the cover's back wall
 Y_SEAL = (Y_CHEST - SEAL_T, Y_CHEST)
-Y_BRG_R = (31.5, 31.5 + B624[2])                        # the rear bearing, pressed into the cover from behind
-Y_COVER = (Y_PORT, Y_BRG_R[1] - 0.3)                    # the chest cover: its rim on the column, its back (the bearing
-                                                        # stands 0.3 proud of it)
-COVER_HALF = 22.0               # the cover is square, this much each way from the shaft
-COVER_SCREWS = [(sx * 17.0, ZS + sz * 17.0) for sx in (-1, 1) for sz in (-1, 1)]     # (x, z): M3 x 30 from the column's front
-SEAL30 = (30.6, 36.0, 1.5)      # the groove in the cover's rim for a 30 x 2 O-ring: inside and outside diameter, depth.
-                                # Its inside wall stretches the ring 2 %, so the ring stays put while the cover goes on
-FLY_R = 38.0                    # 76 mm: the book's "about 2 inches"
+Y_BRG_R = (32.5, 32.5 + B624[2])                        # the rear bearing, pressed into the cover from behind
+Y_COVER = (Y_PORT, Y_BRG_R[1] - 0.3)                    # the chest cover: its rim on the column, its back
+COVER_HALF = 22.0               # the cover width/bottom half-size (44 mm wide, clears rear A-frame buttresses by 1 mm!)
+COVER_TOP = 25.5                # +3.5 mm taller top boss for deep 8.5 mm M8x1.25 socket (fits bought brass barbs!)
+COVER_SCREWS = [(sx * 17.0, ZS + sz * 17.0) for sx in (-1, 1) for sz in (-1, 1)]     # (x, z): M3 x 20 from REAR!
+SEAL30 = (30.6, 36.0, 1.5)      # the groove in the cover's rim for a 30 x 2 O-ring
+FLY_R = 48.5                    # 97 mm OD (24 x 1/8 oz weights -> 2.4x higher inertia, silky low-RPM tick-over!)
 FLY_W = 16.0
 Y_FLY = (Y_BRG_R[1] + STEP, Y_BRG_R[1] + STEP + FLY_W)  # the flywheel: a land STEP long in front of it meets the bearing
 SHAFT = (Y_A[0], Y_FLY[1])      # the 4 mm shaft: from disc A's front face to the back of the flywheel
 SHAFT_L = SHAFT[1] - SHAFT[0]
 SHAFT_FLAT = (0.4, 7.0)         # the flats filed on the shaft under the two set screws: depth, length
-HUB_SET_Y = Y_HUB - 4.5         # where those screws are: the crank hub's, between the column's boss and the disc,
-FLY_SET_Y = Y_FLY[0] + 7.9      # and the flywheel's, in front of its spokes. Both point straight up when the
-                                # pistons are together, so the two flats are on the same side of the shaft
-SET_SINK = 1.0                  # A set screw's seat is cut this much lower than its head would need: screws vary in
-                                # length and filed flats in depth, and the tip has to reach the shaft before the head lands
+HUB_SET_Y = Y_HUB - 4.5         # crank hub captive-nut M3 x 8 set screw plane
+FLY_SET_Y = Y_FLY[0] + 7.9      # flywheel captive-nut M3 x 8 set screw plane (wide open in front of spokes!)
+SET_SINK = 1.0
 
 
 def set_screw(spec, flat=True):
@@ -223,7 +221,7 @@ EXHAUST = (175.0, 355.0)        # ... and let out
 PORT = (90.0 - PORT_W / 2, 90.0 + PORT_W / 2)
 NOTCH = (PORT[1] + ADMIT[0], PORT[0] + ADMIT[1])        # the gap in the disc that uncovers the port: 120 to 230
 RECESS = (PORT[1] + EXHAUST[0], PORT[0] + EXHAUST[1])   # the pocket in its face that joins the port to the middle: 290 to 420
-VALVE_R = 11.8                  # the disc's radius
+VALVE_R = 11.2                  # compact disc radius (-14% clamping drag at every pressure, >= 1.3 mm outer land!)
 NOTCH_R = 5.6                   # the notch's inner radius: what is left inside it seals the chest from the exhaust
 RELIEF_R = 4.2                  # the disc's face is cut back to this radius all round the shaft: the exhaust's way in
 RECESS_R = 10.3                 # the pocket's outer radius
@@ -237,18 +235,18 @@ TIMING_PIN = 3.3                # holes a 3 mm rod drops into
 PASSAGE = ((-4.0, 4.0), (11.3, 7.5, 3.5))   # the air's way up the column: x from, to; y of its floor, of its eaves and of
                                 # its ridge (a gable, because the column prints on its back)
 
-# Hose barbs screw in, as on the other models: an M8 x 1.25 thread in the part, a smaller one on the barb.
-THREAD_IN, THREAD_OUT, THREAD_LEN = "M8x1.25", (7.6, "M7.6x1.25"), 5.0
-BARB_HEX = 10.0
-BARB_BORE = 4.0                 # wider than the other models' 3 mm: this engine takes its air in gulps
-BARB_RIDGES = ((0.0, 2.75), (1.4, 2.75), (1.4, 3.6), (5.4, 2.75), (5.4, 3.6), (9.4, 2.75), (9.4, 3.6),
-               (13.4, 2.75), (14.9, 2.4), (14.9, 2.0))
-Y_BARB = 21.5                   # the inlet barb stands on top of the chest cover, behind the column
+# Hose barbs screw in: deep 8.5 mm M8 x 1.25 socket fits bought brass M8x1.25 barbs OR the included support-free barb!
+THREAD_IN, THREAD_OUT, THREAD_LEN = "M8x1.25", (7.6, "M7.6x1.25"), 8.5
+BARB_HEX = 11.0
+BARB_BORE = 4.5                 # wide 4.5 mm bore (15.9 mm^2) for effortless gulping flow
+BARB_RIDGES = ((0.0, 3.0), (1.4, 3.0), (1.4, 3.8), (5.4, 3.0), (5.4, 3.8), (9.4, 3.0), (9.4, 3.8),
+               (13.4, 3.0), (14.9, 2.75), (14.9, 2.25))
+Y_BARB = 22.0                   # the inlet barb stands on top of the chest cover, behind the column
 
-# ------------------------------------------------------------------ flywheel weights (as on the first engine)
+# ------------------------------------------------------------------ flywheel weights (24 x 1/8 oz -> 2.4x higher inertia!)
 WEIGHT_W, WEIGHT_L, WEIGHT_T = 10.55, 13.24, 4.5    # a stick-on wheel weight segment: along the strip, across it, thickness on its tape
 STRIP_PITCH = 256.0 / 24.0
-WEIGHTS = param("weights", 18, "segments of wheel weight strip round the flywheel's rim", unit="")
+WEIGHTS = param("weights", 24, "segments of wheel weight strip round the 97 mm flywheel's rim", unit="")
 WEIGHT_G = 28.35 / 8.0          # what the strip says each segment weighs: 1/8 oz
 
 COLOURS = {

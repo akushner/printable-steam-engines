@@ -20,7 +20,10 @@ A **100% support-free**, standalone **Watt Flyball Governor** engineered as a un
 - **Universal Dual-Mode Mount:**
   - **Direct Engine Mount (Option A & Option B):** bolt `gov_bridge.stl` (`2 × M3 × 12`) onto the standardized `GOV_MOUNT` rear deck bosses (`28 mm` apart at `ZB = 30`) on Option A or Option B's `base.stl`.
   - **Standalone Board Mount (any engine):** skip `gov_bridge` and bolt `gov_stand`'s slotted `#6` wood-screw feet directly to your wooden display board beside *any* engine (slide `±4 mm` in the slots to tension the `2 mm` PU belt!).
-- **Zero Superglue, Zero Loose M3 Washers:** one-piece brass `gov_sleeve` (no glued collar!), captive `M3` hex nuts in `gov_cap`, `gov_pulley`, and `gov_pto_pulley`, and integral `0.4 mm` proud stepped pivot bosses.
+- **True 2-Pronged Straddle Yoke & Dead-Flat Square Brass Spool (Zero Superglue, Zero Camming Wedge!):**
+  - `gov_sleeve` prints upside-down with a **90° dead-flat square upper groove shoulder** and an integral `M10 × 1.5` bottom stub; the matching **`gov_sleeve_collar` (14 mm hex brass nut)** threads snugly up against a crisp positive stop shoulder to form a true square-walled `4.6 mm` spool groove — **zero 45° wedge, zero superglue!**
+  - `gov_lever` (back prong) and `gov_yoke_front` (front prong, keyed with a double-D boss + `1 × M3 × 12`) form a rigid **closed 2-pronged straddle yoke** capturing **both** front (`-Y`) and back (`+Y`) sides of the brass sleeve groove with opposing `Ø 4.0 mm` guide pins — mechanically impossible to slip or pop off, and permanently coupled in `assembly.solidcraft` via `joint.motion_link`!
+  - Captive `M3` hex nuts in `gov_cap`, `gov_pulley`, and `gov_pto_pulley`, plus integral `0.4 mm` proud stepped pivot bosses (zero loose M3 washers!).
 
 ## Views
 
@@ -43,7 +46,7 @@ A **100% support-free**, standalone **Watt Flyball Governor** engineered as a un
   - `2 × 16 mm` stainless steel balls (`16.7 g` each)
 - **Screws & nuts (same consolidated M3 hardware — zero loose washers!):**
   - `13 × M3 × 8` socket head cap screws
-  - `13 × M3 × 12` socket head cap screws
+  - `14 × M3 × 12` socket head cap screws
   - `3 × M3` hex nuts (captive clamps in `gov_cap`, `gov_pulley`, and `gov_pto_pulley`)
   - `2 × #6 × 3/4"` flathead wood screws (for standalone wooden-board mounting)
 - **Window, belt & barbs:**
@@ -57,9 +60,9 @@ All three projects in `print/` are pre-sliced for Bambu Studio (`0` errors, `0` 
 
 | Project File | Printer / Mode | Plates | Time & Filament | Best For |
 |---|---|---:|---:|---|
-| `print/watt-flyball-governor-packed-A1.3mf` | Bambu A1 (or P3C), single-filament PLA, **no TPU** | **1** | 4h 52m · 117 g | **Entire governor on ONE single plate** (includes hand-cut window gasket template!) |
-| `print/watt-flyball-governor-P3C-mixed.3mf` | Bambu P3C (256 × 256 mm), multi-color mixed | **3** | 5h 25m · 145 g | **Multi-color P3C build** (20 parts in 4 colors on Plate 2 + `0.12 mm` valve body & barrel on Plate 3) |
-| `print/watt-flyball-governor-A1.3mf` | Bambu A1, 1 filament color per plate | **5** | 5h 53m · 117 g | **Multi-color build on a single-filament A1** |
+| `print/watt-flyball-governor-packed-A1.3mf` | Bambu A1 (or P3C), single-filament PLA, **no TPU** | **1** | 5h 18m · 119 g | **Entire governor on ONE single plate** (includes hand-cut window gasket template!) |
+| `print/watt-flyball-governor-P3C-mixed.3mf` | Bambu P3C (256 × 256 mm), multi-color mixed | **3** | 5h 26m · 142 g | **Multi-color P3C build** (20 parts in 4 colors on Plate 2 + `0.12 mm` valve & threaded sleeve on Plate 3) |
+| `print/watt-flyball-governor-A1.3mf` | Bambu A1, 1 filament color per plate | **5** | 6h 09m · 120 g | **Multi-color build on a single-filament A1** |
 
 ## Rebuilding
 

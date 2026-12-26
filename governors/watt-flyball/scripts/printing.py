@@ -30,6 +30,9 @@ SOLID = {"sparse_infill_density": "100%"}
 SLICE = {
     "gov_valve_body": dict(FINE, wall_loops="4"),
     "gov_barrel": dict(FINE, **SOLID),
+    "gov_sleeve": dict(FINE, **SOLID),
+    "gov_sleeve_collar": dict(FINE, **SOLID),
+    "gov_yoke_front": SOLID,
     "gov_ball": SOLID,
     "gov_ball_cap": SOLID,
     "gov_pulley": SOLID,
