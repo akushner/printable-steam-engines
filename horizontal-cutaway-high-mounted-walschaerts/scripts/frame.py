@@ -125,6 +125,8 @@ def base():
         ym = 0.5 * (ya + yb)
         for sx in (-PED_MOUNT_X, PED_MOUNT_X):
             top_screws.append((sx, ym))
+    for gm in GOV_MOUNT:
+        top_screws.append(gm)
 
     for i, c in enumerate(top_screws):
         p.disc("XY", under, c, 8.0, 8.0, "Mount boss %d" % i, "negative")

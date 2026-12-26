@@ -1,4 +1,13 @@
-# Sectioned horizontal steam engine with reversing gear
+# Sectioned horizontal steam engine with reversing gear *(Legacy v1/v2 Archive)*
+
+> [!CAUTION]
+> **ABANDON HOPE ALL YE WHO PRINT HERE — SUPERSEDED HISTORICAL ARCHIVE!**
+>
+> This directory preserves the earlier v1/v2 low-mounted Eisco-style cutaway engine **strictly for historical and educational reference** (showing real-world mechanical iteration and why certain design shortcuts fail in FDM). **Do not print this version for a new build.**
+>
+> It has been completely superseded by two clean-sheet, **100% support-free** redesigns that fix the `36.9°` radius-rod binding, `29%` valve-train backlash, fragile vertically-printed shafts, drilled acrylic window, under-base pillow blocks, and blow-open spill valve:
+> - **[Option A — High-Mounted Walschaerts Cutaway](../horizontal-cutaway-high-mounted-walschaerts/)**: classic curved expansion link moved up onto the valve centerline (`≤ 12.5°` rod angle, 6-part linkage, direct front reversing lever).
+> - **[Option B — Hackworth Radial Cutaway](../horizontal-cutaway-hackworth-radial/)**: ultra-clean 1859 straight-slot radial reversing gear (only 5 valve-gear parts, `≤ 4.0°` valve rod angle, 100% unobstructed crosshead & conrod).
 
 A working, printable model of a horizontal slide-valve steam engine, cut open
 along the cylinder so that the piston, the D valve and the steam passages can be

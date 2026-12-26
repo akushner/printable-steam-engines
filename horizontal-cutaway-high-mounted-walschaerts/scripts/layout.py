@@ -159,6 +159,8 @@ else:
 # Base bedplate top footprint: 234 x 66 mm -> bottom with 6 deg draft is 240.3 x 72.3 mm (fits STRAIGHT on A1!)
 BASE_X = (-192.0, 42.0)
 BASE_Y = (-19.0, 47.0)
+# Universal rear deck M3 mounting bosses for modular governors/watt-flyball/ (28 mm apart, flush at ZB = 30!)
+GOV_MOUNT = [(-104.0, 38.0), (-76.0, 38.0)]
 
 # Frame fixed datums
 T = kin.T

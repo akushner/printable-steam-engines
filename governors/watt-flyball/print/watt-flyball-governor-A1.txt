@@ -1,0 +1,8 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
+    plate        bed   time  plastic  parts
+1   TPU gasket    1%   0h08      0 g  gov_window_gasket
+2   Cast iron     7%   3h00     63 g  gov_stand gov_valve_body gov_window_frame gov_bridge
+3   Steel grey    3%   0h46     12 g  gov_lever gov_tie_link gov_arm gov_arm (2) gov_cap gov_link gov_link (2) gov_spacer
+4   Red           5%   1h03     32 g  gov_pulley gov_pto_pulley gov_crank_arm
+5   Brass         3%   0h54     10 g  gov_window_gasket_template gov_sleeve gov_ball gov_ball (2) gov_ball_cap gov_ball_cap (2) gov_barrel
+    all 5              5h53    117 g  

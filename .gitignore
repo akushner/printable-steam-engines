@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 
 # What a model's generate.py writes: the SolidCraft command scripts, logs and reports
-*/scripts/build/
+**/scripts/build/
 
 # SolidCraft backups, and the lock files it makes while a design is open
 *.solidcraft.bak
@@ -12,7 +12,7 @@ __pycache__/
 # Slicer files
 *.3mf
 # ... but not the print projects that scripts/plates.py writes
-!*/print/*.3mf
+!**/print/*.3mf
 *.gcode
 *.bgcode
 

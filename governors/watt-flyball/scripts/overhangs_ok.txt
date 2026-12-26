@@ -1,0 +1,3 @@
+# Reviewed clean micro-bridges (<= 6 mm span, print cleanly without support on FDM):
+gov_cap	-87.4 65.1 184.5	2.65 x 5.65 mm captive M3 hex nut slot bridge
+gov_barrel	-139.4 60.8 90.7	6.0 mm L-channel back-disc bridge inside rotary barrel

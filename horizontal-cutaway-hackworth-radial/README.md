@@ -60,8 +60,9 @@ Hackworth's 1859 radial gear is the cleanest, lowest-part-count, most visually i
 - **Window & air supply:**
   - `1 × 56 × 65 × 2 mm` plain rectangular clear acrylic pane (straight cuts only — zero holes, zero corner cuts)
   - `1 × M8 × 1.25` brass hose barb (6 mm or 8 mm silicone hose), or use the included support-free printed `barb.stl`
-- **Optional drive belt:**
-  - `2 mm` polyurethane round belt (heat-welded loop), running in the flywheel tyre's `90°` V-groove
+- **Optional drive belt & modular governor:**
+  - `2 mm` polyurethane round belt (heat-welded loop), running in the flywheel tyre's `90°` V-groove or from a `Ø 34 mm` clamp-on PTO pulley on a `60 mm` crankshaft tail
+  - Rear bedplate deck includes **universal `M3` governor mounting bosses** (`28 mm` apart at `ZB = 30`) ready for the standalone [Watt Flyball Governor](../governors/watt-flyball/)!
 
 ## Fit Test, Engraved Gauge & Gasket-Cutting Templates
 

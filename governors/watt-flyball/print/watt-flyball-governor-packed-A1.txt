@@ -1,0 +1,4 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, filaments share plates
+    plate           bed   time  plastic  parts
+1   Prototype PLA   18%   4h52    117 g  gov_stand gov_pulley gov_valve_body gov_window_frame gov_pto_pulley gov_lever gov_window_gasket_template gov_tie_link gov_cap gov_arm gov_arm (2) gov_sleeve gov_link gov_link (2) gov_ball gov_ball (2) gov_ball_cap gov_ball_cap (2) gov_bridge gov_crank_arm gov_barrel gov_spacer
+    all 1                 4h52    117 g  

@@ -143,6 +143,8 @@ else:
 
 BASE_X = (-192.0, 42.0)
 BASE_Y = (-19.0, 47.0)
+# Universal rear deck M3 mounting bosses for modular governors/watt-flyball/ (28 mm apart, flush at ZB = 30!)
+GOV_MOUNT = [(-104.0, 38.0), (-76.0, 38.0)]
 
 # Frame fixed datums
 P = kin.P                              # (0.0, 39.5) Hackworth guide trunnion directly above crankshaft!
