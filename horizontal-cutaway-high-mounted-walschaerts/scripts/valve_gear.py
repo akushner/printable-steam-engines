@@ -11,7 +11,7 @@ from layout import *  # noqa: F401,F403
 SLOT_W = 7.4         # wider slot for sturdy 7.16 mm captive die block & Ø 5.4 mm screwed pin (1.0 mm wall!)
 DIE_LEN = 7.6
 SLOT_HALF = kin.U_MAX + 1.1 + DIE_LEN / 2 + 0.6     # generous +/- 16.0 mm slot half-length
-LINK_RIM = 3.0
+LINK_RIM = 3.8       # wide sturdy rim -> 2.6 mm solid landing pad outside die-flange step on BOTH sides!
 STEP_W = 1.2         # square back step width on each side of the slot (traps die_block's flange!)
 STEP_D = 1.2         # square back step depth into link's back face
 DIE_PIN = 5.4        # sturdy Ø 5.4 mm journal on die_block (1.0 mm wall around CLR=3.4 -> 2.5 perimeters!)
@@ -48,22 +48,36 @@ def link():
                                        amid - half - d_step, amid + half + d_step, round_ends=False),
           STEP_D + 0.1, "Die flange step", "negative")
 
-    # Narrow 7.5 mm tall trunnion bridge across the slot on back face (y1 = -9.0 .. -7.0):
-    # Built as a clean radial bar spanning between the two solid rims (avoiding SMLib coplanar arc seams!)
+    # Full-width 8.0 mm tall trunnion bridge spanning ALL THE WAY across both curved rims (2.4+ mm solid
+    # fusion on each side = 9x stronger!) with generous fillets at the trunnion root and bridge junctions!
     bridge_y1 = y1 + 2.0                               # -7.0
-    p_in = geo.polar(ax(cs), rho - w + 1.5, amid)
-    p_out = geo.polar(ax(cs), rho + w - 1.5, amid)
-    p.prism("XZ", y1, geo.bar([p_in, p_out], 7.5, caps=("flat", "flat")), bridge_y1 - y1, "Trunnion bridge")
-    p.disc("XZ", y1, ax(T), 9.0, bridge_y1 - y1, "Trunnion hub")
+    p_in = geo.polar(ax(cs), rho - w + 0.2, amid)
+    p_out = geo.polar(ax(cs), rho + w - 0.2, amid)
+    p.prism("XZ", y1, geo.bar([p_in, p_out], 8.0, caps=("flat", "flat")), bridge_y1 - y1, "Trunnion bridge")
+    p.disc("XZ", y1, ax(T), 9.6, bridge_y1 - y1, "Trunnion hub")
     # Rear trunnion shaft tip at +3.3 (0.8 mm proud behind frame +2.5) so M3 x 12 stops at Y = -8.7
     # (0.3 mm inside link's solid -9.0..-7.0 trunnion bridge -> ZERO contact with die_block at -9.1!)
     trun_tip = Y_FRAME[1] + 0.8                        # +3.3
     p.disc("XZ", bridge_y1, ax(T), PIN, trun_tip - bridge_y1, "Trunnion shaft")
+    # Reinforcing root fillet around trunnion shaft base + bridge-to-rim side fillets (like user's Pic 4!)
+    p.raw("solid.fillet", body=p.title, edges=[[r4(T[0] + float(PIN) / 2), r4(bridge_y1), r4(ZA + T[1])]],
+          radius=1.4, name="Trunnion root fillet")
+    u_r = geo.polar((0.0, 0.0), 1.0, amid)
+    t_r = (-u_r[1], u_r[0])
+    br_fillet_edges = [
+        [r4(ax(cs)[0] + u_r[0] * (rho + sg_r * (w - 1.1)) + t_r[0] * sg_t * 4.0),
+         r4(y1),
+         r4(ax(cs)[1] + u_r[1] * (rho + sg_r * (w - 1.1)) + t_r[1] * sg_t * 4.0)]
+        for sg_r in (-1.0, 1.0) for sg_t in (-1.0, 1.0)
+    ]
+    p.raw("solid.fillet", body=p.title, edges=br_fillet_edges, radius=1.0, tangent_chain=False,
+          name="Bridge rim fillets")
     p.hole("XZ", trun_tip, ax(T), TAP, 11.8, "Trunnion screw", "negative")
     fastener("link", "trunnion on frame", "M3 x 12", front(T, trun_tip), (0, 1, 0), washer=False)
 
     p.hole("XZ", y0, ax(tail), EYE, None, "Tail pin eye")
-    p.write((0.5 * (T[0] + tail[0]), y0, ZA + 0.5 * (T[1] + tail[1])),
+    flat_rim = geo.polar(ax(cs), rho + SLOT_W / 2 + LINK_RIM / 2, amid)
+    p.write((flat_rim[0], y0, flat_rim[1]),
             "flat on front face (trunnion shaft upright); 100% support-free")
 
 

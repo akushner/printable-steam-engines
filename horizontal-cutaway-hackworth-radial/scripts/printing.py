@@ -51,6 +51,8 @@ SLICE = {
     "plaque": dict(SOLID, **FINE, ironing_type="topmost"),
     "window_gasket_template": dict(SOLID, layer_height="0.20"),
     "head_gasket_template": dict(SOLID, layer_height="0.20"),
+    "fit_pin": SOLID,
+    "fit_bore": FINE,
 }
 FIT_PLATE = "Fit test & templates"
 GASKET_PLATE = "TPU gaskets"

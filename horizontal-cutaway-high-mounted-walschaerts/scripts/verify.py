@@ -51,7 +51,7 @@ def run(step):
     model = json.load(open(os.path.join(OUT, "model.json")))
     # Exclude helical-thread parts (barb, cylinder_cap) and the 24 static wheel-weight segments from the
     # 24-pose kinematic sweep (we check static cylinder/cap/weights separately at pose 0!).
-    skip_parts = {"barb", "cylinder_cap", "flywheel_weights", "fit_gauge", "pto_pulley",
+    skip_parts = {"barb", "cylinder_cap", "flywheel_weights", "fit_gauge", "fit_pin", "fit_bore", "pto_pulley",
                   "window_gasket_template", "head_gasket_template"}
     check_bodies = [b for b, part in model["owner"].items()
                     if part not in skip_parts and not part.endswith("_screws")]

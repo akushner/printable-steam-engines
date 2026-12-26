@@ -16,7 +16,7 @@ from layout import *  # noqa: F401,F403
 SLOT_W = 7.4         # straight slot width matching sturdy 7.16 mm captive brass slide_block
 DIE_LEN = 7.0        # compact slide block length (gives > 3.0 mm clearance between guide & conrod!)
 SLOT_HALF = 11.2     # +/- 11.2 mm straight slot half-length (slide block travels s = [-7.0, +6.8] + 3.5 = 10.5!)
-GUIDE_RIM = 2.6      # sturdy side & bottom rim around straight slot (total half-width = 6.3 mm)
+GUIDE_RIM = 3.6      # wide sturdy side rim -> 2.4 mm solid landing pad outside flange step on BOTH sides!
 STEP_W = 1.2         # square back step width capturing slide_block's side flanges
 STEP_D = 1.2         # square back step depth into guide's back face
 DIE_PIN = 5.4        # sturdy Ø 5.4 mm shared journal on slide_block (1.0 mm wall around M3 clearance!)
@@ -37,9 +37,9 @@ def guide():
     - Upright reversing handle with deeper 3.2 x 1.6 mm tapered detent pip clicking into Ahead/Mid/Astern!"""
     p = Part("guide", "Tilting guide (reversing lever)", "red")
     y0, y1 = Y_L1                                      # -12.5 .. -9.0
-    hw = SLOT_W / 2 + GUIDE_RIM                        # 6.3 mm half-width
-    s_bot = -(SLOT_HALF + GUIDE_RIM)                   # -13.8 mm bottom end (rounded R = 5.0 -> 3.1 mm clear!)
-    s_top = SLOT_HALF + GUIDE_RIM                      # +13.8 mm top of slotted frame
+    hw = SLOT_W / 2 + GUIDE_RIM                        # 7.3 mm half-width (2.4 mm solid landing pad per side!)
+    s_bot = -(SLOT_HALF + 2.6)                         # -13.8 mm bottom end (keeps > 3.1 mm clearance to conrod!)
+    s_top = SLOT_HALF + 2.6                            # +13.8 mm top of slotted frame
     s_grip0 = 29.0
     s_grip1 = 42.0
 
@@ -86,18 +86,27 @@ def guide():
     ]
     p.cut("XZ", y1 + 0.1, geo.rounded(step_pts, 0.0), STEP_D + 0.1, "Slide flange step", "negative")
 
-    # Narrow 7.2 mm tall rear trunnion bridge across slot at P = (0, 109.5) (Y = -9.0 .. -7.0)
-    # Leaves generous open slot above & below P so slide_block drops straight in during assembly!
+    # Full-width 8.0 mm tall rear trunnion bridge spanning ALL THE WAY across both rims (2.25 mm solid
+    # fusion per side = 11x stronger!) with generous trunnion-shaft root and bridge-to-rim fillets!
     bridge_y1 = y1 + 2.0                               # -7.0
-    p_l = _local_to_world(-(hw - 1.2), 0.0, BETA_F)
-    p_r = _local_to_world((hw - 1.2), 0.0, BETA_F)
-    p.prism("XZ", y1, geo.bar([p_l, p_r], 7.2, caps=("flat", "flat")), bridge_y1 - y1, "Trunnion bridge")
-    p.disc("XZ", y1, ax(P), 9.0, bridge_y1 - y1, "Trunnion hub")
+    p_l = _local_to_world(-(hw - 0.15), 0.0, BETA_F)
+    p_r = _local_to_world((hw - 0.15), 0.0, BETA_F)
+    p.prism("XZ", y1, geo.bar([p_l, p_r], 8.0, caps=("flat", "flat")), bridge_y1 - y1, "Trunnion bridge")
+    p.disc("XZ", y1, ax(P), 9.6, bridge_y1 - y1, "Trunnion hub")
 
     # Rear trunnion shaft extending through frame (Y_FRAME = -2.5..+2.5) to +3.3 (0.8 mm proud!)
     # Retained from behind frame by M3 x 12 (stops at -8.7, 0.3 mm inside solid bridge -> zero contact!)
     trun_tip = Y_FRAME[1] + 0.8                        # +3.3
     p.disc("XZ", bridge_y1, ax(P), PIN, trun_tip - bridge_y1, "Trunnion shaft")
+    p.raw("solid.fillet", body=p.title, edges=[[r4(P[0] + float(PIN) / 2), r4(bridge_y1), r4(ZA + P[1])]],
+          radius=1.4, name="Trunnion root fillet")
+    br_fillet_edges = [
+        [r4(pt[0]), r4(y1), r4(pt[1])]
+        for pt in (_local_to_world(sg_n * (hw - 1.1), sg_s * 4.0, BETA_F)
+                   for sg_n in (-1.0, 1.0) for sg_s in (-1.0, 1.0))
+    ]
+    p.raw("solid.fillet", body=p.title, edges=br_fillet_edges, radius=1.0, tangent_chain=False,
+          name="Bridge rim fillets")
     p.hole("XZ", trun_tip, ax(P), TAP, 11.8, "Trunnion screw", "negative")
     fastener("guide", "tilting guide trunnion on frame", "M3 x 12", front(P, trun_tip), (0, 1, 0), washer=False)
 

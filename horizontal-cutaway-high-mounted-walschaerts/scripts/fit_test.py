@@ -1,125 +1,156 @@
-"""Fit Test & Hardware Measuring Gauge + Reusable Rubber/Paper Gasket Cutting Templates!
+"""Graded Printer Calibration Plate, Loose Test Pin & Bore Ring, Open-Edge V-Groove Screw Gauges,
+and Reusable Rubber/Paper Gasket Cutting Templates!
 
-All three parts print flat (100% support-free) on the Fit Test plate before printing the engine:
-  1. fit_gauge: Every hole, lay-in screw slot, and brass-rod cut-length mark is crisply engraved
-     right on the top face so no PDF reference is needed on the workbench!
-  2. window_gasket_template: Trace the outer 56 x 65 mm rectangle with an Exacto blade, then run
-     the blade straight down the interrupted 1.0 mm inner cut slots (4 tiny 3 mm holding bridges
-     keep the template one rigid solid piece; finish the 4 bridges with a quick snip).
-  3. head_gasket_template: Trace the outer 18.4 x 72.5 mm rectangle, then mark/punch the 5 M3 bolt
-     holes and the Ø 5.8 mm air inlet hole cleanly with a craft/leather hole punch!
+Print Plate 1 ('Fit test & templates') FIRST to dial in your exact printer & PLA clearances with
+ZERO tapered reamer needed:
+  1. fit_gauge: Graded multi-step calibration holes with actual diameters engraved right on top:
+       - EYE (4 steps: -0.10, 0, +0.10, +0.20 around eye_d) -> spin the loose fit_pin inside!
+       - 5C  (3 steps: -0.10, 0, +0.10 around rod5_clamp_d) -> test your 5 mm brass crankshaft!
+       - 4R  (3 steps: -0.10, 0, +0.10 around rod4_run_d)   -> test your 4 mm brass rod!
+       - 685ZZ (3 pockets: -0.08, 0, +0.08 around bearing_fit) -> test your 685ZZ ball bearing!
+       - Plus M8x1.25 thread, M3 tap (T), M3 clearance (C), 4P, 4C, captive M3 NUT slot,
+         50 / 62 / 75 mm brass rod cut-length trough, AND 4 separate shallow open-edge V-grooves
+         perpendicular to the front edge (M3x8, M3x12, M3x16, #6x3/4) so screws slide straight off
+         with a fingertip — zero tweezers needed!
+     If any fit feels nicer at a neighbouring step, drop that number into `fits.json` (e.g.
+     {"eye_d": 5.95, "rod4_run_d": 4.40}) and run `./build.sh` — the entire engine regenerates to match!
+  2. fit_pin: Separate loose Ø 5.50 mm printed pivot boss on a finger-grip base to spin in the EYE row!
+  3. fit_bore: Separate 10 mm tall Ø 24 mm cutaway cylinder bore test ring (sliced at 0.12 mm like
+     cylinder) — drop the Plate 1 `piston` straight through it to verify `piston_gap` before printing!
+  4. window_gasket_template & head_gasket_template: Rigid 2 mm cutting & hole-punch templates.
 """
 from layout import *  # noqa: F401,F403
 
-COUPONS = ("fit_gauge", "window_gasket_template", "head_gasket_template")
+COUPONS = ("fit_gauge", "fit_pin", "fit_bore", "window_gasket_template", "head_gasket_template")
 ENGRAVE_D = 0.6
 TPL_T = 2.0        # rigid enough to stay flat under a hand, thin enough for an Exacto point
 KNIFE_SLOT = 1.0   # 1.0 mm craft-knife guide slot width
 
 
 def engrave(p, top, lines, face_xy, mode="deboss", depth=ENGRAVE_D):
-    """Engrave (deboss) or raise (emboss) centered labels [(text, height, x, y), ...] on XY plane at z=top."""
-    p.raw("sketch.create", plane="XY", offset=r4(top), name="Labels sketch")
+    """Engrave centered labels [(text, height, x, y), ...] into the flat XY plane at z=top (fast planar cut!)."""
+    name = p._name("Labels")
+    p._sketch("XY", top, name)
     for words, h, x, y in lines:
-        p.raw("sketch.text", text=words, height=h, align="center", at=[r4(x), r4(y - h / 2)])
-    p.raw("sketch.finish")
-    p.raw("solid.emboss", name="Labels", sketch="Labels sketch", depth=depth, mode=mode,
-          face=[r4(face_xy[0]), r4(face_xy[1]), r4(top)], targets=[p.title])
+        p.cmds.append({"command": "sketch.text", "params": {
+            "text": words, "height": h, "align": "center", "vertical_align": "middle",
+            "at": [r4(x), r4(y)],
+        }})
+    p._extrude(depth, "cut", name, "negative")
 
 
 def fit_gauge():
-    """Labeled all-in-one fit coupon & screw/rod measuring gauge (108 x 60 x 8.5 mm)."""
+    """Graded calibration plate & open-edge V-groove screw/rod measuring gauge (132 x 86 x 8.5 mm)."""
     p = Part("fit_gauge", "Fit test & measuring gauge", "brass")
     x0, y0 = 90.0, -30.0
-    w, d, h = 108.0, 60.0, 8.5
+    w, d, h = 132.0, 86.0, 8.5
     p.prism("XY", 0.0, geo.rect((x0, y0), (x0 + w, y0 + d), 3.0), h, "Gauge plate")
 
-    # Feature coordinates (laid out with generous spacing for crisp 3.0 mm engraved labels!)
-    # 1. Left column: 685ZZ bearing pocket (top) & M8x1.25 threaded socket (bottom)
-    bx, by = x0 + 11.5, y0 + 40.5
-    tx, ty = x0 + 11.5, y0 + 15.0
+    # 1. Back edge: Brass rod cut-length trough (75 mm total, cross-notches at 50 & 62 mm)
+    ry = y0 + d - 5.0                                  # y0 + 81.0
+    rx0 = x0 + 24.0
 
-    # 2. Top-middle row: Brass rod fit holes (5C = 5 mm clamp, 4P = 4 mm press, 4C = 4 mm clamp, 4R = 4 mm run)
-    rod_y = y0 + 42.5
-    rod_holes = [
-        ("5C", "5 mm clamp", CLAMP5, x0 + 30.0),
-        ("4P", "4 mm press", PRESS4, x0 + 44.0),
-        ("4C", "4 mm clamp", CLAMP4, x0 + 58.0),
-        ("4R", "4 mm run",   RUN4,   x0 + 72.0),
+    # 2. Row 1 (y0 + 64.0): M8x1.25 barb socket, 3 graded 685ZZ pockets, T (M3 tap), C (M3 clearance)
+    r1_y = y0 + 64.0
+    m8_x = x0 + 13.0
+    brg_steps = [(-0.08, x0 + 36.0, "-.08"), (0.0, x0 + 56.0, "685ZZ"), (0.08, x0 + 76.0, "+.08")]
+    tap_x, clr_x = x0 + 100.0, x0 + 116.0
+
+    # 3. Row 2 (y0 + 46.5): 4 graded EYE holes (spin loose fit_pin!) + 3 graded 5C holes (5 mm shaft!)
+    r2_y = y0 + 46.5
+    eye_steps = [
+        (EYE - 0.10, x0 + 24.0),
+        (EYE,        x0 + 38.0),
+        (EYE + 0.10, x0 + 52.0),
+        (EYE + 0.20, x0 + 66.0),
+    ]
+    c5_steps = [
+        (CLAMP5 - 0.10, x0 + 90.0),
+        (CLAMP5,        x0 + 104.0),
+        (CLAMP5 + 0.10, x0 + 118.0),
     ]
 
-    # 3. Middle row: M3 tap (T), M3 clearance (C), link eye (EYE), proud pivot boss (PIN), captive nut (NUT)
-    mid_y = y0 + 27.5
-    tap_x, clr_x, eye_x, pin_x = x0 + 30.0, x0 + 44.0, x0 + 58.0, x0 + 73.5
+    # 4. Row 3 (y0 + 30.5): 3 graded 4R holes (4 mm running rod) + 4P + 4C + captive M3 NUT slot on right edge
+    r3_y = y0 + 30.5
+    r4_steps = [
+        (RUN4 - 0.10, x0 + 24.0),
+        (RUN4,        x0 + 38.0),
+        (RUN4 + 0.10, x0 + 52.0),
+    ]
+    p4_x, c4_x = x0 + 72.0, x0 + 88.0
 
-    # 4. Bottom rows: Lay-in screw length gauges (M3x8, M3x12, M3x16, #6x3/4)
-    sc_y1 = y0 + 16.0
-    sc_y2 = y0 + 6.5
-    slots = [
-        ("M3x8",   x0 + 28.0, sc_y1, 3.4,  8.2, True),
-        ("M3x12",  x0 + 47.0, sc_y1, 3.4, 12.2, True),
-        ("M3x16",  x0 + 70.0, sc_y1, 3.4, 16.2, True),
-        ("#6x3/4", x0 + 28.0, sc_y2, 4.0, 19.2, False),
+    # 5. Front edge (y = y0, perpendicular to edge!): 4 separate shallow open-edge V-grooves (ZERO tweezers!)
+    #    Hook socket head flush against the front wall; flathead #6 drops into its 45 deg front notch!
+    v_grooves = [
+        ("M3x8",   x0 + 17.0,  8.0, 1.8, False),
+        ("M3x12",  x0 + 47.0, 12.0, 1.8, False),
+        ("M3x16",  x0 + 80.0, 16.0, 1.8, False),
+        ("#6x3/4", x0 + 113.0, 19.05, 2.0, True),
     ]
 
-    # 5. Back edge: Brass rod cut-length V-trough (50 mm crankshaft, 62 mm valve spindle, 75 mm piston rod!)
-    ry = y0 + d - 4.8
-    rx0 = x0 + 14.0
-
-    # Engrave ALL labels first while the top face is one clean flat plane!
+    # Engrave ALL crisp labels while top face is one unbroken flat plane!
     labels = [
-        ("685ZZ", 2.8, bx, by - 8.2),
-        ("M8",    3.0, tx, ty - 6.8),
-        ("50",    2.8, rx0 + 50.0, ry - 5.2),
-        ("62",    2.8, rx0 + 62.0, ry - 5.2),
-        ("75",    2.8, rx0 + 75.0, ry - 5.2),
-        ("RODS",  2.6, x0 + 7.2,   ry),
-        ("T",     2.8, tap_x, mid_y - 4.6),
-        ("C",     2.8, clr_x, mid_y - 4.6),
-        ("EYE",   2.6, eye_x, mid_y - 5.4),
-        ("PIN",   2.6, pin_x, mid_y - 5.4),
-        ("NUT",   2.6, x0 + w - 9.0, mid_y + 5.5),
-        ("M3x8",  2.5, x0 + 31.0, sc_y1 - 4.2),
-        ("M3x12", 2.5, x0 + 52.0, sc_y1 - 4.2),
-        ("M3x16", 2.5, x0 + 77.0, sc_y1 - 4.2),
-        ("#6x3/4", 2.6, x0 + 57.5, sc_y2),
+        ("RODS", 2.6, x0 + 11.5, ry),
+        ("50",   2.6, rx0 + 50.0, ry - 5.2),
+        ("62",   2.6, rx0 + 62.0, ry - 5.2),
+        ("75",   2.6, rx0 + 75.0, ry - 5.2),
+        ("M8",   2.8, m8_x, r1_y - 7.4),
+        ("T",    2.8, tap_x, r1_y - 5.0),
+        ("C",    2.8, clr_x, r1_y - 5.0),
+        ("EYE",  2.6, x0 + 10.5, r2_y),
+        ("5C",   2.6, x0 + 78.5, r2_y),
+        ("4R",   2.6, x0 + 10.5, r3_y),
+        ("4P",   2.6, p4_x, r3_y - 5.2),
+        ("4C",   2.6, c4_x, r3_y - 5.2),
+        ("NUT",  2.6, x0 + w - 14.5, r3_y),
     ]
-    for lbl, _, _, rx in rod_holes:
-        labels.append((lbl, 2.8, rx, rod_y - 5.2))
-    engrave(p, h, labels, (x0 + w - 8.0, y0 + 6.0), mode="deboss", depth=ENGRAVE_D)
+    for _, bx, lbl in brg_steps:
+        labels.append((lbl, 2.4, bx, r1_y - 8.2))
+    for dia, ex in eye_steps:
+        labels.append(("%.2f" % float(dia), 2.3, ex, r2_y - 5.6))
+    for dia, cx in c5_steps:
+        labels.append(("%.2f" % float(dia), 2.3, cx, r2_y - 5.6))
+    for dia, rx in r4_steps:
+        labels.append(("%.2f" % float(dia), 2.3, rx, r3_y - 5.2))
+    for lbl, gx, gl, _, _ in v_grooves:
+        labels.append((lbl, 2.5, gx, y0 + gl + 3.2))
 
-    # Now cut all holes, thread, pockets, troughs, and add proud pivot pin!
-    p.hole("XY", 0.0, (tx, ty), 6.8, h, "M8x1.25 socket")
-    p.thread((tx + 3.4, ty, h / 2), THREAD_IN, "M8x1.25 thread")
+    engrave(p, h, labels, (x0 + 6.0, y0 + 6.0), mode="deboss", depth=ENGRAVE_D)
 
-    p.hole("XY", h, (bx, by), BRG[1] + BRG_FIT, 5.0, "685ZZ pocket", "negative")
-    p.hole("XY", 0.0, (bx, by), 8.2, h, "685ZZ push-out")
+    # Cut Row 1: M8x1.25 socket, 3 graded 685ZZ pockets, T, C
+    p.hole("XY", 0.0, (m8_x, r1_y), 6.8, h, "M8x1.25 socket")
+    p.thread((m8_x + 3.4, r1_y, h / 2), THREAD_IN, "M8x1.25 thread")
+    for k, (delta, bx, _) in enumerate(brg_steps):
+        p.hole("XY", h, (bx, r1_y), BRG[1] + BRG_FIT + delta, 5.0, "685ZZ pocket %d" % (k + 1), "negative")
+        p.hole("XY", 0.0, (bx, r1_y), 8.2, h, "685ZZ push-out %d" % (k + 1))
+    p.hole("XY", 0.0, (tap_x, r1_y), TAP, h, "M3 tap")
+    p.hole("XY", 0.0, (clr_x, r1_y), CLR, h, "M3 clearance")
 
-    for _, nm, dia, rx in rod_holes:
-        p.hole("XY", 0.0, (rx, rod_y), dia, h, nm)
+    # Cut Row 2: 4 graded EYE holes & 3 graded 5C holes
+    for k, (dia, ex) in enumerate(eye_steps):
+        p.hole("XY", 0.0, (ex, r2_y), dia, h, "Graded EYE %d" % (k + 1))
+    for k, (dia, cx) in enumerate(c5_steps):
+        p.hole("XY", 0.0, (cx, r2_y), dia, h, "Graded 5C %d" % (k + 1))
 
-    p.hole("XY", 0.0, (tap_x, mid_y), TAP, h, "M3 tap")
-    p.hole("XY", 0.0, (clr_x, mid_y), CLR, h, "M3 clearance")
-    p.hole("XY", 0.0, (eye_x, mid_y), EYE, h, "Pivot eye")
-    p.disc("XY", h, (pin_x, mid_y), PIN, LINK_T + BOSS_PROUD, "Pivot boss test")
-    p.hole("XY", h + LINK_T + BOSS_PROUD, (pin_x, mid_y), TAP, 7.0, "Pivot boss tap", "negative")
-
-    # Captive M3 hex nut test slot on right edge
-    p.cut("XY", h - NUT_T - 1.5, geo.rect((x0 + w - 8.5, mid_y - NUT_AF / 2),
-                                          (x0 + w + 0.5, mid_y + NUT_AF / 2), 0.0),
+    # Cut Row 3: 3 graded 4R holes, 4P, 4C & right-edge captive M3 nut slot
+    for k, (dia, rx) in enumerate(r4_steps):
+        p.hole("XY", 0.0, (rx, r3_y), dia, h, "Graded 4R %d" % (k + 1))
+    p.hole("XY", 0.0, (p4_x, r3_y), PRESS4, h, "4 mm press")
+    p.hole("XY", 0.0, (c4_x, r3_y), CLAMP4, h, "4 mm clamp")
+    p.cut("XY", h - NUT_T - 1.5, geo.rect((x0 + w - 8.5, r3_y - NUT_AF / 2),
+                                          (x0 + w + 0.5, r3_y + NUT_AF / 2), 0.0),
           NUT_T, "M3 nut slot test")
 
-    # Lay-in screw length slots
-    for nm, sx, sy, sw, sl, has_head in slots:
-        p.cut("XY", h, geo.rect((sx, sy - sw / 2), (sx + sl, sy + sw / 2), 0.4), 3.6, nm + " slot", "negative")
-        if has_head:
-            p.cut("XY", h, geo.rect((sx - 3.3, sy - 3.0), (sx + 0.2, sy + 3.0), 0.4),
-                  3.6, nm + " head", "negative")
-        else:
-            p.cut("XY", h, geo.rect((sx - 0.1, sy - 3.8), (sx + 2.5, sy + 3.8), 0.4),
-                  3.6, nm + " head", "negative")
+    # Cut Front Edge: 4 separate shallow open-ended 90° V-grooves perpendicular to y = y0!
+    for lbl, gx, gl, gd, is_flathead in v_grooves:
+        v_prof = [(gx - gd - 0.1, h + 0.1), (gx + gd + 0.1, h + 0.1), (gx, h - gd)]
+        p.cut("XZ", y0 - 0.5, geo.rounded(v_prof, 0.0), gl + 0.5, "Screw V-groove " + lbl)
+        if is_flathead:
+            # 45° flathead countersink V-notch right at the front edge so #6 flathead seats flush with y = y0!
+            cs_prof = [(gx - 3.9, h + 0.1), (gx + 3.9, h + 0.1), (gx, h - 3.8)]
+            p.cut("XZ", y0 - 0.5, geo.rounded(cs_prof, 0.0), 2.5, "Flathead notch " + lbl)
 
-    # Brass rod cut-length V-trough (75 mm total, with notches at 50 mm and 62 mm!)
+    # Cut Back Edge: Brass rod cut-length V-trough (75 mm total, notches at 50 & 62 mm)
     p.cut("XY", h, geo.rect((rx0, ry - 2.6), (rx0 + PISTON_ROD_LEN, ry + 2.6), 0.4), 2.5,
           "Rod length trough (%.0f mm)" % PISTON_ROD_LEN, "negative")
     for mark_mm in (SHAFT_Y[1] - SHAFT_Y[0], VALVE_SPINDLE_LEN):
@@ -128,42 +159,58 @@ def fit_gauge():
               "Rod mark %d mm" % int(mark_mm), "negative")
 
     p.write((x0 + 40.0, y0 + 20.0, 0.0),
-            "flat on its bottom (all labels engraved upward); 100% support-free")
+            "flat on its bottom (all graded diameters & edge V-grooves up); no supports")
+
+
+def fit_pin():
+    """Separate loose Ø 5.50 mm printed pivot boss on a finger-grip handle — pick it up and spin it
+    directly inside the 4 graded EYE holes on fit_gauge to pick your exact zero-reamer eye_d!"""
+    p = Part("fit_pin", "Loose pivot pin tester", "steel")
+    cx, cy = 236.0, -18.0
+    p.disc("XY", 0.0, (cx, cy), 13.0, 3.2, "Finger grip")
+    p.disc("XY", 3.2, (cx, cy), PIN, 9.5, "Pivot boss pin")
+    p.hole("XY", 3.2 + 9.5 + 0.1, (cx, cy), TAP, 8.0, "M3 tap test", "negative")
+    p.write((cx + 4.0, cy, 0.0), "standing on its finger-grip base; no supports. Spin in fit_gauge EYE row")
+
+
+def fit_bore():
+    """Separate 10 mm tall Ø 24 mm cutaway cylinder bore test ring (sliced at 0.12 mm like cylinder):
+    drop the Plate 1 `piston` straight through it to verify `piston_gap` BEFORE printing cylinder!"""
+    p = Part("fit_bore", "Cylinder bore fit ring", "steel")
+    cx, cy = 242.0, 16.0
+    r_bore = BORE / 2.0
+    r_out = r_bore + 3.5
+    p.disc("XY", 0.0, (cx, cy), 2.0 * r_out, 10.0, "Bore ring")
+    p.hole("XY", -0.1, (cx, cy), BORE, 10.2, "24 mm test bore")
+    # Match cylinder's exact Y_FACE = -3.0 cutaway flat on the front side (y_cut = cy + Y_FACE)!
+    p.cut("XY", -0.1, geo.rect((cx - r_out - 1.0, cy - r_out - 1.0), (cx + r_out + 1.0, cy + Y_FACE), 0.0),
+          10.2, "Cutaway flat")
+    p.write((cx, cy + r_bore + 1.5, 0.0), "flat on end (0.12 mm layers, matching cylinder); drop piston inside to verify fit")
 
 
 def window_gasket_template():
     """Reusable 2 mm rigid cutting template for hand-cutting the window gasket from rubber/paper sheet:
     - Trace the exact 56 x 65 mm outer rectangle around the outside edge with an Exacto blade.
-    - Slice through the interrupted 1.0 mm inner knife slots (4 tiny 3.5 mm holding bridges keep the
+    - Slice through the interrupted 1.0 mm inner knife slots (4 tiny 4.0 mm holding bridges keep the
       center island attached as one solid template), then snip the 4 tiny bridge tabs after lifting!"""
     p = Part("window_gasket_template", "Window gasket cutting template", "brass")
-    # Place clear of fit_gauge at X = 210..266, Y = -32.5..+32.5 (56 x 65 mm mapped from WIN_X x WIN_Z!)
     cx_orig = 0.5 * (WIN_X[0] + WIN_X[1])
     cz_orig = 0.5 * (WIN_Z[0] + WIN_Z[1])
-    ox, oy = 238.0, 0.0
+    ox, oy = 300.0, 0.0
     dx, dy = ox - cx_orig, oy - cz_orig
-    w = WIN_X[1] - WIN_X[0]                            # 56.0 mm
-    h = WIN_Z[1] - WIN_Z[0]                            # 65.0 mm
+    w = WIN_X[1] - WIN_X[0]
+    h = WIN_Z[1] - WIN_Z[0]
 
     p.prism("XY", 0.0, geo.rect((ox - w / 2, oy - h / 2), (ox + w / 2, oy + h / 2), 0.5), TPL_T, "Template")
-    # Engrave clear labels on the center island!
     engrave(p, TPL_T, [
         ("WINDOW", 4.0, ox, oy + 5.0),
         ("GASKET", 4.0, ox, oy - 1.5),
         ("CUT SLOTS", 2.6, ox, oy - 8.5),
     ], (ox, oy - 14.0), mode="deboss", depth=ENGRAVE_D)
 
-    # Exact inner viewing cutout vertices mapped to XY (same inner outline as window_gasket in cylinder.py!):
-    # (-184.5, 57.5) -> (-135.5, 57.5) -> (-135.5, 83.0) -> (-141.5, 88.0) -> (-141.5, 115.5)
-    # -> (-178.5, 115.5) -> (-178.5, 88.0) -> (-184.5, 83.0)
     def mp(x, z):
         return (x + dx, z + dy)
 
-    # Cut 4 continuous knife-slot arcs/chains separated by 4 narrow 4.0 mm holding bridges:
-    # Bridge 1 (bottom center): X = -162..-158 at Z = 57.5
-    # Bridge 2 (top center):    X = -162..-158 at Z = 115.5
-    # Bridge 3 (left mid):      Z = 69..73 at X = -184.5
-    # Bridge 4 (right mid):     Z = 69..73 at X = -135.5
     chains = [
         ("Bottom-left slot",  [mp(-162.0, 57.5), mp(-184.5, 57.5), mp(-184.5, 69.0)]),
         ("Top-left slot",     [mp(-184.5, 73.0), mp(-184.5, 83.0), mp(-178.5, 88.0), mp(-178.5, 115.5), mp(-162.0, 115.5)]),
@@ -173,20 +220,17 @@ def window_gasket_template():
     for nm, pts in chains:
         p.cut("XY", -0.1, geo.bar(pts, KNIFE_SLOT, 1.0, ("round", "round")), TPL_T + 0.2, nm)
 
-    p.write((ox, oy - 14.0, 0.0), "flat (engraving up); trace outside & cut through inner knife slots; 100% support-free")
+    p.write((ox, oy - 14.0, 0.0), "flat (engraving up); trace outside & cut through inner knife slots; no supports")
 
 
 def head_gasket_template():
-    """Reusable 2 mm rigid cutting & hole-punch template for the cylinder head gasket (18.4 x 72.5 mm):
-    - Trace around the outside with a craft knife.
-    - Mark/punch all 5 M3 bolt holes (Ø 3.4 mm) and the Ø 5.8 mm air inlet port with a craft/leather punch!"""
+    """Reusable 2 mm rigid cutting & hole-punch template for the cylinder head gasket (18.4 x 72.5 mm)."""
     p = Part("head_gasket_template", "Head gasket cutting template", "brass")
-    # Place beside window_gasket_template at X = 278..296.4, Y = -36.25..+36.25
-    y_orig_min, y_orig_max = Y_FACE + 0.3, Y_BACK - 0.3        # -2.7 .. +15.7 (18.4 mm)
-    z_orig_min, z_orig_max = 47.5, 120.0                       # 72.5 mm (matches head_gasket!)
+    y_orig_min, y_orig_max = Y_FACE + 0.3, Y_BACK - 0.3
+    z_orig_min, z_orig_max = 47.5, 120.0
     w = y_orig_max - y_orig_min
     h = z_orig_max - z_orig_min
-    ox, oy = 288.0, 0.0
+    ox, oy = 350.0, 0.0
     dx = ox - 0.5 * (y_orig_min + y_orig_max)
     dy = oy - 0.5 * (z_orig_min + z_orig_max)
 
@@ -194,21 +238,21 @@ def head_gasket_template():
         return (y + dx, z + dy)
 
     p.prism("XY", 0.0, geo.rect((ox - w / 2, oy - h / 2), (ox + w / 2, oy + h / 2), 1.0), TPL_T, "Template")
-    # Engrave clear labels in the solid bore-sealing zone (Z = 60..80 -> clear of all holes!)
     engrave(p, TPL_T, [
         ("HEAD",   3.2, ox, 73.0 + dy),
         ("GASKET", 2.8, ox, 67.5 + dy),
         ("INLET",  2.2, ox + 1.5, 100.5 + dy),
     ], (ox, 62.0 + dy), mode="deboss", depth=ENGRAVE_D)
 
-    # Exact punch-guide holes: 5 x M3 bolt holes + 1 x Ø 5.8 mm air inlet port!
     p.hole("XY", -0.1, [mp(y, z) for y, z in CAP_SCREWS], CLR, TPL_T + 0.2, "Cap screw punch holes")
     p.hole("XY", -0.1, mp(INLET_Y, INLET_Z), 5.8, TPL_T + 0.2, "Air inlet punch hole")
 
-    p.write((ox, 62.0 + dy, 0.0), "flat (engraving up); trace outside & mark/punch 5 bolt holes + inlet; 100% support-free")
+    p.write((ox, 62.0 + dy, 0.0), "flat (engraving up); trace outside & mark/punch 5 bolt holes + inlet; no supports")
 
 
 def build():
     fit_gauge()
+    fit_pin()
+    fit_bore()
     window_gasket_template()
     head_gasket_template()

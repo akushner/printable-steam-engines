@@ -205,11 +205,13 @@ def pillow_block(side):
     b.hole("XY", ZA, [(-CAP_BOLT_X, ym), (CAP_BOLT_X, ym)], TAP, 10.0, "Cap bolt threads", "negative")
     b.write((0.0, y_bed, 45.0), "flat on its outer lip face; 100% support-free")
 
+    # Split plane at ZA + 0.14 mm so tightening the 2 x M3 x 12 cap bolts lightly clamps the 685ZZ outer race!
     c = Part("cap_%s" % tag, "%s pillow block cap" % Title, "iron")
     r_arch = 9.2
     cap_z_sh = ZA + 5.5
+    cap_z0 = ZA + 0.14
     cap_prof = [
-        (-14.8, ZA), (14.8, ZA),
+        (-14.8, cap_z0), (14.8, cap_z0),
         (14.8, cap_z_sh), (7.6, cap_z_sh),
         (6.4, ZA + r_arch), (2.4, ZA + r_arch + 1.1),
         (2.4, CAP_TOP_Z + 1.4), (-2.4, CAP_TOP_Z + 1.4),
@@ -315,9 +317,10 @@ def frame():
     p.prism("XZ", y0, geo.rect((vg_x0, Z_VALVE - 4.5), (vg_x1, Z_VALVE + 4.5), 1.2), FRAME_T, "Valve guide block")
     p.hole("YZ", vg_x0 - 3.0, (0.0, Z_VALVE), RUN4, (vg_x1 - vg_x0) + 6.0, "Valve spindle guide")
 
-    # Integral P Hackworth trunnion bearing seat (guide trunnion shaft passes through & retains from behind!)
+    # Integral P Hackworth trunnion bearing seat with 45 deg front fillet-relief chamfer clearing guide's 1.4 mm root fillet!
     p.disc("XZ", y0, ax(P), 11.5, y0 - (Y_L1[1] + 2.1), "Trunnion seat boss", "negative")
     p.hole("XZ", Y_L1[1] + 2.1, ax(P), EYE, None, "Trunnion bearing bore")
+    p.hole("XZ", Y_L1[1] + 2.1 - 0.05, ax(P), 8.6, 1.42, "Trunnion fillet relief", taper=-45.0)
 
     # Crown 3-detent quadrant stand: front face at Y_L1[1] + 0.4 (-8.6, 0.4 mm behind guide's -9.0 back face!)
     # so guide's 1.6 mm tapered detent cone reaches a crisp 1.2 mm deep into Ahead / Mid / Astern dimples!

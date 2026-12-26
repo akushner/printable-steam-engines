@@ -1,6 +1,11 @@
 #!/bin/bash
 set -u
+if [ -n "${FITS:-}" ]; then
+  [ -f "$FITS" ] || { echo "no fits file $FITS"; exit 1; }
+  export FITS="$(cd "$(dirname "$FITS")" && pwd)/$(basename "$FITS")"
+fi
 cd "$(dirname "$0")"
+if [ -z "${FITS:-}" ] && [ -f ../fits.json ]; then export FITS="$(cd .. && pwd)/fits.json"; fi
 export CLI=${SOLIDCRAFT_CLI:-solidcraft-cli}
 TOOLS=../../scripts
 
