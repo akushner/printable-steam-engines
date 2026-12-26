@@ -1,0 +1,9 @@
+# Reviewed clean micro-bridges (<= 6.2 mm span, print effortlessly without support on FDM):
+cylinder	-160.0 -1.4 100.0	4.4 mm exhaust-port lintel bridge (1/16 in deep, keeps D-valve legs supported)
+cylinder	-165.9 -1.4 100.0	2.2 mm head-end steam-port lintel bridge (1/16 in deep)
+cylinder	-154.1 -1.4 100.0	2.2 mm crank-end steam-port lintel bridge (1/16 in deep)
+valve_knuckle	-110.2 -2.8 112.3	2.65 x 5.65 mm captive M3 hex nut slot bridge
+crank_web	-1.6 -7.7 63.9	2.65 x 5.65 mm captive M3 hex nut slot bridge
+flywheel	2.6 14.5 76.9	2.65 x 5.65 mm captive M3 hex nut slot bridge
+link	-53.5 -9.0 110.2	7.2 mm trunnion bridge across curved die slot
+fit_gauge	193.8 -5.1 7.0	2.65 x 5.65 mm captive M3 hex nut slot test bridge
