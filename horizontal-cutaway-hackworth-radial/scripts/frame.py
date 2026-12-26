@@ -28,10 +28,12 @@ CAP_BOLT_X = 10.5
 CAP_TOP_Z = ZA + 10.5
 PED_EAR_H = 5.0
 
-# Frame-to-front-pedestal tie lug & frame feet
-TIE_PT = (-25.0, 45.0)
+# Frame-to-front-pedestal tie lug: bolted straight into pedestal_front's central waist at (0, 38)
+# -> 100% clear of BOTH top-down base mounting bolts (+/-16.5) AND >4.5 mm clear below crank_web sweep!
+TIE_PT = (0.0, 38.0)
 FRAME_FOOT_X = -32.0
 FRAME_RIGHT_FOOT_X = 30.0      # right portal arch column foot bolted to base (4.2+ mm clear of crank_web!)
+FRAME_FOOT_Y = -6.2            # 3.7 mm in front of frame (-2.5) -> M3 x 12 heads sit 100% clear in front of web!
 QUAD_R = (22.0, 28.0)          # 3-detent crown quadrant directly above Hackworth pivot P = (0, 109.5)
 
 
@@ -99,8 +101,8 @@ def base():
     for fx in FOOT_X:
         for fy in LEG_Y:
             top_screws.append((fx, fy))
-    top_screws.append((FRAME_FOOT_X, -1.5))
-    top_screws.append((FRAME_RIGHT_FOOT_X, -1.5))
+    top_screws.append((FRAME_FOOT_X, FRAME_FOOT_Y))
+    top_screws.append((FRAME_RIGHT_FOOT_X, FRAME_FOOT_Y))
     for ya, yb in PED_Y:
         ym = 0.5 * (ya + yb)
         for sx in (-PED_MOUNT_X, PED_MOUNT_X):
@@ -193,7 +195,6 @@ def pillow_block(side):
           distance=0.6, tangent_chain=False, name="Waist bevels")
 
     if side == 0:
-        b.prism("XZ", ya, geo.tapered((0.0, 46.0), 6.2, TIE_PT, 5.2), yb - ya, "Frame tie arm")
         b.hole("XZ", ya, TIE_PT, TAP, None, "Frame tie thread")
 
     b.hole("XZ", y_open, (0.0, ZA), BRG[1] + BRG_FIT, pocket_d, "Bearing seat", open_dir)
@@ -272,8 +273,13 @@ def frame():
         ], 0.0),
         "Guide end tie": geo.rect((-54.0, ZA - GUIDE - 5.0), (-49.0, ZA + GUIDE + 5.0), 0.0),
         "Front foot strut": geo.tapered(ax((-52.0, -GUIDE - 4.5)), 3.0, (FRAME_FOOT_X, ZB + 4.5), 4.2),
-        "Pedestal tie strut": geo.tapered(ax((-51.0, -GUIDE - 4.5)), 3.0, TIE_PT, 5.2),
-        "Pedestal tie brace": geo.tapered((FRAME_FOOT_X, ZB + 4.5), 3.2, TIE_PT, 4.6),
+        # Grounded cast-iron sole bar sitting dead flush on base (Z = ZB) linking both portal feet & TIE_PT (0, 38)!
+        "Pedestal tie sole": geo.rounded([
+            (FRAME_FOOT_X - 7.0, ZB), (FRAME_RIGHT_FOOT_X + 7.0, ZB),
+            (FRAME_RIGHT_FOOT_X + 7.0, ZB + 8.5), (FRAME_RIGHT_FOOT_X - 3.0, ZB + 8.5),
+            (4.8, TIE_PT[1] + 4.8), (-4.8, TIE_PT[1] + 4.8),
+            (FRAME_FOOT_X + 3.0, ZB + 8.5), (FRAME_FOOT_X - 7.0, ZB + 8.5),
+        ], [0.0, 0.0, 1.5, 2.0, 4.5, 4.5, 2.0, 1.5]),
         # Victorian portal arch carrying the Hackworth trunnion at P = (0, 109.5)
         "Arch left lower": geo.tapered(ax((-51.0, GUIDE + 4.5)), 3.4, arch_l, 3.6),
         "Arch left brace": geo.tapered(ax((-72.0, GUIDE + 4.5)), 2.8, arch_l, 3.2),
@@ -300,12 +306,12 @@ def frame():
     }, FRAME_T, "Cylinder lap pads")
     p.hole("XZ", y0 - 0.1, FLANGE_SCREWS, CLR, FRAME_T + 0.2, "Cylinder lap-joint holes")
 
-    # Left & right base mounting feet (both flush with Y = +2.5, top-bolted to base with M3 x 12!)
+    # Left & right front foot ears extending to Y = -10.2 so M3 x 12 bolts at Y = -6.2 sit 100% clear in front of web!
     for tag, fx in (("left", FRAME_FOOT_X), ("right", FRAME_RIGHT_FOOT_X)):
-        p.prism("XZ", -6.0, geo.rect((fx - 7.0, ZB), (fx + 7.0, ZB + 5.5), 1.0),
-                y1 - (-6.0), "Base foot %s" % tag)
-        p.hole("XY", ZB - 0.1, (fx, -1.5), CLR, 6.2, "Frame base screw %s" % tag)
-        fastener("frame", "frame %s foot to base" % tag, "M3 x 12", (fx, -1.5, ZB + 5.5), (0, 0, 1), washer=False)
+        p.prism("XZ", -10.2, geo.rect((fx - 7.0, ZB), (fx + 7.0, ZB + 5.5), 1.0),
+                y1 - (-10.2), "Base foot %s" % tag)
+        p.hole("XY", ZB - 0.1, (fx, FRAME_FOOT_Y), CLR, 6.2, "Frame base screw %s" % tag)
+        fastener("frame", "frame %s foot to base" % tag, "M3 x 12", (fx, FRAME_FOOT_Y, ZB + 5.5), (0, 0, 1), washer=False)
 
     # Pedestal tie screw (1.0 mm front boss so M3 x 12 stops cleanly at Y = +8.5 inside pedestal_front!)
     p.disc("XZ", y0, TIE_PT, 8.4, 1.0, "Pedestal tie boss", "negative")

@@ -29,12 +29,14 @@ CAP_BOLT_X = 10.5
 CAP_TOP_Z = ZA + 10.5
 PED_EAR_H = 5.0
 
-# Frame-to-front-pedestal tie lug (ties frame rigidly against out-of-plane flex, below crank sweep!)
-TIE_PT = (-25.0, 45.0)         # world (x, z) — 35.4 mm from crank (0, 70), well clear of crank_web & conrod!
+# Frame-to-front-pedestal tie lug: bolted straight into pedestal_front's central waist at (0, 38)
+# -> 100% clear of BOTH top-down base mounting bolts (+/-16.5) AND >4.5 mm clear below crank_web sweep!
+TIE_PT = (0.0, 38.0)
 
 # Frame constants
 X_FLANGE = (X_CRANK, X_CRANK + 4.5)
 FRAME_FOOT_X = -32.0
+FRAME_FOOT_Y = -6.2            # 3.7 mm in front of frame (-2.5) -> M3 x 12 head sits 100% clear in front of web!
 QUAD_R = (23.0, 29.0)
 HANDLE_OFF = 90.0
 
@@ -120,7 +122,7 @@ def base():
     for fx in FOOT_X:
         for fy in LEG_Y:
             top_screws.append((fx, fy))
-    top_screws.append((FRAME_FOOT_X, -1.5))
+    top_screws.append((FRAME_FOOT_X, FRAME_FOOT_Y))
     for ya, yb in PED_Y:
         ym = 0.5 * (ya + yb)
         for sx in (-PED_MOUNT_X, PED_MOUNT_X):
@@ -225,10 +227,9 @@ def pillow_block(side):
     b.raw("solid.chamfer", body=b.title, edges=[[9.2, chamf_y, 49.0], [-9.2, chamf_y, 49.0]],
           distance=0.6, tangent_chain=False, name="Waist bevels")
 
-    # Front pedestal ONLY: integral lower tie arm reaching out to TIE_PT (-25, 45) flush with Y = +2.5
-    # so frame bolts solidly to pedestal_front (eliminates out-of-plane frame flex completely!)
+    # Front pedestal ONLY: tapped M3 hole right in the solid central waist at TIE_PT (0, 38) so frame
+    # bolts straight to pedestal_front while leaving BOTH left & right base bolts 100% open from above!
     if side == 0:
-        b.prism("XZ", ya, geo.tapered((0.0, 46.0), 6.2, TIE_PT, 5.2), yb - ya, "Frame tie arm")
         b.hole("XZ", ya, TIE_PT, TAP, None, "Frame tie thread")
 
     # Semicircular 685ZZ pocket + inner-race clearance bore (zero overhang when printed on y_bed!)
@@ -306,9 +307,12 @@ def frame():
         ], 0.0),
         "Guide end tie": geo.rect((-54.0, ZA - GUIDE - 5.0), (-49.0, ZA + GUIDE + 5.0), 0.0),
         "Front foot strut": geo.tapered(ax((-52.0, -GUIDE - 4.5)), 3.0, (FRAME_FOOT_X, ZB + 4.5), 4.2),
-        # Triangulated rear tie strut down to pedestal_front's integral tie arm at TIE_PT (-25, 45)!
-        "Pedestal tie strut": geo.tapered(ax((-51.0, -GUIDE - 4.5)), 3.0, TIE_PT, 5.2),
-        "Pedestal tie brace": geo.tapered((FRAME_FOOT_X, ZB + 4.5), 3.2, TIE_PT, 4.6),
+        # Grounded cast-iron sole bar sitting dead flush on base (Z = ZB) from foot straight to TIE_PT (0, 38)!
+        "Pedestal tie sole": geo.rounded([
+            (FRAME_FOOT_X - 7.0, ZB), (4.8, ZB),
+            (4.8, TIE_PT[1] + 4.8), (-4.8, TIE_PT[1] + 4.8),
+            (FRAME_FOOT_X + 3.0, ZB + 8.5), (FRAME_FOOT_X - 7.0, ZB + 8.5),
+        ], [0.0, 0.0, 4.5, 4.5, 2.0, 1.5]),
         "Trunnion strut rear": geo.tapered(ax((-53.0, GUIDE + 4.5)), 3.0, ax(T), 5.8),
         "Trunnion strut front": geo.tapered(ax((-80.0, GUIDE + 4.5)), 3.0, ax(T), 5.2),
         "Lever post": geo.tapered(ax((-94.0, GUIDE + 4.5)), 3.4, ax(W), 5.2),
@@ -332,11 +336,11 @@ def frame():
     }, FRAME_T, "Cylinder lap pads")
     p.hole("XZ", y0 - 0.1, FLANGE_SCREWS, CLR, FRAME_T + 0.2, "Cylinder lap-joint holes")
 
-    # Front foot flange flush with Y = +2.5 (bolted top-down to base with M3 x 12)
-    p.prism("XZ", -6.0, geo.rect((FRAME_FOOT_X - 7.0, ZB), (FRAME_FOOT_X + 7.0, ZB + 5.5), 1.0),
-            y1 - (-6.0), "Base foot")
-    p.hole("XY", ZB - 0.1, (FRAME_FOOT_X, -1.5), CLR, 6.2, "Frame base screw")
-    fastener("frame", "frame foot to base", "M3 x 12", (FRAME_FOOT_X, -1.5, ZB + 5.5), (0, 0, 1), washer=False)
+    # Front foot ear extending to Y = -10.2 so M3 x 12 bolt at Y = -6.2 sits 100% clear in front of frame (-2.5)!
+    p.prism("XZ", -10.2, geo.rect((FRAME_FOOT_X - 7.0, ZB), (FRAME_FOOT_X + 7.0, ZB + 5.5), 1.0),
+            y1 - (-10.2), "Base foot")
+    p.hole("XY", ZB - 0.1, (FRAME_FOOT_X, FRAME_FOOT_Y), CLR, 6.2, "Frame base screw")
+    fastener("frame", "frame foot to base", "M3 x 12", (FRAME_FOOT_X, FRAME_FOOT_Y, ZB + 5.5), (0, 0, 1), washer=False)
 
     # Pedestal tie screw: 1.0 mm front boss (Y = -3.5..-2.5) so M3 x 12 stops cleanly at Y = +8.5
     # (0.2 mm inside pedestal_front's +8.7 back face, zero poke-through toward flywheel!)
