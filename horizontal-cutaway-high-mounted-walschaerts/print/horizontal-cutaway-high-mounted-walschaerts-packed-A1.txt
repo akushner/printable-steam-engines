@@ -1,6 +1,6 @@
 Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
     plate                   bed   time  plastic  parts
 1   Fit test & templates    27%   2h07     67 g  fit_gauge window_gasket_template head_gasket_template fit_bore piston fit_pin
-2   Prototype PLA, 1 of 2   48%   5h58    196 g  base frame flywheel_tyre pedestal_front pedestal_rear lever radius_rod legs link crank_web cap_front cap_rear lifting_link return_crank valve valve_knuckle die_block valve_driver gland_piston front_spacer
+2   Prototype PLA, 1 of 2   48%   5h57    196 g  base frame flywheel_tyre pedestal_front pedestal_rear lever radius_rod legs link crank_web cap_front cap_rear lifting_link return_crank valve valve_knuckle die_block valve_driver gland_piston front_spacer
 3   Prototype PLA, 2 of 2   24%   4h08     89 g  window_frame cylinder flywheel plaque conrod cylinder_cap ecc_rod crosshead gland_valve
     all 3                        12h14    352 g  

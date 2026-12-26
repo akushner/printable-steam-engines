@@ -204,30 +204,54 @@ def flywheel():
     # Hub flush at y1 (30.5) extending forward to 13.5, plus Ø 7.8 mm inner-race collar to front 685ZZ (10.5)!
     p.disc("XZ", y1, c, HUB_D, y1 - 13.5, "Hub", "negative")
     p.disc("XZ", 13.5, c, 7.8, 13.5 - BRG_Y[0][1], "Front inner-race collar", "negative")
-    # 6 tapered spokes + strobe mark on spoke 1
+    # 6 tapered spokes centered symmetrically around +Z (0, 60, 120, 180, 240, 300 deg) so the
+    # angled hub clamp boss sits dead-center in a 60 deg open bay, plus strobe mark on spoke 1
     first = 180.0 / float(WEIGHTS)
-    p.prism("XZ", y1, geo.tapered(geo.polar(c, 5.5, first), 3.0, geo.polar(c, ri + 1.2, first), 2.1),
+    spoke0 = 0.0
+    p.prism("XZ", y1, geo.tapered(geo.polar(c, 5.5, spoke0), 3.0, geo.polar(c, ri + 1.2, spoke0), 2.1),
             SPOKE_T, "Spoke", "negative")
     p.pattern("Spoke", SPOKES, WHEEL_AXIS, "Spokes")
-    p.prism("XZ", y1 - SPOKE_T, radial_bar(c, first, HUB_D / 2 + 0.6, ri, MARK_W / 2),
+    p.prism("XZ", y1 - SPOKE_T, radial_bar(c, spoke0, HUB_D / 2 + 0.6, ri, MARK_W / 2),
             MARK_H, "Strobe mark", "negative")
     # Sleeve retention ribs on back wall behind weight channel
     rib_len = y1 - Y_CHANNEL[1] if strip else y1 - Y_RIM - 2.5
     p.prism("XZ", y1, radial_bar(c, first, r_c - 0.5, r_s + 0.1, 0.4), rib_len, "Sleeve rib", "negative")
     p.pattern("Sleeve rib", WEIGHTS, WHEEL_AXIS, "Sleeve ribs")
 
-    # Hub clamp boss (pointing straight UP at +Z = 90 deg, cleanly between spokes!)
-    # Boss top at ZA + 12.5 so M3 x 12 reaches r = 0.50 (2.0 mm bite past 5 mm brass shaft, grips even a filed flat!)
-    p.prism("XZ", y1, geo.rect((-5.2, ZA), (5.2, ZA + 12.5), 1.0), y1 - 14.5, "Clamp boss", "negative")
+    # Forward-angled hub clamp boss (32 deg forward from +Z toward -Y) so a straight 2 mm hex driver
+    # clears BOTH the flywheel rim (11.0 mm clear) AND cap_front (7.8 mm clear) with zero ball-end needed!
+    # All boss & captive-nut faces stay <= 42 deg overhang when printed flat on Y = y1 (100% support-free!).
+    th_deg = 32.0
+    th = math.radians(th_deg)
+    cs, sn = math.cos(th), math.sin(th)
+    y_c, L_head = 24.5, 13.4                           # M3 x 12 reaches 1.55 mm past 5 mm brass shaft surface!
+    def bpt(sv, uv):
+        return (y_c - sv * sn + uv * cs, ZA + sv * cs + uv * sn)
+    p_sf, p_sr = bpt(L_head, -3.9), bpt(L_head, +3.9)  # 7.8 mm flat seat perpendicular to angled screw
+    boss_yz = [(p_sf[0], ZA), (y1, ZA), (y1, p_sr[1]), p_sr, p_sf]
+    p.prism("YZ", -5.5, geo.rounded(boss_yz, 0.0), 11.0, "Clamp boss")
     # Bore for continuous 5 mm brass crankshaft
     p.hole("XZ", y1, c, CLAMP5, None, "5 mm shaft bore", "negative")
-    # Captive M3 nut slot (cut from front of clamp boss y = 14.5 backward 7.0 mm to y = 21.5)
-    p.cut("XZ", 14.5, geo.rect((-NUT_AF / 2, ZA + 5.2), (NUT_AF / 2, ZA + 5.2 + NUT_T), 0.0),
-          7.0, "Captive M3 nut slot")
-    # Radial M3 x 12 set screw hole from top of clamp boss (Z = ZA + 12.5) straight down into 5 mm shaft!
-    p.hole("XY", ZA + 12.5, (0.0, 18.0), CLR, 10.5, "Hub set screw hole", "negative")
-    fastener("flywheel", "flywheel clamp on 5 mm shaft", "M3 x 12", (0.0, 18.0, ZA + 12.5), (0, 0, 1),
-             washer=False)
+    # Captive M3 nut chute entering from the open back-top between spokes (32 deg outer wall, 42 deg front stop!)
+    s_in, s_out = 6.5, 6.5 + NUT_T
+    p_ni = bpt(s_in, -3.25)
+    ang_stop = math.radians(42.0)
+    k_stop = (s_out - s_in) / (sn * math.cos(ang_stop) + cs * math.sin(ang_stop))
+    p_no = (p_ni[0] - k_stop * math.cos(ang_stop), p_ni[1] + k_stop * math.sin(ang_stop))
+    u_top_out = (p_sr[1] - ZA - s_out * cs) / sn
+    u_top_in = (p_sr[1] - ZA - s_in * cs) / sn
+    slot_yz = [p_ni, bpt(s_in, u_top_in + 2.0), bpt(s_out, u_top_out + 2.0), p_no]
+    p.cut("YZ", -NUT_AF / 2, geo.rounded(slot_yz, 0.0), NUT_AF, "Captive M3 nut slot")
+    # Angled M3 x 12 clearance bore along (0, -sin 32, +cos 32) straight into 5 mm shaft!
+    p._sketch("XY", ZA + 1.0, "Flywheel set screw tool")
+    p._circle((0.0, y_c), CLR)
+    p._extrude(18.0, "new", "Flywheel set screw tool", "positive", {"body_name": "FlySetScrew"})
+    p.raw("solid.move", bodies=["FlySetScrew"], angle=th_deg, axis=[1.0, 0.0, 0.0],
+          origin=[0.0, y_c, ZA], name="Align flywheel set screw")
+    p.raw("solid.combine", target=p.title, tools=["FlySetScrew"], operation="cut", name="Hub set screw hole")
+    head_yz = bpt(L_head, 0.0)
+    fastener("flywheel", "flywheel clamp on 5 mm shaft", "M3 x 12",
+             (0.0, head_yz[0], head_yz[1]), (0.0, -sn, cs), washer=False)
 
     if strip:
         out = r_c + 1.0

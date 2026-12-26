@@ -471,11 +471,19 @@ def hardware(colour="steel"):
         p = Part(host + "_screws", "", colour, hardware=True)
         titles = []
         for i, f in enumerate([f for f in FASTENERS if f["host"] == host]):
-            k = max(range(3), key=lambda j: abs(f["out"][j]))
-            sgn = 1.0 if f["out"][k] > 0 else -1.0
-            plane, (u, v) = AXES[k]
-            c, off = (f["pos"][u], f["pos"][v]), f["pos"][k]
-            out, into = ("positive", "negative") if sgn > 0 else ("negative", "positive")
+            ox, oy, oz = (float(v) for v in f["out"])
+            olen = math.sqrt(ox * ox + oy * oy + oz * oz)
+            ux, uy, uz = ox / olen, oy / olen, oz / olen
+            cardinal = max(abs(ux), abs(uy), abs(uz)) > 0.9999
+            if cardinal:
+                k = max(range(3), key=lambda j: abs(f["out"][j]))
+                sgn = 1.0 if f["out"][k] > 0 else -1.0
+                plane, (u, v) = AXES[k]
+                c, off = (f["pos"][u], f["pos"][v]), f["pos"][k]
+                out, into = ("positive", "negative") if sgn > 0 else ("negative", "positive")
+            else:
+                sgn = 1.0
+                plane, c, off, out, into = "XY", (0.0, 0.0), 0.0, "positive", "negative"
             p.title = "%s, %s" % (f["spec"], f["use"])
             if p.title in titles or p.title in OWNER:      # a number makes it unique, in every design
                 base, k = p.title, 1 + sum(t.startswith(p.title) for t in titles)
@@ -487,17 +495,27 @@ def hardware(colour="steel"):
             if f["kind"] == "nut":
                 hexagon = [geo.polar(c, NUT[0] / math.sqrt(3.0), 60.0 * j) for j in range(6)]
                 p.prism(plane, off, geo.rounded(hexagon, 0.0), NUT[1], "Nut", out, holes=[(c, 3.0)])
-                continue
-            length = spec_length(f["spec"])
-            if f["kind"] == "flush":
-                p.disc(plane, off, c, 5.6, 1.3, "Countersunk head", into, taper=-45.0)
             else:
-                h0 = off
-                if f["washer"]:
-                    p.disc(plane, off, c, WASHER[0], WASHER[1], "Washer", out)
-                    h0 = off + sgn * WASHER[1]
-                p.disc(plane, h0, c, HEAD[0], HEAD[1], "Head", out)
-            p.disc(plane, off, c, 2.5, length, "Shank", into)
+                length = spec_length(f["spec"])
+                if f["kind"] == "flush":
+                    p.disc(plane, off, c, 5.6, 1.3, "Countersunk head", into, taper=-45.0)
+                else:
+                    h0 = off
+                    if f["washer"]:
+                        p.disc(plane, off, c, WASHER[0], WASHER[1], "Washer", out)
+                        h0 = off + sgn * WASHER[1]
+                    p.disc(plane, h0, c, HEAD[0], HEAD[1], "Head", out)
+                p.disc(plane, off, c, 2.5, length, "Shank", into)
+            if not cardinal:
+                ax_len = math.hypot(uy, ux)
+                if ax_len > 1e-6:
+                    ang_deg = math.degrees(math.acos(max(-1.0, min(1.0, uz))))
+                    p.raw("solid.move", bodies=[p.title], angle=r4(ang_deg),
+                          axis=[r4(-uy / ax_len), r4(ux / ax_len), 0.0],
+                          origin=[0.0, 0.0, 0.0], name="Orient fastener")
+                p.raw("solid.move", bodies=[p.title],
+                      translate=[r4(f["pos"][0]), r4(f["pos"][1]), r4(f["pos"][2])],
+                      name="Place fastener")
         p.raw("appearance.assign", bodies=titles, color=COLOURS[colour], name=colour)
         p.save()
         PARTS.append((p.name, "Screws on the %s" % host.replace("_", " "), "", True))

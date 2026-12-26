@@ -184,22 +184,45 @@ def flywheel():
     p.disc("XZ", y1, c, HUB_D, y1 - 13.5, "Hub", "negative")
     p.disc("XZ", 13.5, c, 7.8, 13.5 - BRG_Y[0][1], "Front inner-race collar", "negative")
     first = 180.0 / float(WEIGHTS)
-    p.prism("XZ", y1, geo.tapered(geo.polar(c, 5.5, first), 3.0, geo.polar(c, ri + 1.2, first), 2.1),
+    spoke0 = 0.0
+    p.prism("XZ", y1, geo.tapered(geo.polar(c, 5.5, spoke0), 3.0, geo.polar(c, ri + 1.2, spoke0), 2.1),
             SPOKE_T, "Spoke", "negative")
     p.pattern("Spoke", SPOKES, WHEEL_AXIS, "Spokes")
-    p.prism("XZ", y1 - SPOKE_T, radial_bar(c, first, HUB_D / 2 + 0.6, ri, MARK_W / 2),
+    p.prism("XZ", y1 - SPOKE_T, radial_bar(c, spoke0, HUB_D / 2 + 0.6, ri, MARK_W / 2),
             MARK_H, "Strobe mark", "negative")
     rib_len = y1 - Y_CHANNEL[1] if strip else y1 - Y_RIM - 2.5
     p.prism("XZ", y1, radial_bar(c, first, r_c - 0.5, r_s + 0.1, 0.4), rib_len, "Sleeve rib", "negative")
     p.pattern("Sleeve rib", WEIGHTS, WHEEL_AXIS, "Sleeve ribs")
 
-    p.prism("XZ", y1, geo.rect((-5.2, ZA), (5.2, ZA + 12.5), 1.0), y1 - 14.5, "Clamp boss", "negative")
+    # Forward-angled hub clamp boss (32 deg forward from +Z toward -Y) for straight 2 mm hex-driver access!
+    th_deg = 32.0
+    th = math.radians(th_deg)
+    cs, sn = math.cos(th), math.sin(th)
+    y_c, L_head = 24.5, 13.4
+    def bpt(sv, uv):
+        return (y_c - sv * sn + uv * cs, ZA + sv * cs + uv * sn)
+    p_sf, p_sr = bpt(L_head, -3.9), bpt(L_head, +3.9)
+    boss_yz = [(p_sf[0], ZA), (y1, ZA), (y1, p_sr[1]), p_sr, p_sf]
+    p.prism("YZ", -5.5, geo.rounded(boss_yz, 0.0), 11.0, "Clamp boss")
     p.hole("XZ", y1, c, CLAMP5, None, "5 mm shaft bore", "negative")
-    p.cut("XZ", 14.5, geo.rect((-NUT_AF / 2, ZA + 5.2), (NUT_AF / 2, ZA + 5.2 + NUT_T), 0.0),
-          7.0, "Captive M3 nut slot")
-    p.hole("XY", ZA + 12.5, (0.0, 18.0), CLR, 10.5, "Hub set screw hole", "negative")
-    fastener("flywheel", "flywheel clamp on 5 mm shaft", "M3 x 12", (0.0, 18.0, ZA + 12.5), (0, 0, 1),
-             washer=False)
+    s_in, s_out = 6.5, 6.5 + NUT_T
+    p_ni = bpt(s_in, -3.25)
+    ang_stop = math.radians(42.0)
+    k_stop = (s_out - s_in) / (sn * math.cos(ang_stop) + cs * math.sin(ang_stop))
+    p_no = (p_ni[0] - k_stop * math.cos(ang_stop), p_ni[1] + k_stop * math.sin(ang_stop))
+    u_top_out = (p_sr[1] - ZA - s_out * cs) / sn
+    u_top_in = (p_sr[1] - ZA - s_in * cs) / sn
+    slot_yz = [p_ni, bpt(s_in, u_top_in + 2.0), bpt(s_out, u_top_out + 2.0), p_no]
+    p.cut("YZ", -NUT_AF / 2, geo.rounded(slot_yz, 0.0), NUT_AF, "Captive M3 nut slot")
+    p._sketch("XY", ZA + 1.0, "Flywheel set screw tool")
+    p._circle((0.0, y_c), CLR)
+    p._extrude(18.0, "new", "Flywheel set screw tool", "positive", {"body_name": "FlySetScrew"})
+    p.raw("solid.move", bodies=["FlySetScrew"], angle=th_deg, axis=[1.0, 0.0, 0.0],
+          origin=[0.0, y_c, ZA], name="Align flywheel set screw")
+    p.raw("solid.combine", target=p.title, tools=["FlySetScrew"], operation="cut", name="Hub set screw hole")
+    head_yz = bpt(L_head, 0.0)
+    fastener("flywheel", "flywheel clamp on 5 mm shaft", "M3 x 12",
+             (0.0, head_yz[0], head_yz[1]), (0.0, -sn, cs), washer=False)
 
     if strip:
         out = r_c + 1.0
