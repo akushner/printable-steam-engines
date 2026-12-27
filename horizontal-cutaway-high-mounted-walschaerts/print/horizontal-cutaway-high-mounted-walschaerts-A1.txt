@@ -2,11 +2,11 @@ Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament
     plate                              bed   time  plastic  parts
 1   TPU gaskets                         4%   0h15      2 g  window_gasket head_gasket
 2   Fit test & templates, Steel grey    1%   0h27      5 g  fit_bore piston fit_pin
-3   Fit test & templates, Brass        26%   1h48     62 g  fit_gauge window_gasket_template head_gasket_template
+3   Fit test & templates, Brass        27%   1h54     64 g  fit_gauge window_gasket_template head_gasket_template rod_stop
 4   Cast iron, 1 of 2                  27%   3h11    122 g  base
 5   Cast iron, 2 of 2                  18%   2h18     54 g  frame window_frame cylinder_cap pedestal_front pedestal_rear legs cap_front cap_rear
 6   Steel grey                         12%   2h28     47 g  cylinder ecc_rod radius_rod link crank_web lifting_link return_crank valve_knuckle front_spacer
-7   Red                                13%   2h07     54 g  flywheel_tyre conrod flywheel lever
+7   Red                                13%   2h08     54 g  flywheel_tyre conrod flywheel lever
 8   Black                               0%   0h21      3 g  crosshead
 9   Brass                               3%   0h27      6 g  plaque valve die_block gland_valve valve_driver gland_piston
-    all 9                                   13h26    354 g  
+    all 9                                   13h32    356 g  

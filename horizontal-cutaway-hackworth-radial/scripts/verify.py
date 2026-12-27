@@ -44,7 +44,7 @@ def run(step):
         ("astern (-24.5 deg)", g.BETA_F - g.BETA_R, g.BETA_R),
     ]
     model = json.load(open(os.path.join(OUT, "model.json")))
-    skip_parts = {"barb", "cylinder_cap", "flywheel_weights", "fit_gauge", "fit_pin", "fit_bore", "pto_pulley",
+    skip_parts = {"barb", "cylinder_cap", "flywheel_weights", "fit_gauge", "rod_stop", "fit_pin", "fit_bore", "pto_pulley",
                   "window_gasket_template", "head_gasket_template"}
     check_bodies = [b for b, part in model["owner"].items()
                     if part not in skip_parts and not part.endswith("_screws")]
