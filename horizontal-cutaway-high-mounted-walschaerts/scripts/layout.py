@@ -116,7 +116,7 @@ FLANGE_SCREWS = [(-123.5, ZA + 17.5), (-123.5, ZA - 17.5)]   # (x, z) front-acce
 
 # Cylinder one-piece arched stand
 LEG_Y = (1.5, 11.5)                    # front and rear stand screw Y lines
-FOOT_X = (-182.0, -138.0)              # splayed stand foot centers (top-bolted to base!)
+FOOT_X = (-186.0, -134.0)              # splayed stand foot centers (top-bolted to base, 100% clear of ankle!)
 BASE_SKIN = 4.0                        # solid top-deck thickness of bedplate
 
 # ------------------------------------------------------------------ crankshaft, split-cap pillow blocks & modular flywheel

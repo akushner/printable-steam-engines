@@ -106,7 +106,7 @@ PORT_C = EXH_HALF + BRIDGE_W + PORT_W / 2
 FLANGE_SCREWS = [(-123.5, ZA + 17.5), (-123.5, ZA - 17.5)]
 
 LEG_Y = (1.5, 11.5)
-FOOT_X = (-182.0, -138.0)
+FOOT_X = (-186.0, -134.0)
 BASE_SKIN = 4.0
 
 # ------------------------------------------------------------------ crankshaft, pillow blocks & modular flywheel (100% shared!)

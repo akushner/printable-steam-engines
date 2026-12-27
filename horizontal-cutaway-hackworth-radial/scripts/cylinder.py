@@ -13,12 +13,12 @@ CAP_Z0, CAP_Z1 = 47.0, 120.5
 # One-piece arched cylinder stand (replaces fragile two-piece trestles; prints flat on front face
 # so every layer runs continuously along the sweeping curves — 100% support-free!)
 STAND_TOP, STAND_CROWN = 46.0, 4.0
-STAND_SPLAY = 9.0 / 12.0
-STAND_FOOT = (16.5, 27.5)       # inside & outside foot edges from cylinder center XV0 (-160)
-STAND_LEG_W = 6.4               # beefy 6.4 mm wide swept leg
+STAND_SPLAY = 0.35
+STAND_FOOT = (15.6, 30.2)       # inside & outside foot edges from cylinder center XV0 (-160)
+STAND_LEG_W = 5.2               # sturdy 5.2 mm wide swept leg (leaves flat pads for all 8 screw heads!)
 STAND_LEG_T = 4.6               # front & rear leg depth either side of the diamond lightening window
 STAND_WINDOW = (35.5, 41.2)     # pointed 45 deg diamond window (prints with zero bridge!)
-STAND_ROUNDS = {"heel": 3.5, "shoulder": 6.5, "ankle": 5.5, "top": 2.0}
+STAND_ROUNDS = {"heel": 2.5, "shoulder": 2.5, "ankle": 2.2, "top": 2.0}
 
 
 def passage(side):
@@ -174,9 +174,10 @@ def stand():
     s = STAND_SPLAY
     fi, fo = STAND_FOOT                                 # 16.5, 27.5
     zf, zc, zt = ZB + FOOT_H, STAND_TOP - STAND_CROWN, STAND_TOP
-    # Foot toes extend cleanly outward so top-down M3 x 12 base bolts at FOOT_X = (-182, -138)
-    # sit on flat 5 mm foot pads completely clear of the sweeping ankle curves!
-    leg_out = 21.5                                      # outer foot-curve start (flat toe runs 21.5..27.5!)
+    # Foot toes extend cleanly outward so top-down M3 x 12 base bolts at FOOT_X = (-186, -134)
+    # sit on dead-flat 5 mm foot pads completely clear of the ankle fillets (and underside cylinder
+    # bolts at LEG_CYL_X = (-168, -152) sit dead-flat clear of the inner shoulder fillets!).
+    leg_out = 20.8                                      # outer leg start (ankle tangent ends at 22.36!)
     xo = leg_out - STAND_LEG_W
     lean = lambda x0, z0, z: x0 - (z - z0) * s          # noqa: E731
     z_in = zf + max(0.5, (xo - fi) / s)
@@ -199,8 +200,8 @@ def stand():
     for x in LEG_CYL_X:
         for y in LEG_Y:
             fastener("legs", "stand to cylinder", "M3 x 12", (x, y, zc), (0, 0, -1), washer=False)
-    # 4 M3 x 12 bolts top-down through flat outer foot toes into base!
-    p.hole("XY", ZB - 0.1, [(x, y) for x in FOOT_X for y in LEG_Y], CLR, FOOT_H + 0.2, "Foot screws")
+    # 4 M3 x 12 bolts top-down through flat outer foot toes into base (through-all upward -> zero roof!)
+    p.hole("XY", ZB - 0.1, [(x, y) for x in FOOT_X for y in LEG_Y], CLR, None, "Foot screws")
     for x in FOOT_X:
         for y in LEG_Y:
             fastener("legs", "stand to base", "M3 x 12", (x, y, ZB + FOOT_H), (0, 0, 1), washer=False)

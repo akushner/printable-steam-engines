@@ -22,8 +22,8 @@ SLOT_FLOOR = 2.0
 SLOT_Y = (PED_Y[0][1] + 2.0, PED_Y[1][0] - 0.5)   # 10.7 .. 30.8
 
 # Sculpted split-cap pillow block dimensions (100% identical to Option A!)
-PED_FOOT_X = 21.5
-PED_MOUNT_X = 16.5
+PED_FOOT_X = 24.0
+PED_MOUNT_X = 19.5
 CAP_BOLT_X = 10.5
 CAP_TOP_Z = ZA + 10.5
 PED_EAR_H = 5.0
@@ -181,14 +181,14 @@ def pillow_block(side):
     b = Part("pedestal_%s" % tag, "%s pillow block base" % Title, "iron")
     prof_base = [
         (-PED_FOOT_X, ZB), (PED_FOOT_X, ZB),
-        (PED_FOOT_X, ZB + PED_EAR_H), (12.8, ZB + PED_EAR_H),
+        (PED_FOOT_X, ZB + PED_EAR_H), (14.5, ZB + PED_EAR_H),
         (9.2, 43.0), (9.2, 55.5),
-        (14.8, 60.5), (14.8, ZA),
-        (-14.8, ZA), (-14.8, 60.5),
+        (14.0, 60.5), (14.0, ZA),
+        (-14.0, ZA), (-14.0, 60.5),
         (-9.2, 55.5), (-9.2, 43.0),
-        (-12.8, ZB + PED_EAR_H), (-PED_FOOT_X, ZB + PED_EAR_H),
+        (-14.5, ZB + PED_EAR_H), (-PED_FOOT_X, ZB + PED_EAR_H),
     ]
-    r_base = [0, 0, 1.8, 4.5, 6.0, 5.0, 2.2, 0, 0, 2.2, 5.0, 6.0, 4.5, 1.8]
+    r_base = [0, 0, 1.5, 2.5, 6.0, 5.0, 2.2, 0, 0, 2.2, 5.0, 6.0, 2.5, 1.5]
     b.prism("XZ", ya, geo.rounded(prof_base, r_base), yb - ya, "Saddle")
     chamf_y = yb if side == 0 else ya
     b.raw("solid.chamfer", body=b.title, edges=[[9.2, chamf_y, 49.0], [-9.2, chamf_y, 49.0]],
@@ -212,16 +212,16 @@ def pillow_block(side):
     cap_z_sh = ZA + 5.5
     cap_z0 = ZA + 0.14
     cap_prof = [
-        (-14.8, cap_z0), (14.8, cap_z0),
-        (14.8, cap_z_sh), (7.6, cap_z_sh),
+        (-14.0, cap_z0), (14.0, cap_z0),
+        (14.0, cap_z_sh), (7.6, cap_z_sh),
         (6.4, ZA + r_arch), (2.4, ZA + r_arch + 1.1),
         (2.4, CAP_TOP_Z + 1.4), (-2.4, CAP_TOP_Z + 1.4),
         (-2.4, ZA + r_arch + 1.1), (-6.4, ZA + r_arch),
-        (-7.6, cap_z_sh), (-14.8, cap_z_sh),
+        (-7.6, cap_z_sh), (-14.0, cap_z_sh),
     ]
     c.prism("XZ", ya, geo.rounded(cap_prof, [0, 0, 1.6, 2.2, 3.0, 1.0, 0.6, 0.6, 1.0, 3.0, 2.2, 1.6]),
             yb - ya, "Bearing cap")
-    c.raw("solid.chamfer", body=c.title, edges=[[14.8, chamf_y, ZA + 2.5], [-14.8, chamf_y, ZA + 2.5]],
+    c.raw("solid.chamfer", body=c.title, edges=[[14.0, chamf_y, ZA + 2.5], [-14.0, chamf_y, ZA + 2.5]],
           distance=0.6, tangent_chain=False, name="Cap side bevels")
     c.hole("XZ", y_open, (0.0, ZA), BRG[1] + BRG_FIT, pocket_d, "Bearing seat", open_dir)
     c.hole("XZ", ya, (0.0, ZA), 8.2, None, "Shaft clearance")
