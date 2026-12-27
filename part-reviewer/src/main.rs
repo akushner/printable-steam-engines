@@ -1,0 +1,54 @@
+mod app;
+mod manifest;
+mod mcp;
+mod mesh;
+mod renderer;
+
+use std::path::PathBuf;
+
+fn main() -> eframe::Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!(
+            "part-reviewer — Interactive 3D STL part reviewer (egui + OpenGL) & MCP bridge\n\n\
+             USAGE:\n  \
+               part-reviewer [MODEL_OR_STL_DIR]          Launch 3D GUI reviewer\n  \
+               part-reviewer --mcp [MODEL_OR_STL_DIR]    Run stdio MCP JSON-RPC 2.0 server\n"
+        );
+        return Ok(());
+    }
+
+    if let Some(pos) = args.iter().position(|a| a == "--mcp") {
+        let dir = args
+            .iter()
+            .enumerate()
+            .find(|(i, a)| *i != pos && !a.starts_with('-'))
+            .map(|(_, s)| PathBuf::from(s));
+        if let Err(e) = mcp::run_mcp_server(dir) {
+            eprintln!("MCP server error: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
+
+    let initial_dir = args
+        .into_iter()
+        .find(|a| !a.starts_with('-'))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+
+    let native_options = eframe::NativeOptions {
+        viewport: eframe::egui::ViewportBuilder::default()
+            .with_inner_size([1440.0, 880.0])
+            .with_title("Part Reviewer — 3D CAD Inspection"),
+        depth_buffer: 24,
+        ..Default::default()
+    };
+
+    eframe::run_native(
+        "Part Reviewer",
+        native_options,
+        Box::new(move |cc| Ok(Box::new(app::PartReviewerApp::new(cc, initial_dir)))),
+    )
+}

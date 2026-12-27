@@ -1,0 +1,414 @@
+use crate::manifest::CameraState;
+use crate::mesh::LoadedMesh;
+use glam::{Mat4, Vec3};
+use glow::HasContext;
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SliceAxis {
+    None,
+    X,
+    Y,
+    Z,
+}
+
+#[derive(Debug, Clone)]
+pub struct RenderOptions {
+    pub camera: CameraState,
+    pub wireframe: bool,
+    pub show_grid: bool,
+    pub slice_axis: SliceAxis,
+    pub slice_pos: f32, // -1.05 .. +1.05 in normalized space
+    pub slice_flip: bool,
+    pub part_color: [f32; 3],
+}
+
+pub struct CaptureRequest {
+    pub path: PathBuf,
+}
+
+pub struct GlRenderer {
+    program: glow::Program,
+    line_program: glow::Program,
+    vao: glow::VertexArray,
+    vbo: glow::Buffer,
+    vertex_count: i32,
+    grid_vao: glow::VertexArray,
+    grid_vbo: glow::Buffer,
+    grid_vertex_count: i32,
+    pub pending_capture: Option<CaptureRequest>,
+    pub last_capture_result: Option<Result<PathBuf, String>>,
+}
+
+const MESH_VERT: &str = r#"#version 330 core
+layout (location = 0) in vec3 a_pos;
+layout (location = 1) in vec3 a_normal;
+
+uniform mat4 u_mvp;
+uniform mat4 u_model;
+
+out vec3 v_pos;
+out vec3 v_normal;
+
+void main() {
+    vec4 wp = u_model * vec4(a_pos, 1.0);
+    v_pos = wp.xyz;
+    v_normal = mat3(u_model) * a_normal;
+    gl_Position = u_mvp * vec4(a_pos, 1.0);
+}
+"#;
+
+const MESH_FRAG: &str = r#"#version 330 core
+in vec3 v_pos;
+in vec3 v_normal;
+
+uniform vec3 u_view_pos;
+uniform vec3 u_color;
+uniform int u_wireframe;
+uniform int u_slice_axis;
+uniform float u_slice_pos;
+uniform float u_slice_sign;
+
+out vec4 frag_color;
+
+void main() {
+    if (u_slice_axis == 1 && (v_pos.x - u_slice_pos) * u_slice_sign > 0.0) discard;
+    if (u_slice_axis == 2 && (v_pos.y - u_slice_pos) * u_slice_sign > 0.0) discard;
+    if (u_slice_axis == 3 && (v_pos.z - u_slice_pos) * u_slice_sign > 0.0) discard;
+
+    if (u_wireframe == 1) {
+        frag_color = vec4(0.08, 0.10, 0.14, 0.55);
+        return;
+    }
+
+    vec3 n = normalize(v_normal);
+    bool back = !gl_FrontFacing;
+    if (back) {
+        n = -n;
+    }
+
+    vec3 view_dir = normalize(u_view_pos - v_pos);
+    // Crisp CAD three-point lighting + subtle hemisphere fill so internal bores & fillets stand out!
+    vec3 l1 = normalize(vec3(0.65, -0.70, 0.90));
+    vec3 l2 = normalize(vec3(-0.80, 0.45, 0.35));
+    vec3 l3 = normalize(vec3(0.05, 0.55, -0.80));
+
+    float diff1 = max(dot(n, l1), 0.0);
+    float diff2 = max(dot(n, l2), 0.0);
+    float diff3 = max(dot(n, l3), 0.0);
+
+    vec3 half1 = normalize(l1 + view_dir);
+    float spec = pow(max(dot(n, half1), 0.0), 42.0) * 0.28;
+
+    float hemi = 0.5 * (n.z + 1.0);
+    vec3 ambient = mix(vec3(0.14, 0.16, 0.20), vec3(0.32, 0.35, 0.40), hemi);
+
+    vec3 base = back ? vec3(0.86, 0.44, 0.28) : u_color;
+    vec3 col = base * (ambient + 0.68 * diff1 + 0.30 * diff2 + 0.18 * diff3) + vec3(spec);
+    frag_color = vec4(col, 1.0);
+}
+"#;
+
+const LINE_VERT: &str = r#"#version 330 core
+layout (location = 0) in vec3 a_pos;
+layout (location = 1) in vec3 a_col;
+
+uniform mat4 u_mvp;
+out vec3 v_col;
+
+void main() {
+    v_col = a_col;
+    gl_Position = u_mvp * vec4(a_pos, 1.0);
+}
+"#;
+
+const LINE_FRAG: &str = r#"#version 330 core
+in vec3 v_col;
+out vec4 frag_color;
+
+void main() {
+    frag_color = vec4(v_col, 1.0);
+}
+"#;
+
+unsafe fn compile_program(gl: &glow::Context, vert: &str, frag: &str) -> Result<glow::Program, String> {
+    let program = gl.create_program().map_err(|e| e.to_string())?;
+    let vs = gl.create_shader(glow::VERTEX_SHADER).map_err(|e| e.to_string())?;
+    gl.shader_source(vs, vert);
+    gl.compile_shader(vs);
+    if !gl.get_shader_compile_status(vs) {
+        return Err(format!("vertex shader: {}", gl.get_shader_info_log(vs)));
+    }
+    let fs = gl.create_shader(glow::FRAGMENT_SHADER).map_err(|e| e.to_string())?;
+    gl.shader_source(fs, frag);
+    gl.compile_shader(fs);
+    if !gl.get_shader_compile_status(fs) {
+        return Err(format!("fragment shader: {}", gl.get_shader_info_log(fs)));
+    }
+    gl.attach_shader(program, vs);
+    gl.attach_shader(program, fs);
+    gl.link_program(program);
+    if !gl.get_program_link_status(program) {
+        return Err(format!("link program: {}", gl.get_program_info_log(program)));
+    }
+    gl.detach_shader(program, vs);
+    gl.detach_shader(program, fs);
+    gl.delete_shader(vs);
+    gl.delete_shader(fs);
+    Ok(program)
+}
+
+fn build_grid_and_axes() -> Vec<f32> {
+    let mut v = Vec::new();
+    let z = -1.02_f32;
+    let grid_col = [0.24_f32, 0.27, 0.32];
+    let major_col = [0.33_f32, 0.37, 0.44];
+    for i in -6..=6 {
+        let f = i as f32 * 0.25;
+        let c = if i % 2 == 0 { major_col } else { grid_col };
+        v.extend_from_slice(&[f, -1.5, z, c[0], c[1], c[2], f, 1.5, z, c[0], c[1], c[2]]);
+        v.extend_from_slice(&[-1.5, f, z, c[0], c[1], c[2], 1.5, f, z, c[0], c[1], c[2]]);
+    }
+    // RGB XYZ triad at (-1.35, -1.35, -1.02)
+    let o = [-1.35_f32, -1.35, z];
+    let len = 0.45_f32;
+    // X = red
+    v.extend_from_slice(&[o[0], o[1], o[2], 0.95, 0.28, 0.28, o[0] + len, o[1], o[2], 0.95, 0.28, 0.28]);
+    // Y = green
+    v.extend_from_slice(&[o[0], o[1], o[2], 0.28, 0.88, 0.38, o[0], o[1] + len, o[2], 0.28, 0.88, 0.38]);
+    // Z = blue
+    v.extend_from_slice(&[o[0], o[1], o[2], 0.30, 0.62, 0.98, o[0], o[1], o[2] + len, 0.30, 0.62, 0.98]);
+    v
+}
+
+impl GlRenderer {
+    pub fn new(gl: &glow::Context) -> Result<Self, String> {
+        unsafe {
+            let program = compile_program(gl, MESH_VERT, MESH_FRAG)?;
+            let line_program = compile_program(gl, LINE_VERT, LINE_FRAG)?;
+
+            let vao = gl.create_vertex_array().map_err(|e| e.to_string())?;
+            let vbo = gl.create_buffer().map_err(|e| e.to_string())?;
+            gl.bind_vertex_array(Some(vao));
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
+            let stride = 6 * std::mem::size_of::<f32>() as i32;
+            gl.enable_vertex_attrib_array(0);
+            gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, stride, 0);
+            gl.enable_vertex_attrib_array(1);
+            gl.vertex_attrib_pointer_f32(1, 3, glow::FLOAT, false, stride, 3 * 4);
+            gl.bind_vertex_array(None);
+
+            let grid_data = build_grid_and_axes();
+            let grid_vao = gl.create_vertex_array().map_err(|e| e.to_string())?;
+            let grid_vbo = gl.create_buffer().map_err(|e| e.to_string())?;
+            gl.bind_vertex_array(Some(grid_vao));
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(grid_vbo));
+            gl.buffer_data_u8_slice(
+                glow::ARRAY_BUFFER,
+                bytemuck_slice(&grid_data),
+                glow::STATIC_DRAW,
+            );
+            gl.enable_vertex_attrib_array(0);
+            gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, stride, 0);
+            gl.enable_vertex_attrib_array(1);
+            gl.vertex_attrib_pointer_f32(1, 3, glow::FLOAT, false, stride, 3 * 4);
+            gl.bind_vertex_array(None);
+
+            Ok(Self {
+                program,
+                line_program,
+                vao,
+                vbo,
+                vertex_count: 0,
+                grid_vao,
+                grid_vbo,
+                grid_vertex_count: (grid_data.len() / 6) as i32,
+                pending_capture: None,
+                last_capture_result: None,
+            })
+        }
+    }
+
+    pub fn upload_mesh(&mut self, gl: &glow::Context, mesh: &LoadedMesh) {
+        unsafe {
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
+            gl.buffer_data_u8_slice(
+                glow::ARRAY_BUFFER,
+                bytemuck_slice(&mesh.vertices),
+                glow::STATIC_DRAW,
+            );
+            gl.bind_buffer(glow::ARRAY_BUFFER, None);
+        }
+        self.vertex_count = mesh.vertex_count as i32;
+    }
+
+    pub fn paint(
+        &mut self,
+        gl: &glow::Context,
+        viewport_px: [i32; 4],
+        opts: &RenderOptions,
+    ) {
+        let [vx, vy, vw, vh] = viewport_px;
+        if vw <= 2 || vh <= 2 {
+            return;
+        }
+        let aspect = vw as f32 / vh as f32;
+        let cam = opts.camera;
+        let target = Vec3::from_array(cam.pan);
+        let cp = cam.pitch.cos();
+        let sp = cam.pitch.sin();
+        let cy = cam.yaw.cos();
+        let sy = cam.yaw.sin();
+        // Z-up CAD convention: yaw=0 looks from -Y toward +Y; pitch=+pi/2 looks straight down from +Z
+        let eye = target + Vec3::new(sy * cp, -cy * cp, sp) * cam.distance.max(0.2);
+        let up = if sp.abs() > 0.995 {
+            Vec3::new(-sy * sp.signum(), cy * sp.signum(), 0.0)
+        } else {
+            Vec3::Z
+        };
+
+        let view = Mat4::look_at_rh(eye, target, up);
+        let proj = if cam.ortho {
+            let half_h = cam.distance * 0.45;
+            let half_w = half_h * aspect;
+            Mat4::orthographic_rh(-half_w, half_w, -half_h, half_h, 0.05, 50.0)
+        } else {
+            Mat4::perspective_rh(40.0_f32.to_radians(), aspect, 0.05, 50.0)
+        };
+        let model = Mat4::IDENTITY;
+        let mvp = proj * view * model;
+
+        unsafe {
+            gl.enable(glow::SCISSOR_TEST);
+            gl.scissor(vx, vy, vw, vh);
+            gl.viewport(vx, vy, vw, vh);
+            gl.clear_color(0.11, 0.13, 0.16, 1.0);
+            gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
+            gl.enable(glow::DEPTH_TEST);
+            gl.depth_func(glow::LESS);
+            gl.disable(glow::CULL_FACE);
+
+            if opts.show_grid {
+                gl.use_program(Some(self.line_program));
+                let loc = gl.get_uniform_location(self.line_program, "u_mvp");
+                gl.uniform_matrix_4_f32_slice(loc.as_ref(), false, &mvp.to_cols_array());
+                gl.bind_vertex_array(Some(self.grid_vao));
+                gl.draw_arrays(glow::LINES, 0, self.grid_vertex_count);
+                gl.bind_vertex_array(None);
+            }
+
+            if self.vertex_count > 0 {
+                gl.use_program(Some(self.program));
+                let loc_mvp = gl.get_uniform_location(self.program, "u_mvp");
+                let loc_model = gl.get_uniform_location(self.program, "u_model");
+                let loc_view = gl.get_uniform_location(self.program, "u_view_pos");
+                let loc_col = gl.get_uniform_location(self.program, "u_color");
+                let loc_wire = gl.get_uniform_location(self.program, "u_wireframe");
+                let loc_sa = gl.get_uniform_location(self.program, "u_slice_axis");
+                let loc_sp = gl.get_uniform_location(self.program, "u_slice_pos");
+                let loc_ss = gl.get_uniform_location(self.program, "u_slice_sign");
+
+                gl.uniform_matrix_4_f32_slice(loc_mvp.as_ref(), false, &mvp.to_cols_array());
+                gl.uniform_matrix_4_f32_slice(loc_model.as_ref(), false, &model.to_cols_array());
+                gl.uniform_3_f32(loc_view.as_ref(), eye.x, eye.y, eye.z);
+                gl.uniform_3_f32(
+                    loc_col.as_ref(),
+                    opts.part_color[0],
+                    opts.part_color[1],
+                    opts.part_color[2],
+                );
+                let sa = match opts.slice_axis {
+                    SliceAxis::None => 0,
+                    SliceAxis::X => 1,
+                    SliceAxis::Y => 2,
+                    SliceAxis::Z => 3,
+                };
+                gl.uniform_1_i32(loc_sa.as_ref(), sa);
+                gl.uniform_1_f32(loc_sp.as_ref(), opts.slice_pos);
+                gl.uniform_1_f32(loc_ss.as_ref(), if opts.slice_flip { -1.0 } else { 1.0 });
+
+                gl.bind_vertex_array(Some(self.vao));
+                gl.uniform_1_i32(loc_wire.as_ref(), 0);
+                gl.polygon_mode(glow::FRONT_AND_BACK, glow::FILL);
+                gl.draw_arrays(glow::TRIANGLES, 0, self.vertex_count);
+
+                if opts.wireframe {
+                    gl.enable(glow::POLYGON_OFFSET_LINE);
+                    gl.polygon_offset(-1.0, -1.0);
+                    gl.polygon_mode(glow::FRONT_AND_BACK, glow::LINE);
+                    gl.uniform_1_i32(loc_wire.as_ref(), 1);
+                    gl.draw_arrays(glow::TRIANGLES, 0, self.vertex_count);
+                    gl.polygon_mode(glow::FRONT_AND_BACK, glow::FILL);
+                    gl.disable(glow::POLYGON_OFFSET_LINE);
+                }
+                gl.bind_vertex_array(None);
+            }
+
+            if let Some(req) = self.pending_capture.take() {
+                let res = capture_viewport_png(gl, vx, vy, vw, vh, &req.path);
+                self.last_capture_result = Some(res);
+            }
+
+            gl.disable(glow::DEPTH_TEST);
+            gl.disable(glow::SCISSOR_TEST);
+        }
+    }
+
+    pub fn destroy(&self, gl: &glow::Context) {
+        unsafe {
+            gl.delete_program(self.program);
+            gl.delete_program(self.line_program);
+            gl.delete_vertex_array(self.vao);
+            gl.delete_buffer(self.vbo);
+            gl.delete_vertex_array(self.grid_vao);
+            gl.delete_buffer(self.grid_vbo);
+        }
+    }
+}
+
+unsafe fn capture_viewport_png(
+    gl: &glow::Context,
+    vx: i32,
+    vy: i32,
+    vw: i32,
+    vh: i32,
+    path: &PathBuf,
+) -> Result<PathBuf, String> {
+    let w = vw as usize;
+    let h = vh as usize;
+    let mut pixels = vec![0u8; w * h * 4];
+    gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
+    gl.read_pixels(
+        vx,
+        vy,
+        vw,
+        vh,
+        glow::RGBA,
+        glow::UNSIGNED_BYTE,
+        glow::PixelPackData::Slice(Some(&mut pixels)),
+    );
+    // Flip Y (OpenGL bottom-left -> PNG top-left)
+    let row_bytes = w * 4;
+    let mut flipped = vec![0u8; w * h * 4];
+    for y in 0..h {
+        let src = (h - 1 - y) * row_bytes;
+        let dst = y * row_bytes;
+        flipped[dst..dst + row_bytes].copy_from_slice(&pixels[src..src + row_bytes]);
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let img = image::RgbaImage::from_raw(vw as u32, vh as u32, flipped)
+        .ok_or_else(|| "failed to build RGBA image".to_string())?;
+    img.save(path).map_err(|e| format!("save PNG: {e}"))?;
+    Ok(path.clone())
+}
+
+fn bytemuck_slice(data: &[f32]) -> &[u8] {
+    unsafe {
+        std::slice::from_raw_parts(
+            data.as_ptr() as *const u8,
+            std::mem::size_of_val(data),
+        )
+    }
+}
