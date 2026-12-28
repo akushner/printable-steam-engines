@@ -1,3 +1,4 @@
+use crate::markup::Annotation;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -53,6 +54,8 @@ pub struct ViewBookmark {
     pub note: String,
     pub camera: CameraState,
     pub screenshot: Option<String>,
+    #[serde(default)]
+    pub annotations: Vec<Annotation>,
     pub created_at: String,
 }
 
@@ -203,6 +206,30 @@ impl ReviewManifest {
                             "- **{}** (yaw {:.2}, pitch {:.2}, ortho={}): {}{}\n",
                             bm.label, bm.camera.yaw, bm.camera.pitch, bm.camera.ortho, bm.note, shot
                         ));
+                        if !bm.annotations.is_empty() {
+                            for (i, ann) in bm.annotations.iter().enumerate() {
+                                if ann.note.trim().is_empty() {
+                                    out.push_str(&format!(
+                                        "  - Mark #{} ({} {})\n",
+                                        i + 1,
+                                        ann.color.name(),
+                                        ann.kind.shape_name()
+                                    ));
+                                } else {
+                                    out.push_str(&format!(
+                                        "  - Mark #{} ({} {}): {}\n",
+                                        i + 1,
+                                        ann.color.name(),
+                                        ann.kind.shape_name(),
+                                        ann.note.trim()
+                                    ));
+                                }
+                            }
+                        }
+                        if let Some(s) = bm.screenshot.as_deref() {
+                            let rel_img = s.strip_prefix("review/").unwrap_or(s);
+                            out.push_str(&format!("  ![{}]({})\n", bm.label, rel_img));
+                        }
                     }
                 }
                 if !p.agent_notes.is_empty() {

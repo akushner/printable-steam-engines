@@ -1,4 +1,5 @@
 use crate::manifest::CameraState;
+use crate::markup::{composite_annotations, Annotation};
 use crate::mesh::LoadedMesh;
 use glam::{Mat4, Vec3};
 use glow::HasContext;
@@ -25,6 +26,7 @@ pub struct RenderOptions {
 
 pub struct CaptureRequest {
     pub path: PathBuf,
+    pub annotations: Vec<Annotation>,
 }
 
 pub struct GlRenderer {
@@ -345,7 +347,7 @@ impl GlRenderer {
             }
 
             if let Some(req) = self.pending_capture.take() {
-                let res = capture_viewport_png(gl, vx, vy, vw, vh, &req.path);
+                let res = capture_viewport_png(gl, vx, vy, vw, vh, &req.path, &req.annotations);
                 self.last_capture_result = Some(res);
             }
 
@@ -373,6 +375,7 @@ unsafe fn capture_viewport_png(
     vw: i32,
     vh: i32,
     path: &PathBuf,
+    annotations: &[Annotation],
 ) -> Result<PathBuf, String> {
     let w = vw as usize;
     let h = vh as usize;
@@ -398,8 +401,9 @@ unsafe fn capture_viewport_png(
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let img = image::RgbaImage::from_raw(vw as u32, vh as u32, flipped)
+    let mut img = image::RgbaImage::from_raw(vw as u32, vh as u32, flipped)
         .ok_or_else(|| "failed to build RGBA image".to_string())?;
+    composite_annotations(&mut img, annotations);
     img.save(path).map_err(|e| format!("save PNG: {e}"))?;
     Ok(path.clone())
 }

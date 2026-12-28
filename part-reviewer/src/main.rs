@@ -1,5 +1,6 @@
 mod app;
 mod manifest;
+mod markup;
 mod mcp;
 mod mesh;
 mod renderer;

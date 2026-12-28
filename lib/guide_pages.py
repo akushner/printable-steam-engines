@@ -21,7 +21,12 @@ import shutil
 import struct
 import subprocess
 
-CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+_MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = (os.environ.get("CHROME")
+          or (_MAC_CHROME if os.path.exists(_MAC_CHROME) else None)
+          or shutil.which("google-chrome") or shutil.which("google-chrome-stable")
+          or shutil.which("chromium") or shutil.which("chromium-browser")
+          or _MAC_CHROME)
 E = html.escape
 MODEL = BUILD = IMG = PDF = TITLE = None
 

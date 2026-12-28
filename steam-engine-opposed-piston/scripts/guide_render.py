@@ -23,12 +23,12 @@ def heroes(occ):
     plain = gp.hidden(occ, lambda o: o == "foot_screws")
     no_wheel = gp.hidden(occ, lambda o: o in ("foot_screws", "flywheel", "tyre", "flywheel_weights", "flywheel_screws"))
     return [
-        ("cover", plain, {"target": [0, 5, 64], "yaw": -0.5, "pitch": 0.25, "distance": 215}, 2100, 1900),
-        ("engine_front", plain, {"target": [0, 0, 66], "yaw": -0.3, "pitch": 0.16, "distance": 215}, 1900, 1800),
-        ("engine_rear", plain, {"target": [0, 10, 64], "yaw": 2.55, "pitch": 0.28, "distance": 215}, 1900, 1700),
-        ("cylinder", plain, {"target": [0, -24, 108], "yaw": -0.3, "pitch": 0.3, "distance": 135}, 1700, 1000),
-        ("crank", plain, {"target": [0, -18, 60], "yaw": -0.75, "pitch": 0.2, "distance": 110}, 1500, 1150),
-        ("valve", no_wheel, {"target": [0, 22, 60], "yaw": 2.75, "pitch": 0.15, "distance": 150}, 1500, 1500),
+        ("cover", plain, {"target": [0, 6, 66], "yaw": -0.5, "pitch": 0.25, "distance": 240}, 2100, 1900),
+        ("engine_front", plain, {"target": [0, 4, 66], "yaw": -0.3, "pitch": 0.16, "distance": 240}, 1900, 1800),
+        ("engine_rear", plain, {"target": [0, 10, 64], "yaw": 2.55, "pitch": 0.28, "distance": 245}, 1900, 1700),
+        ("cylinder", plain, {"target": [0, -20, 112], "yaw": -0.35, "pitch": 0.3, "distance": 155}, 1700, 1000),
+        ("crank", plain, {"target": [0, -20, 60], "yaw": -0.75, "pitch": 0.2, "distance": 120}, 1500, 1150),
+        ("valve", no_wheel, {"target": [0, 22, 60], "yaw": 2.75, "pitch": 0.15, "distance": 155}, 1500, 1500),
     ]
 
 
