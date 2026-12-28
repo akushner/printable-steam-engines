@@ -784,7 +784,9 @@ impl eframe::App for PartReviewerApp {
         // === LEFT PART LIST SIDEBAR ===
         egui::SidePanel::left("parts_panel")
             .resizable(true)
-            .default_width(250.0)
+            .default_width(240.0)
+            .min_width(180.0)
+            .max_width(360.0)
             .show(ctx, |ui| {
                 let total = self.part_list.len();
                 let approved = self
@@ -887,9 +889,12 @@ impl eframe::App for PartReviewerApp {
             });
 
         // === RIGHT CRITIQUE & BOOKMARKS PANEL ===
+        let max_right_w = (ctx.screen_rect().width() * 0.42).clamp(300.0, 520.0);
         egui::SidePanel::right("review_panel")
             .resizable(true)
             .default_width(355.0)
+            .min_width(280.0)
+            .max_width(max_right_w)
             .show(ctx, |ui| {
                 let Some((stem, _)) = self.part_list.get(self.selected_idx).cloned() else {
                     ui.label("No STL parts found in this folder.");
@@ -970,27 +975,37 @@ impl eframe::App for PartReviewerApp {
                         }
                     });
                     let mut remove_mark: Option<usize> = None;
-                    for (i, ann) in self.active_annotations.iter_mut().enumerate() {
-                        ui.horizontal(|ui| {
-                            let tag = format!("#{} {}", i + 1, ann.color.label());
-                            ui.colored_label(ann.color.ui_text_color(dark_mode), egui::RichText::new(tag).strong());
-                            let resp = ui.add(
-                                egui::TextEdit::singleline(&mut ann.note)
-                                    .desired_width(ui.available_width() - 28.0)
-                                    .hint_text(format!(
-                                        "Optional note for {} {}...",
-                                        ann.color.name(),
-                                        ann.kind.shape_name()
-                                    )),
-                            );
-                            if resp.changed() {
-                                self.annotations_unsaved = true;
-                            }
-                            if ui.small_button("X").on_hover_text("Delete this mark").clicked() {
-                                remove_mark = Some(i);
+                    let row_w = ui.max_rect().width();
+                    egui::ScrollArea::vertical()
+                        .id_salt("active_markup_scroll")
+                        .max_height(135.0)
+                        .show(ui, |ui| {
+                            for (i, ann) in self.active_annotations.iter_mut().enumerate() {
+                                ui.horizontal(|ui| {
+                                    let tag = format!("#{} {}", i + 1, ann.color.label());
+                                    ui.colored_label(
+                                        ann.color.ui_text_color(dark_mode),
+                                        egui::RichText::new(tag).strong(),
+                                    );
+                                    if ui.small_button("X").on_hover_text("Delete this mark").clicked() {
+                                        remove_mark = Some(i);
+                                    }
+                                    let note_w = (row_w - 135.0).clamp(100.0, 320.0);
+                                    let resp = ui.add(
+                                        egui::TextEdit::singleline(&mut ann.note)
+                                            .desired_width(note_w)
+                                            .hint_text(format!(
+                                                "Optional note for {} {}...",
+                                                ann.color.name(),
+                                                ann.kind.shape_name()
+                                            )),
+                                    );
+                                    if resp.changed() {
+                                        self.annotations_unsaved = true;
+                                    }
+                                });
                             }
                         });
-                    }
                     if let Some(i) = remove_mark {
                         self.active_annotations.remove(i);
                         self.annotations_unsaved = !self.active_annotations.is_empty();
