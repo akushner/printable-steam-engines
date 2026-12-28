@@ -125,6 +125,48 @@ impl LoadedMesh {
         [p.x, p.y, p.z]
     }
 
+    /// Convert real-world STL coordinates (mm) into normalized 3D mesh space (`[-1, 1]^3`).
+    pub fn from_mm(&self, pt_mm: [f32; 3]) -> Vec3 {
+        (Vec3::from_array(pt_mm) - self.center_mm) * self.scale
+    }
+
+    /// Convert a length in mm into normalized mesh units.
+    pub fn length_from_mm(&self, len_mm: f32) -> f32 {
+        len_mm * self.scale
+    }
+
+    /// Bounding box min/max in real-world STL mm.
+    pub fn bbox_bounds_mm(&self) -> ([f32; 3], [f32; 3]) {
+        let half = Vec3::from_array(self.bbox_mm) * 0.5;
+        let lo = self.center_mm - half;
+        let hi = self.center_mm + half;
+        (lo.to_array(), hi.to_array())
+    }
+
+    /// Minimum normalized Z coordinate of the mesh (for print-bed / overhang shading).
+    #[allow(dead_code)]
+    pub fn min_norm_z(&self) -> f32 {
+        self.chunks
+            .iter()
+            .map(|c| c.bmin.z)
+            .fold(f32::INFINITY, f32::min)
+    }
+
+    /// Find the normal of the triangle closest to `norm_pt` (used when AI places a circle without an explicit normal).
+    pub fn nearest_surface_normal(&self, norm_pt: Vec3) -> Vec3 {
+        let mut best_d2 = f32::INFINITY;
+        let mut best_n = Vec3::Z;
+        for (tri, &n) in self.tri_verts.iter().zip(self.tri_normals.iter()) {
+            let centroid = (tri[0] + tri[1] + tri[2]) / 3.0;
+            let d2 = centroid.distance_squared(norm_pt);
+            if d2 < best_d2 {
+                best_d2 = d2;
+                best_n = n;
+            }
+        }
+        best_n.normalize_or_zero()
+    }
+
     /// Raycast against the normalized mesh. Returns `(hit_point, outward_normal, ray_t)` for the closest hit.
     pub fn raycast(&self, origin: Vec3, dir: Vec3) -> Option<(Vec3, Vec3, f32)> {
         let inv_dir = Vec3::new(

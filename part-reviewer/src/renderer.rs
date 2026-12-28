@@ -1,5 +1,5 @@
 use crate::manifest::CameraState;
-use crate::markup::{composite_annotations, Annotation, CameraProjection};
+use crate::markup::{composite_overlays, Annotation, CameraProjection, Measurement3D};
 use crate::mesh::LoadedMesh;
 use glam::Mat4;
 use glow::HasContext;
@@ -27,6 +27,7 @@ pub struct RenderOptions {
 pub struct CaptureRequest {
     pub path: PathBuf,
     pub annotations: Vec<Annotation>,
+    pub measurements: Vec<Measurement3D>,
 }
 
 pub struct GlRenderer {
@@ -327,7 +328,17 @@ impl GlRenderer {
             }
 
             if let Some(req) = self.pending_capture.take() {
-                let res = capture_viewport_png(gl, vx, vy, vw, vh, &req.path, &req.annotations, &cam_proj);
+                let res = capture_viewport_png(
+                    gl,
+                    vx,
+                    vy,
+                    vw,
+                    vh,
+                    &req.path,
+                    &req.annotations,
+                    &req.measurements,
+                    &cam_proj,
+                );
                 self.last_capture_result = Some(res);
             }
 
@@ -356,6 +367,7 @@ unsafe fn capture_viewport_png(
     vh: i32,
     path: &PathBuf,
     annotations: &[Annotation],
+    measurements: &[Measurement3D],
     cam_proj: &CameraProjection,
 ) -> Result<PathBuf, String> {
     let w = vw as usize;
@@ -384,7 +396,7 @@ unsafe fn capture_viewport_png(
     }
     let mut img = image::RgbaImage::from_raw(vw as u32, vh as u32, flipped)
         .ok_or_else(|| "failed to build RGBA image".to_string())?;
-    composite_annotations(&mut img, annotations, cam_proj);
+    composite_overlays(&mut img, annotations, measurements, cam_proj);
     img.save(path).map_err(|e| format!("save PNG: {e}"))?;
     Ok(path.clone())
 }

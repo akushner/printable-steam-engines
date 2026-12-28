@@ -1,14 +1,16 @@
+use crate::ipc::{self, IpcRequest};
 use crate::manifest::{
-    list_stl_files, resolve_model_dirs, AgentNote, CameraState, FocusCommand, PartReview,
-    ReviewManifest,
+    list_stl_files, resolve_model_dirs, AgentNote, AgendaItem, CameraState, FocusCommand,
+    PartReview, ReviewManifest,
 };
 use chrono::Utc;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
-/// Minimal JSON-RPC 2.0 MCP server over stdio so an AI agent can read the live review manifest,
-/// inspect per-part notes/screenshots, post replies, and drive the open GUI to focus a part.
+/// JSON-RPC 2.0 MCP server over stdio bridging AI agents to both the persistent review manifest
+/// and the live interactive part-reviewer GUI (camera, slice plane, 3D annotations, 3D ruler,
+/// walkthrough agenda, and live viewport screenshot capture).
 pub fn run_mcp_server(default_dir: Option<PathBuf>) -> Result<(), String> {
     let stdin = io::stdin();
     let stdout = io::stdout();
@@ -41,7 +43,6 @@ pub fn run_mcp_server(default_dir: Option<PathBuf>) -> Result<(), String> {
         let method = req.get("method").and_then(|v| v.as_str()).unwrap_or("");
         let params = req.get("params").cloned().unwrap_or(Value::Null);
 
-        // Notifications have no id -> no response required
         if id.is_none() {
             continue;
         }
@@ -105,18 +106,18 @@ fn tool_definitions() -> Value {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "model_dir": { "type": "string", "description": "Path to model folder (optional if default dir was passed on CLI)" }
+                    "model_dir": { "type": "string" }
                 }
             }
         },
         {
             "name": "get_review_manifest",
-            "description": "Return the full structured review manifest (all part statuses, critique notes, camera bookmarks, and screenshot paths).",
+            "description": "Return the full structured review manifest (statuses, critique notes, camera bookmarks, 3D annotations, rulers, walkthrough agenda).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "model_dir": { "type": "string" },
-                    "only_needs_fix": { "type": "boolean", "description": "If true, return only parts marked needs_fix" }
+                    "only_needs_fix": { "type": "boolean" }
                 }
             }
         },
@@ -134,7 +135,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "add_agent_reply",
-            "description": "Attach an AI agent engineering reply / fix plan onto a part in review-manifest.json (reloads live in GUI).",
+            "description": "Attach an AI agent engineering reply / fix plan onto a part in review-manifest.json.",
             "inputSchema": {
                 "type": "object",
                 "required": ["part_name", "message"],
@@ -147,34 +148,377 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "get_live_state",
+            "description": "Query the live running part-reviewer GUI for the active part, bbox_mm, camera, slice plane, display modes, active 3D annotations (including any marks the user drew or moved!), active 3D rulers, and agenda state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "model_dir": { "type": "string" } }
+            }
+        },
+        {
             "name": "focus_part",
-            "description": "Command the running part-reviewer GUI to switch to a specific part and optional view preset (iso, top, bottom, front, back, left, right).",
+            "description": "Switch the running GUI to a specific part and optional view preset (iso, top, bottom/underside, front, back/rear, left, right).",
             "inputSchema": {
                 "type": "object",
                 "required": ["part_name"],
                 "properties": {
                     "model_dir": { "type": "string" },
                     "part_name": { "type": "string" },
-                    "preset": { "type": "string", "enum": ["iso", "top", "bottom", "front", "back", "left", "right"] },
-                    "ortho": { "type": "boolean" }
+                    "preset": { "type": "string" },
+                    "ortho": { "type": "boolean" },
+                    "instant": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "set_camera",
+            "description": "Smoothly animate the live GUI camera to a preset, exact yaw/pitch/distance/pan, or focus on a 3D point in STL millimeters (look_at_mm).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "preset": { "type": "string" },
+                    "yaw": { "type": "number" },
+                    "pitch": { "type": "number" },
+                    "distance": { "type": "number" },
+                    "pan": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "ortho": { "type": "boolean" },
+                    "look_at_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "normal_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "instant": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "set_slice",
+            "description": "Control the live cross-section slice plane (axis: off|x|y|z; midpoint: true, pos in [-1..1], or pos_mm in real STL mm; flip: bool).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "axis": { "type": "string", "enum": ["off", "x", "y", "z"] },
+                    "pos": { "type": "number" },
+                    "pos_mm": { "type": "number" },
+                    "midpoint": { "type": "boolean" },
+                    "flip": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "set_display",
+            "description": "Toggle live display modes in the GUI (wireframe, grid, ortho, overhangs 45-deg heatmap, ghost_prev before/after diff).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "wireframe": { "type": "boolean" },
+                    "grid": { "type": "boolean" },
+                    "ortho": { "type": "boolean" },
+                    "overhangs": { "type": "boolean" },
+                    "ghost_prev": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "add_annotation",
+            "description": "Place a 3D surface-anchored annotation (circle or arrow) onto the active part in real STL millimeters so it appears live on the user's screen and can be moved by the user.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["shape"],
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "shape": { "type": "string", "enum": ["circle", "arrow"] },
+                    "color": { "type": "string", "enum": ["red", "green", "blue", "yellow", "orange", "magenta"] },
+                    "center_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "radius_mm": { "type": "number" },
+                    "normal_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "from_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "to_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "note": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "update_annotation",
+            "description": "Update an existing annotation's note, color, or resolved status by id.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "id": { "type": "integer" },
+                    "note": { "type": "string" },
+                    "color": { "type": "string" },
+                    "resolved": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "delete_annotation",
+            "description": "Remove an active annotation by id.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "id": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "add_measurement",
+            "description": "Add a 3D point-to-point ruler between two STL millimeter coordinates (displays both mm and decimal inches).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["from_mm", "to_mm"],
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "from_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "to_mm": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "label": { "type": "string" },
+                    "color": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "set_agenda",
+            "description": "Load a structured walkthrough agenda into the live GUI so the AI and user can step through parts, views, sections, and talking points together.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "items": { "type": "array", "items": { "type": "object" } },
+                    "goto": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "goto_agenda",
+            "description": "Jump the live GUI to a specific 0-based agenda step (applying its part, camera, slice plane, annotations, and rulers).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["index"],
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "index": { "type": "integer" }
+                }
+            }
+        },
+        {
+            "name": "capture_view",
+            "description": "Capture a live PNG screenshot of the GUI viewport (with 3D annotations and rulers burned in) and return its path.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "label": { "type": "string" },
+                    "note": { "type": "string" },
+                    "out_path": { "type": "string" },
+                    "save_bookmark": { "type": "boolean" }
                 }
             }
         }
     ])
 }
 
-fn resolve_arg_dir(args: &Value, default_dir: Option<&Path>) -> Result<(PathBuf, PathBuf), String> {
+fn opt_vec3(args: &Value, key: &str) -> Result<Option<[f32; 3]>, String> {
+    let Some(v) = args.get(key) else {
+        return Ok(None);
+    };
+    if v.is_null() {
+        return Ok(None);
+    }
+    let arr = v
+        .as_array()
+        .ok_or_else(|| format!("{key} must be a 3-element array"))?;
+    if arr.len() != 3 {
+        return Err(format!("{key} must have 3 elements"));
+    }
+    Ok(Some([
+        arr[0].as_f64().ok_or_else(|| format!("{key}[0] must be a number"))? as f32,
+        arr[1].as_f64().ok_or_else(|| format!("{key}[1] must be a number"))? as f32,
+        arr[2].as_f64().ok_or_else(|| format!("{key}[2] must be a number"))? as f32,
+    ]))
+}
+
+fn resolve_arg_dir(args: &Value, default_dir: Option<&Path>) -> Option<(PathBuf, PathBuf)> {
     let raw = args
         .get("model_dir")
         .and_then(|v| v.as_str())
         .map(PathBuf::from)
-        .or_else(|| default_dir.map(|p| p.to_path_buf()))
-        .ok_or_else(|| "model_dir is required (or pass a directory when launching --mcp)".to_string())?;
-    Ok(resolve_model_dirs(&raw))
+        .or_else(|| default_dir.map(|p| p.to_path_buf()))?;
+    Some(resolve_model_dirs(&raw))
+}
+
+fn call_live_ipc(model_dir: Option<&Path>, req: &IpcRequest) -> Result<Value, String> {
+    let resp = ipc::send_request(model_dir, req)?;
+    if resp.ok {
+        Ok(resp.data)
+    } else {
+        Err(resp.error.unwrap_or_else(|| "IPC command failed".to_string()))
+    }
 }
 
 fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<Value, String> {
-    let (model_dir, stl_dir) = resolve_arg_dir(args, default_dir)?;
+    let resolved = resolve_arg_dir(args, default_dir);
+    let model_dir_opt = resolved.as_ref().map(|(m, _)| m.as_path());
+
+    // Live GUI IPC tools (work even if model_dir is omitted via global live endpoint)
+    match name {
+        "get_live_state" => return call_live_ipc(model_dir_opt, &IpcRequest::GetState),
+        "set_camera" => {
+            let req = IpcRequest::SetCamera {
+                preset: args.get("preset").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                yaw: args.get("yaw").and_then(|v| v.as_f64()).map(|f| f as f32),
+                pitch: args.get("pitch").and_then(|v| v.as_f64()).map(|f| f as f32),
+                distance: args.get("distance").and_then(|v| v.as_f64()).map(|f| f as f32),
+                pan: opt_vec3(args, "pan")?,
+                ortho: args.get("ortho").and_then(|v| v.as_bool()),
+                look_at_mm: opt_vec3(args, "look_at_mm")?,
+                normal_mm: opt_vec3(args, "normal_mm")?,
+                instant: args.get("instant").and_then(|v| v.as_bool()).unwrap_or(false),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "set_slice" => {
+            let req = IpcRequest::SetSlice {
+                axis: args.get("axis").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                pos: args.get("pos").and_then(|v| v.as_f64()).map(|f| f as f32),
+                pos_mm: args.get("pos_mm").and_then(|v| v.as_f64()).map(|f| f as f32),
+                midpoint: args.get("midpoint").and_then(|v| v.as_bool()).unwrap_or(false),
+                flip: args.get("flip").and_then(|v| v.as_bool()),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "set_display" => {
+            let req = IpcRequest::SetDisplay {
+                wireframe: args.get("wireframe").and_then(|v| v.as_bool()),
+                grid: args.get("grid").and_then(|v| v.as_bool()),
+                ortho: args.get("ortho").and_then(|v| v.as_bool()),
+                overhangs: args.get("overhangs").and_then(|v| v.as_bool()),
+                ghost_prev: args.get("ghost_prev").and_then(|v| v.as_bool()),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "add_annotation" => {
+            let req = IpcRequest::AddAnnotation {
+                shape: args
+                    .get("shape")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("circle")
+                    .to_string(),
+                color: args.get("color").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                center_mm: opt_vec3(args, "center_mm")?,
+                radius_mm: args.get("radius_mm").and_then(|v| v.as_f64()).map(|f| f as f32),
+                normal_mm: opt_vec3(args, "normal_mm")?,
+                from_mm: opt_vec3(args, "from_mm")?,
+                to_mm: opt_vec3(args, "to_mm")?,
+                note: args.get("note").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                author: Some("ai".to_string()),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "update_annotation" => {
+            let req = IpcRequest::UpdateAnnotation {
+                id: args
+                    .get("id")
+                    .and_then(|v| v.as_u64())
+                    .ok_or_else(|| "id is required".to_string())?,
+                note: args.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                color: args.get("color").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                resolved: args.get("resolved").and_then(|v| v.as_bool()),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "delete_annotation" => {
+            let req = IpcRequest::DeleteAnnotation {
+                id: args
+                    .get("id")
+                    .and_then(|v| v.as_u64())
+                    .ok_or_else(|| "id is required".to_string())?,
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "add_measurement" => {
+            let from_mm = opt_vec3(args, "from_mm")?
+                .ok_or_else(|| "from_mm is required".to_string())?;
+            let to_mm = opt_vec3(args, "to_mm")?
+                .ok_or_else(|| "to_mm is required".to_string())?;
+            let req = IpcRequest::AddMeasurement {
+                from_mm,
+                to_mm,
+                label: args.get("label").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                color: args.get("color").and_then(|v| v.as_str()).map(|s| s.to_string()),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "set_agenda" => {
+            let items: Vec<AgendaItem> = serde_json::from_value(
+                args.get("items").cloned().unwrap_or_else(|| json!([])),
+            )
+            .map_err(|e| format!("invalid agenda items: {e}"))?;
+            let goto = args.get("goto").and_then(|v| v.as_u64()).map(|n| n as usize);
+            return call_live_ipc(model_dir_opt, &IpcRequest::SetAgenda { items, goto });
+        }
+        "goto_agenda" => {
+            let index = args
+                .get("index")
+                .and_then(|v| v.as_u64())
+                .ok_or_else(|| "index is required".to_string())? as usize;
+            return call_live_ipc(model_dir_opt, &IpcRequest::GotoAgenda { index });
+        }
+        "capture_view" => {
+            let req = IpcRequest::CaptureView {
+                label: args.get("label").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                note: args.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                out_path: args.get("out_path").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                save_bookmark: args.get("save_bookmark").and_then(|v| v.as_bool()).unwrap_or(true),
+            };
+            return call_live_ipc(model_dir_opt, &req);
+        }
+        "focus_part" => {
+            let part = args
+                .get("part_name")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| "part_name is required".to_string())?;
+            let preset = args.get("preset").and_then(|v| v.as_str()).map(|s| s.to_string());
+            let ortho = args.get("ortho").and_then(|v| v.as_bool());
+            let instant = args.get("instant").and_then(|v| v.as_bool()).unwrap_or(false);
+            let req = IpcRequest::FocusPart {
+                part_name: part.to_string(),
+                preset: preset.clone(),
+                ortho,
+                instant,
+            };
+            if let Ok(v) = call_live_ipc(model_dir_opt, &req) {
+                return Ok(v);
+            }
+            // Fallback to legacy command file if GUI isn't listening on TCP
+            let (model_dir, _) = resolved.ok_or_else(|| {
+                "GUI not running and model_dir not provided".to_string()
+            })?;
+            let camera = ortho.map(|o| CameraState { ortho: o, ..CameraState::default() });
+            let cmd = FocusCommand {
+                part_name: part.to_string(),
+                camera,
+                preset,
+                timestamp: Utc::now().to_rfc3339(),
+            };
+            let rev_dir = ReviewManifest::review_dir(&model_dir);
+            std::fs::create_dir_all(&rev_dir).map_err(|e| e.to_string())?;
+            let path = ReviewManifest::command_path(&model_dir);
+            std::fs::write(&path, serde_json::to_string_pretty(&cmd).unwrap())
+                .map_err(|e| e.to_string())?;
+            return Ok(json!({ "ok": true, "focused": part, "command_file": path }));
+        }
+        _ => {}
+    }
+
+    // Manifest-backed tools
+    let (model_dir, stl_dir) = resolved.ok_or_else(|| {
+        "model_dir is required (or pass a directory when launching --mcp)".to_string()
+    })?;
     let mut manifest = ReviewManifest::load_or_create(&model_dir, &stl_dir);
     for (stem, path) in list_stl_files(&stl_dir) {
         manifest.parts.entry(stem.clone()).or_insert_with(|| PartReview {
@@ -253,27 +597,6 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
             entry.updated_at = Utc::now().to_rfc3339();
             manifest.save(&model_dir)?;
             Ok(json!({ "ok": true, "part_name": part, "manifest_path": ReviewManifest::manifest_path(&model_dir) }))
-        }
-        "focus_part" => {
-            let part = args
-                .get("part_name")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| "part_name is required".to_string())?;
-            let preset = args.get("preset").and_then(|v| v.as_str()).map(|s| s.to_string());
-            let ortho = args.get("ortho").and_then(|v| v.as_bool());
-            let camera = ortho.map(|o| CameraState { ortho: o, ..CameraState::default() });
-            let cmd = FocusCommand {
-                part_name: part.to_string(),
-                camera,
-                preset,
-                timestamp: Utc::now().to_rfc3339(),
-            };
-            let rev_dir = ReviewManifest::review_dir(&model_dir);
-            std::fs::create_dir_all(&rev_dir).map_err(|e| e.to_string())?;
-            let path = ReviewManifest::command_path(&model_dir);
-            std::fs::write(&path, serde_json::to_string_pretty(&cmd).unwrap())
-                .map_err(|e| e.to_string())?;
-            Ok(json!({ "ok": true, "focused": part, "command_file": path }))
         }
         _ => Err(format!("unknown tool: {name}")),
     }

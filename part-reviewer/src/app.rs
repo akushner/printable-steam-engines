@@ -1,17 +1,23 @@
+use crate::ipc::{IpcRequest, IpcResponse, IpcServer};
 use crate::manifest::{
-    discover_model_folders, list_stl_files, resolve_model_dirs, CameraState, FocusCommand,
-    PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
+    discover_model_folders, list_stl_files, resolve_model_dirs, AgentNote, CameraState,
+    FocusCommand, PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
 };
 use crate::markup::{
-    build_arrow_3d, build_ellipse_3d, build_freehand_3d, from_screen, paint_annotation_egui,
-    Annotation, CameraProjection, MarkupColor, MarkupTool,
+    apply_annotation_drag, build_arrow_3d, build_arrow_from_mm, build_circle_from_mm,
+    build_ellipse_3d, build_freehand_3d, bump_mark_id_past, from_screen, hit_test_annotations,
+    paint_annotation_egui, paint_measurement_egui, pick_surface_point, Annotation,
+    CameraProjection, DragHandle, MarkupColor, MarkupTool, Measurement3D,
 };
 use crate::mesh::LoadedMesh;
 use crate::renderer::{CaptureRequest, GlRenderer, RenderOptions, SliceAxis};
 use chrono::Utc;
 use eframe::egui;
 use eframe::egui_glow::CallbackFn;
+use glam::Vec3;
+use serde_json::json;
 use std::path::PathBuf;
+use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -25,14 +31,54 @@ const PRESETS: [(&str, f32, f32, bool); 7] = [
     ("Right (X+)", std::f32::consts::FRAC_PI_2, 0.0, true),
 ];
 
+struct CameraAnim {
+    from: CameraState,
+    to: CameraState,
+    started: Instant,
+    duration: Duration,
+}
+
+impl CameraAnim {
+    fn sample(&self, now: Instant) -> (CameraState, bool) {
+        let elapsed = now.saturating_duration_since(self.started).as_secs_f32();
+        let raw_t = (elapsed / self.duration.as_secs_f32().max(1e-3)).clamp(0.0, 1.0);
+        // Smoothstep easing
+        let t = raw_t * raw_t * (3.0 - 2.0 * raw_t);
+        // Shortest-angle yaw interpolation
+        let mut dyaw = (self.to.yaw - self.from.yaw) % std::f32::consts::TAU;
+        if dyaw > std::f32::consts::PI {
+            dyaw -= std::f32::consts::TAU;
+        } else if dyaw < -std::f32::consts::PI {
+            dyaw += std::f32::consts::TAU;
+        }
+        let lerp = |a: f32, b: f32| a + (b - a) * t;
+        let cam = CameraState {
+            yaw: self.from.yaw + dyaw * t,
+            pitch: lerp(self.from.pitch, self.to.pitch),
+            distance: lerp(self.from.distance, self.to.distance),
+            pan: [
+                lerp(self.from.pan[0], self.to.pan[0]),
+                lerp(self.from.pan[1], self.to.pan[1]),
+                lerp(self.from.pan[2], self.to.pan[2]),
+            ],
+            ortho: self.to.ortho,
+        };
+        (cam, raw_t >= 1.0)
+    }
+}
+
 struct PendingCaptureMeta {
     part_stem: String,
     label: String,
     note: String,
     camera: CameraState,
     rel_path: String,
+    full_path: PathBuf,
     annotations: Vec<Annotation>,
+    measurements: Vec<Measurement3D>,
+    save_bookmark: bool,
     switch_to_idx: Option<usize>,
+    ipc_reply: Option<SyncSender<IpcResponse>>,
 }
 
 pub struct PartReviewerApp {
@@ -52,22 +98,33 @@ pub struct PartReviewerApp {
     mesh_dirty_for_gl: bool,
 
     camera: CameraState,
+    camera_anim: Option<CameraAnim>,
     wireframe: bool,
     show_grid: bool,
     slice_axis: SliceAxis,
     slice_pos: f32,
     slice_flip: bool,
     part_color: [f32; 3],
-    theme_override: Option<bool>, // None = System, Some(true) = Dark, Some(false) = Light
+    theme_override: Option<bool>,
 
-    // Visual markup / annotation state
+    // Visual 3D markup & interactive human takeover state
     markup_tool: MarkupTool,
     last_draw_tool: MarkupTool,
     markup_color: MarkupColor,
     markup_stroke: f32,
     active_annotations: Vec<Annotation>,
+    selected_annotation: Option<usize>,
+    dragging_annotation: Option<(usize, DragHandle)>,
     annotations_unsaved: bool,
     in_progress_drag: Option<InProgressDrag>,
+
+    // 3D point-to-point ruler state (mm + decimal inches)
+    active_measurements: Vec<Measurement3D>,
+    ruler_first_pt: Option<Vec3>,
+
+    // Guided walkthrough agenda state
+    agenda_idx: Option<usize>,
+    show_agenda_banner: bool,
 
     bookmark_label: String,
     bookmark_note: String,
@@ -79,6 +136,7 @@ pub struct PartReviewerApp {
     last_ipc_poll: Instant,
     last_cmd_ts: String,
 
+    ipc_server: Option<IpcServer>,
     renderer: Arc<Mutex<Option<GlRenderer>>>,
 }
 
@@ -110,6 +168,45 @@ impl InProgressDrag {
     }
 }
 
+fn preset_camera(base: CameraState, preset: &str) -> Option<CameraState> {
+    let p = preset.trim().to_lowercase();
+    let mapped = match p.as_str() {
+        "underside" | "under" => "bottom",
+        "rear" => "back",
+        other => other,
+    };
+    for (label, yaw, pitch, ortho) in PRESETS {
+        if label.to_lowercase().starts_with(mapped) {
+            return Some(CameraState {
+                yaw,
+                pitch,
+                distance: base.distance,
+                pan: [0.0, 0.0, 0.0],
+                ortho,
+            });
+        }
+    }
+    None
+}
+
+fn parse_slice_axis(s: &str) -> SliceAxis {
+    match s.trim().to_lowercase().as_str() {
+        "x" => SliceAxis::X,
+        "y" => SliceAxis::Y,
+        "z" => SliceAxis::Z,
+        _ => SliceAxis::None,
+    }
+}
+
+fn slice_axis_name(a: SliceAxis) -> &'static str {
+    match a {
+        SliceAxis::None => "off",
+        SliceAxis::X => "x",
+        SliceAxis::Y => "y",
+        SliceAxis::Z => "z",
+    }
+}
+
 impl PartReviewerApp {
     pub fn new(cc: &eframe::CreationContext<'_>, initial_dir: PathBuf) -> Self {
         let gl = cc
@@ -131,6 +228,8 @@ impl PartReviewerApp {
             initial_dir
         };
 
+        let ipc_server = IpcServer::start(cc.egui_ctx.clone()).ok();
+
         let mut app = Self {
             workspace_root,
             discovered_models,
@@ -146,6 +245,7 @@ impl PartReviewerApp {
             load_error: None,
             mesh_dirty_for_gl: false,
             camera: CameraState::default(),
+            camera_anim: None,
             wireframe: false,
             show_grid: true,
             slice_axis: SliceAxis::None,
@@ -158,8 +258,14 @@ impl PartReviewerApp {
             markup_color: MarkupColor::Green,
             markup_stroke: 3.8,
             active_annotations: Vec::new(),
+            selected_annotation: None,
+            dragging_annotation: None,
             annotations_unsaved: false,
             in_progress_drag: None,
+            active_measurements: Vec::new(),
+            ruler_first_pt: None,
+            agenda_idx: None,
+            show_agenda_banner: true,
             bookmark_label: String::new(),
             bookmark_note: String::new(),
             pending_bookmark_meta: None,
@@ -168,6 +274,7 @@ impl PartReviewerApp {
             last_save: Instant::now(),
             last_ipc_poll: Instant::now(),
             last_cmd_ts: String::new(),
+            ipc_server,
             renderer: Arc::new(Mutex::new(Some(gl_renderer))),
         };
         app.open_directory(chosen);
@@ -182,6 +289,17 @@ impl PartReviewerApp {
         self.dir_input = model_dir.to_string_lossy().into_owned();
         self.part_list = list_stl_files(&stl_dir);
         self.manifest = ReviewManifest::load_or_create(&model_dir, &stl_dir);
+        // Ensure mark ID generator stays strictly above any persisted IDs
+        for p in self.manifest.parts.values() {
+            for bm in &p.bookmarks {
+                for a in &bm.annotations {
+                    bump_mark_id_past(a.id);
+                }
+                for m in &bm.measurements {
+                    bump_mark_id_past(m.id);
+                }
+            }
+        }
         for (stem, path) in &self.part_list {
             self.manifest
                 .parts
@@ -192,27 +310,45 @@ impl PartReviewerApp {
                     ..Default::default()
                 });
         }
+        if let Some(srv) = &self.ipc_server {
+            srv.write_endpoint(&model_dir);
+        }
         self.selected_idx = 0;
-        self.clear_active_annotations();
+        self.agenda_idx = if self.manifest.agenda.is_empty() {
+            None
+        } else {
+            Some(0)
+        };
+        self.clear_active_overlays();
         self.load_selected_part();
+        let ipc_note = self
+            .ipc_server
+            .as_ref()
+            .map(|s| format!(" (IPC :{})", s.port))
+            .unwrap_or_default();
         self.status_toast = format!(
-            "Loaded {} STL parts from {}",
+            "Loaded {} STL parts from {}{}",
             self.part_list.len(),
-            stl_dir.display()
+            stl_dir.display(),
+            ipc_note
         );
     }
 
-    fn clear_active_annotations(&mut self) {
+    fn clear_active_overlays(&mut self) {
         self.active_annotations.clear();
+        self.selected_annotation = None;
+        self.dragging_annotation = None;
         self.annotations_unsaved = false;
         self.in_progress_drag = None;
+        self.active_measurements.clear();
+        self.ruler_first_pt = None;
     }
 
     fn load_selected_part(&mut self) {
         self.current_mesh = None;
         self.load_error = None;
         self.mesh_dirty_for_gl = false;
-        self.clear_active_annotations();
+        self.clear_active_overlays();
         let Some((stem, path)) = self.part_list.get(self.selected_idx).cloned() else {
             return;
         };
@@ -234,13 +370,29 @@ impl PartReviewerApp {
         }
     }
 
-    /// Switch to another part index, auto-capturing any unsaved viewport markup first so nothing is lost.
+    fn set_camera_target(&mut self, target: CameraState, instant: bool) {
+        if instant {
+            self.camera = target;
+            self.camera_anim = None;
+        } else {
+            self.camera_anim = Some(CameraAnim {
+                from: self.camera,
+                to: target,
+                started: Instant::now(),
+                duration: Duration::from_millis(280),
+            });
+        }
+    }
+
     fn request_switch_to_idx(&mut self, next_idx: usize) {
         if next_idx == self.selected_idx || next_idx >= self.part_list.len() {
             return;
         }
-        if self.annotations_unsaved && !self.active_annotations.is_empty() && self.pending_bookmark_meta.is_none() {
-            self.trigger_bookmark_capture(Some(next_idx));
+        if self.annotations_unsaved
+            && (!self.active_annotations.is_empty() || !self.active_measurements.is_empty())
+            && self.pending_bookmark_meta.is_none()
+        {
+            self.trigger_bookmark_capture(Some(next_idx), None, None, None, true, None);
             return;
         }
         self.save_if_dirty();
@@ -248,26 +400,65 @@ impl PartReviewerApp {
         self.load_selected_part();
     }
 
-    fn select_part_by_name(&mut self, name: &str) -> bool {
+    fn select_part_by_name_immediate(&mut self, name: &str) -> bool {
         if let Some(pos) = self.part_list.iter().position(|(s, _)| s == name) {
-            self.request_switch_to_idx(pos);
+            if pos != self.selected_idx {
+                self.save_if_dirty();
+                self.selected_idx = pos;
+                self.load_selected_part();
+            }
             true
         } else {
             false
         }
     }
 
-    fn apply_preset(&mut self, preset: &str) {
-        let p = preset.to_lowercase();
-        for (label, yaw, pitch, ortho) in PRESETS {
-            if label.to_lowercase().starts_with(&p) {
-                self.camera.yaw = yaw;
-                self.camera.pitch = pitch;
-                self.camera.ortho = ortho;
-                self.camera.pan = [0.0, 0.0, 0.0];
-                return;
+    fn apply_preset(&mut self, preset: &str, instant: bool) {
+        if let Some(cam) = preset_camera(self.camera, preset) {
+            self.set_camera_target(cam, instant);
+        }
+    }
+
+    fn apply_agenda_item(&mut self, idx: usize) -> Result<(), String> {
+        let item = self
+            .manifest
+            .agenda
+            .get(idx)
+            .cloned()
+            .ok_or_else(|| format!("agenda index {idx} out of bounds"))?;
+        self.agenda_idx = Some(idx);
+        self.show_agenda_banner = true;
+        if !self.select_part_by_name_immediate(&item.part_name) {
+            return Err(format!("agenda part '{}' not found", item.part_name));
+        }
+        if let Some(cam) = item.camera {
+            self.set_camera_target(cam, false);
+        } else if let Some(preset) = &item.preset {
+            self.apply_preset(preset, false);
+        }
+        if let Some(axis) = &item.slice_axis {
+            self.slice_axis = parse_slice_axis(axis);
+            self.slice_pos = item.slice_pos.unwrap_or(0.0).clamp(-1.05, 1.05);
+            self.slice_flip = item.slice_flip;
+        } else {
+            self.slice_axis = SliceAxis::None;
+        }
+        self.active_annotations = item.annotations;
+        self.active_measurements = item.measurements;
+        if let Some(mesh) = &self.current_mesh {
+            for m in &mut self.active_measurements {
+                m.resync_to_mesh(mesh);
             }
         }
+        self.selected_annotation = None;
+        self.annotations_unsaved = false;
+        self.status_toast = format!(
+            "Agenda {}/{}: {}",
+            idx + 1,
+            self.manifest.agenda.len(),
+            item.title
+        );
+        Ok(())
     }
 
     fn save_if_dirty(&mut self) {
@@ -289,7 +480,423 @@ impl PartReviewerApp {
         }
     }
 
-    fn poll_mcp_ipc(&mut self) {
+    fn live_state_json(&self) -> serde_json::Value {
+        let part_name = self
+            .part_list
+            .get(self.selected_idx)
+            .map(|(s, _)| s.as_str())
+            .unwrap_or("");
+        let part_entry = self.manifest.parts.get(part_name);
+        let (bmin_mm, bmax_mm) = self
+            .current_mesh
+            .as_ref()
+            .map(|m| m.bbox_bounds_mm())
+            .unwrap_or(([0.0; 3], [0.0; 3]));
+        json!({
+            "model_dir": self.model_dir,
+            "part_name": part_name,
+            "part_index": self.selected_idx,
+            "part_count": self.part_list.len(),
+            "bbox_mm": self.current_mesh.as_ref().map(|m| m.bbox_mm),
+            "bbox_min_mm": bmin_mm,
+            "bbox_max_mm": bmax_mm,
+            "center_mm": self.current_mesh.as_ref().map(|m| m.center_mm.to_array()),
+            "status": part_entry.map(|p| p.status),
+            "notes": part_entry.map(|p| p.notes.as_str()).unwrap_or(""),
+            "camera": self.camera,
+            "slice": {
+                "axis": slice_axis_name(self.slice_axis),
+                "pos": self.slice_pos,
+                "flip": self.slice_flip,
+            },
+            "display": {
+                "wireframe": self.wireframe,
+                "grid": self.show_grid,
+                "ortho": self.camera.ortho,
+            },
+            "annotations": self.active_annotations,
+            "measurements": self.active_measurements,
+            "agenda_index": self.agenda_idx,
+            "agenda_len": self.manifest.agenda.len(),
+        })
+    }
+
+    fn handle_ipc_request(&mut self, req: IpcRequest, reply: SyncSender<IpcResponse>) {
+        match req {
+            IpcRequest::GetState => {
+                let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+            }
+            IpcRequest::FocusPart {
+                part_name,
+                preset,
+                ortho,
+                instant,
+            } => {
+                if !self.select_part_by_name_immediate(&part_name) {
+                    let _ = reply.send(IpcResponse::err(format!("part '{part_name}' not found")));
+                    return;
+                }
+                let mut target = self.camera;
+                if let Some(p) = &preset {
+                    if let Some(c) = preset_camera(target, p) {
+                        target = c;
+                    }
+                }
+                if let Some(o) = ortho {
+                    target.ortho = o;
+                }
+                self.set_camera_target(target, instant);
+                self.status_toast = format!("AI focused '{part_name}'");
+                let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+            }
+            IpcRequest::SetCamera {
+                preset,
+                yaw,
+                pitch,
+                distance,
+                pan,
+                ortho,
+                look_at_mm,
+                normal_mm,
+                instant,
+            } => {
+                let mut target = self.camera;
+                if let Some(p) = &preset {
+                    if let Some(c) = preset_camera(target, p) {
+                        target = c;
+                    }
+                }
+                if let Some(pt_mm) = look_at_mm {
+                    if let Some(mesh) = &self.current_mesh {
+                        let norm_pt = mesh.from_mm(pt_mm);
+                        target.pan = norm_pt.to_array();
+                        if let Some(n_mm) = normal_mm {
+                            let n = Vec3::from_array(n_mm).normalize_or_zero();
+                            if n.length_squared() > 0.1 {
+                                target.pitch = n.z.clamp(-0.999, 0.999).asin().clamp(-1.56, 1.56);
+                                target.yaw = n.x.atan2(-n.y);
+                            }
+                        }
+                        if distance.is_none() {
+                            target.distance = 1.6;
+                        }
+                    }
+                }
+                if let Some(y) = yaw {
+                    target.yaw = y;
+                }
+                if let Some(p) = pitch {
+                    target.pitch = p.clamp(-1.565, 1.565);
+                }
+                if let Some(d) = distance {
+                    target.distance = d.clamp(0.4, 12.0);
+                }
+                if let Some(pn) = pan {
+                    target.pan = pn;
+                }
+                if let Some(o) = ortho {
+                    target.ortho = o;
+                }
+                self.set_camera_target(target, instant);
+                let _ = reply.send(IpcResponse::ok(json!({ "camera": target })));
+            }
+            IpcRequest::SetSlice {
+                axis,
+                pos,
+                pos_mm,
+                midpoint,
+                flip,
+            } => {
+                if let Some(ax) = axis {
+                    self.slice_axis = parse_slice_axis(&ax);
+                }
+                if midpoint {
+                    self.slice_pos = 0.0;
+                } else if let Some(mm) = pos_mm {
+                    if let Some(mesh) = &self.current_mesh {
+                        let norm = match self.slice_axis {
+                            SliceAxis::X => (mm - mesh.center_mm.x) * mesh.scale,
+                            SliceAxis::Y => (mm - mesh.center_mm.y) * mesh.scale,
+                            SliceAxis::Z => (mm - mesh.center_mm.z) * mesh.scale,
+                            SliceAxis::None => 0.0,
+                        };
+                        self.slice_pos = norm.clamp(-1.05, 1.05);
+                    }
+                } else if let Some(p) = pos {
+                    self.slice_pos = p.clamp(-1.05, 1.05);
+                }
+                if let Some(fl) = flip {
+                    self.slice_flip = fl;
+                }
+                let _ = reply.send(IpcResponse::ok(json!({
+                    "axis": slice_axis_name(self.slice_axis),
+                    "pos": self.slice_pos,
+                    "flip": self.slice_flip,
+                })));
+            }
+            IpcRequest::SetDisplay {
+                wireframe,
+                grid,
+                ortho,
+                overhangs: _,
+                ghost_prev: _,
+            } => {
+                if let Some(w) = wireframe {
+                    self.wireframe = w;
+                }
+                if let Some(g) = grid {
+                    self.show_grid = g;
+                }
+                if let Some(o) = ortho {
+                    self.camera.ortho = o;
+                }
+                let _ = reply.send(IpcResponse::ok(json!({
+                    "wireframe": self.wireframe,
+                    "grid": self.show_grid,
+                    "ortho": self.camera.ortho,
+                })));
+            }
+            IpcRequest::AddAnnotation {
+                shape,
+                color,
+                center_mm,
+                radius_mm,
+                normal_mm,
+                from_mm,
+                to_mm,
+                note,
+                author,
+            } => {
+                let Some(mesh) = &self.current_mesh else {
+                    let _ = reply.send(IpcResponse::err("no mesh loaded"));
+                    return;
+                };
+                let col = color
+                    .as_deref()
+                    .and_then(MarkupColor::from_str_loose)
+                    .unwrap_or(MarkupColor::Green);
+                let author = author.unwrap_or_else(|| "ai".to_string());
+                let ann = match shape.to_lowercase().as_str() {
+                    "arrow" => {
+                        let Some(f) = from_mm else {
+                            let _ = reply.send(IpcResponse::err("arrow requires from_mm"));
+                            return;
+                        };
+                        let Some(t) = to_mm else {
+                            let _ = reply.send(IpcResponse::err("arrow requires to_mm"));
+                            return;
+                        };
+                        build_arrow_from_mm(mesh, f, t, col, note, author)
+                    }
+                    _ => {
+                        let c = center_mm.unwrap_or_else(|| mesh.center_mm.to_array());
+                        let r = radius_mm.unwrap_or_else(|| {
+                            (mesh.bbox_mm[0].max(mesh.bbox_mm[1]) * 0.10).clamp(3.0, 20.0)
+                        });
+                        build_circle_from_mm(mesh, c, r, normal_mm, col, note, author)
+                    }
+                };
+                let resp_val = json!(ann);
+                self.active_annotations.push(ann);
+                self.selected_annotation = Some(self.active_annotations.len() - 1);
+                self.annotations_unsaved = true;
+                let _ = reply.send(IpcResponse::ok(resp_val));
+            }
+            IpcRequest::UpdateAnnotation {
+                id,
+                note,
+                color,
+                resolved,
+            } => {
+                if let Some(ann) = self.active_annotations.iter_mut().find(|a| a.id == id) {
+                    if let Some(n) = note {
+                        ann.note = n;
+                    }
+                    if let Some(c) = color.as_deref().and_then(MarkupColor::from_str_loose) {
+                        ann.color = c;
+                    }
+                    if let Some(r) = resolved {
+                        ann.resolved = r;
+                    }
+                    self.annotations_unsaved = true;
+                    let _ = reply.send(IpcResponse::ok(json!(ann)));
+                } else {
+                    let _ = reply.send(IpcResponse::err(format!("annotation id {id} not found")));
+                }
+            }
+            IpcRequest::DeleteAnnotation { id } => {
+                if let Some(pos) = self.active_annotations.iter().position(|a| a.id == id) {
+                    self.active_annotations.remove(pos);
+                    self.selected_annotation = None;
+                    let _ = reply.send(IpcResponse::ok(json!({ "deleted": id })));
+                } else {
+                    let _ = reply.send(IpcResponse::err(format!("annotation id {id} not found")));
+                }
+            }
+            IpcRequest::ClearAnnotations => {
+                self.active_annotations.clear();
+                self.selected_annotation = None;
+                self.annotations_unsaved = false;
+                let _ = reply.send(IpcResponse::ok(json!({ "cleared": true })));
+            }
+            IpcRequest::AddMeasurement {
+                from_mm,
+                to_mm,
+                label,
+                color,
+            } => {
+                let Some(mesh) = &self.current_mesh else {
+                    let _ = reply.send(IpcResponse::err("no mesh loaded"));
+                    return;
+                };
+                let col = color
+                    .as_deref()
+                    .and_then(MarkupColor::from_str_loose)
+                    .unwrap_or(MarkupColor::Yellow);
+                let m = Measurement3D::from_mm_points(from_mm, to_mm, mesh, label, col);
+                let data = json!({
+                    "measurement": m,
+                    "distance_mm": m.distance_mm(),
+                    "distance_in": m.distance_in(),
+                    "formatted": m.formatted_label(),
+                });
+                self.active_measurements.push(m);
+                self.annotations_unsaved = true;
+                let _ = reply.send(IpcResponse::ok(data));
+            }
+            IpcRequest::ClearMeasurements => {
+                self.active_measurements.clear();
+                self.ruler_first_pt = None;
+                let _ = reply.send(IpcResponse::ok(json!({ "cleared": true })));
+            }
+            IpcRequest::SetAgenda { items, goto } => {
+                self.manifest.agenda = items;
+                self.dirty_manifest = true;
+                self.save_if_dirty();
+                if let Some(idx) = goto {
+                    if let Err(e) = self.apply_agenda_item(idx) {
+                        let _ = reply.send(IpcResponse::err(e));
+                        return;
+                    }
+                } else if !self.manifest.agenda.is_empty() {
+                    self.agenda_idx = Some(0);
+                    self.show_agenda_banner = true;
+                } else {
+                    self.agenda_idx = None;
+                }
+                let _ = reply.send(IpcResponse::ok(json!({
+                    "agenda_len": self.manifest.agenda.len(),
+                    "agenda_index": self.agenda_idx,
+                })));
+            }
+            IpcRequest::GotoAgenda { index } => match self.apply_agenda_item(index) {
+                Ok(()) => {
+                    let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+                }
+                Err(e) => {
+                    let _ = reply.send(IpcResponse::err(e));
+                }
+            },
+            IpcRequest::StepAgenda { delta } => {
+                if self.manifest.agenda.is_empty() {
+                    let _ = reply.send(IpcResponse::err("no agenda loaded"));
+                    return;
+                }
+                let len = self.manifest.agenda.len() as isize;
+                let cur = self.agenda_idx.unwrap_or(0) as isize;
+                let next = (cur + delta).rem_euclid(len) as usize;
+                match self.apply_agenda_item(next) {
+                    Ok(()) => {
+                        let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+                    }
+                    Err(e) => {
+                        let _ = reply.send(IpcResponse::err(e));
+                    }
+                }
+            }
+            IpcRequest::ClearAgenda => {
+                self.manifest.agenda.clear();
+                self.agenda_idx = None;
+                self.dirty_manifest = true;
+                self.save_if_dirty();
+                let _ = reply.send(IpcResponse::ok(json!({ "cleared": true })));
+            }
+            IpcRequest::CaptureView {
+                label,
+                note,
+                out_path,
+                save_bookmark,
+            } => {
+                // Snap any in-flight camera animation to its target before capturing
+                if let Some(anim) = self.camera_anim.take() {
+                    self.camera = anim.to;
+                }
+                self.trigger_bookmark_capture(
+                    None,
+                    label,
+                    note,
+                    out_path.map(PathBuf::from),
+                    save_bookmark,
+                    Some(reply),
+                );
+            }
+            IpcRequest::SetStatus {
+                part_name,
+                status,
+                note,
+                agent_reply,
+            } => {
+                let target_stem = part_name.or_else(|| {
+                    self.part_list
+                        .get(self.selected_idx)
+                        .map(|(s, _)| s.clone())
+                });
+                let Some(stem) = target_stem else {
+                    let _ = reply.send(IpcResponse::err("no part selected"));
+                    return;
+                };
+                if let Some(entry) = self.manifest.parts.get_mut(&stem) {
+                    if let Some(st) = status {
+                        entry.status = st;
+                    }
+                    if let Some(n) = note {
+                        entry.notes = n;
+                    }
+                    if let Some(r) = agent_reply {
+                        entry.agent_notes.push(AgentNote {
+                            author: "Antigravity".to_string(),
+                            message: r,
+                            created_at: Utc::now().to_rfc3339(),
+                        });
+                    }
+                    entry.updated_at = Utc::now().to_rfc3339();
+                    self.dirty_manifest = true;
+                    self.save_if_dirty();
+                    let _ = reply.send(IpcResponse::ok(json!({ "part_name": stem })));
+                } else {
+                    let _ = reply.send(IpcResponse::err(format!("part '{stem}' not found")));
+                }
+            }
+            IpcRequest::ReloadPart => {
+                self.load_selected_part();
+                let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+            }
+        }
+    }
+
+    fn poll_ipc(&mut self) {
+        // Drain all live TCP IPC requests immediately
+        let mut pending = Vec::new();
+        if let Some(srv) = &self.ipc_server {
+            while let Ok(cmd) = srv.rx.try_recv() {
+                pending.push(cmd);
+            }
+        }
+        for cmd in pending {
+            self.handle_ipc_request(cmd.req, cmd.reply);
+        }
+
+        // Legacy file-based command fallback
         if self.last_ipc_poll.elapsed() < Duration::from_millis(400) {
             return;
         }
@@ -299,9 +906,9 @@ impl PartReviewerApp {
             if let Ok(cmd) = serde_json::from_str::<FocusCommand>(&raw) {
                 if cmd.timestamp != self.last_cmd_ts {
                     self.last_cmd_ts = cmd.timestamp.clone();
-                    if self.select_part_by_name(&cmd.part_name) {
+                    if self.select_part_by_name_immediate(&cmd.part_name) {
                         if let Some(preset) = &cmd.preset {
-                            self.apply_preset(preset);
+                            self.apply_preset(preset, false);
                         }
                         if let Some(cam) = cmd.camera {
                             self.camera.ortho = cam.ortho;
@@ -330,8 +937,19 @@ impl PartReviewerApp {
         self.request_switch_to_idx(next);
     }
 
-    fn trigger_bookmark_capture(&mut self, switch_to_idx: Option<usize>) {
+    fn trigger_bookmark_capture(
+        &mut self,
+        switch_to_idx: Option<usize>,
+        override_label: Option<String>,
+        override_note: Option<String>,
+        override_out: Option<PathBuf>,
+        save_bookmark: bool,
+        ipc_reply: Option<SyncSender<IpcResponse>>,
+    ) {
         let Some((stem, _)) = self.part_list.get(self.selected_idx).cloned() else {
+            if let Some(r) = ipc_reply {
+                let _ = r.send(IpcResponse::err("no part selected"));
+            }
             return;
         };
         let count = self
@@ -340,25 +958,38 @@ impl PartReviewerApp {
             .get(&stem)
             .map(|p| p.bookmarks.len() + 1)
             .unwrap_or(1);
-        let has_marks = !self.active_annotations.is_empty();
-        let label = if self.bookmark_label.trim().is_empty() {
-            if has_marks {
-                format!("Annotated view {count}")
-            } else {
-                format!("View {count}")
-            }
+        let has_marks = !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
+        let label = override_label
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| {
+                if !self.bookmark_label.trim().is_empty() {
+                    self.bookmark_label.trim().to_string()
+                } else if has_marks {
+                    format!("Annotated view {count}")
+                } else {
+                    format!("View {count}")
+                }
+            });
+        let note = override_note.unwrap_or_else(|| self.bookmark_note.trim().to_string());
+        let (rel, full) = if let Some(custom) = override_out {
+            let rel_str = custom
+                .strip_prefix(&self.model_dir)
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_else(|_| custom.to_string_lossy().into_owned());
+            (rel_str, custom)
         } else {
-            self.bookmark_label.trim().to_string()
+            let rel_str = format!("review/snapshots/{stem}_{count:02}.png");
+            let full_p = self.model_dir.join(&rel_str);
+            (rel_str, full_p)
         };
-        let note = self.bookmark_note.trim().to_string();
-        let rel = format!("review/snapshots/{stem}_{count:02}.png");
-        let full = self.model_dir.join(&rel);
         let annotations = self.active_annotations.clone();
+        let measurements = self.active_measurements.clone();
         if let Ok(mut guard) = self.renderer.lock() {
             if let Some(r) = guard.as_mut() {
                 r.pending_capture = Some(CaptureRequest {
-                    path: full,
+                    path: full.clone(),
                     annotations: annotations.clone(),
+                    measurements: measurements.clone(),
                 });
             }
         }
@@ -368,8 +999,12 @@ impl PartReviewerApp {
             note,
             camera: self.camera,
             rel_path: rel,
+            full_path: full,
             annotations,
+            measurements,
+            save_bookmark,
             switch_to_idx,
+            ipc_reply,
         });
         self.bookmark_label.clear();
         self.bookmark_note.clear();
@@ -384,37 +1019,55 @@ impl PartReviewerApp {
         if let Some(res) = cap_res {
             if let Some(meta) = self.pending_bookmark_meta.take() {
                 let mark_count = meta.annotations.len();
-                let shot = match res {
+                let ruler_count = meta.measurements.len();
+                let (shot, ipc_res) = match res {
                     Ok(_) => {
-                        self.status_toast = if mark_count > 0 {
+                        self.status_toast = if mark_count + ruler_count > 0 {
                             format!(
-                                "Saved annotated view ({mark_count} mark{}) -> {}",
+                                "Saved annotated view ({mark_count} mark{}, {ruler_count} ruler{}) -> {}",
                                 if mark_count == 1 { "" } else { "s" },
+                                if ruler_count == 1 { "" } else { "s" },
                                 meta.rel_path
                             )
                         } else {
                             format!("Saved view bookmark -> {}", meta.rel_path)
                         };
-                        Some(meta.rel_path)
+                        (
+                            Some(meta.rel_path.clone()),
+                            IpcResponse::ok(json!({
+                                "part_name": meta.part_stem,
+                                "label": meta.label,
+                                "screenshot": meta.rel_path,
+                                "path": meta.full_path,
+                                "annotations": meta.annotations.len(),
+                                "measurements": meta.measurements.len(),
+                            })),
+                        )
                     }
                     Err(e) => {
-                        self.status_toast = format!("Bookmark saved (screenshot err: {e})");
-                        None
+                        self.status_toast = format!("Capture error: {e}");
+                        (None, IpcResponse::err(e))
                     }
                 };
-                if let Some(entry) = self.manifest.parts.get_mut(&meta.part_stem) {
-                    entry.bookmarks.push(ViewBookmark {
-                        label: meta.label,
-                        note: meta.note,
-                        camera: meta.camera,
-                        screenshot: shot,
-                        annotations: meta.annotations,
-                        created_at: Utc::now().to_rfc3339(),
-                    });
-                    entry.updated_at = Utc::now().to_rfc3339();
-                    self.dirty_manifest = true;
-                    self.annotations_unsaved = false;
-                    self.save_if_dirty();
+                if meta.save_bookmark {
+                    if let Some(entry) = self.manifest.parts.get_mut(&meta.part_stem) {
+                        entry.bookmarks.push(ViewBookmark {
+                            label: meta.label,
+                            note: meta.note,
+                            camera: meta.camera,
+                            screenshot: shot,
+                            annotations: meta.annotations,
+                            measurements: meta.measurements,
+                            created_at: Utc::now().to_rfc3339(),
+                        });
+                        entry.updated_at = Utc::now().to_rfc3339();
+                        self.dirty_manifest = true;
+                        self.annotations_unsaved = false;
+                        self.save_if_dirty();
+                    }
+                }
+                if let Some(reply) = meta.ipc_reply {
+                    let _ = reply.send(ipc_res);
                 }
                 if let Some(next_idx) = meta.switch_to_idx {
                     self.selected_idx = next_idx;
@@ -425,7 +1078,6 @@ impl PartReviewerApp {
     }
 }
 
-/// High-contrast button colors that read cleanly in BOTH light mode and dark mode.
 fn status_button_style(
     status: ReviewStatus,
     active: bool,
@@ -497,8 +1149,20 @@ impl eframe::App for PartReviewerApp {
         }
         let dark_mode = ctx.style().visuals.dark_mode;
 
-        self.poll_mcp_ipc();
+        // Finish previous frame's capture BEFORE processing new IPC commands
         self.finish_pending_capture();
+        self.poll_ipc();
+
+        // Advance smooth camera animation if active
+        if let Some(anim) = &self.camera_anim {
+            let (cam, done) = anim.sample(Instant::now());
+            self.camera = cam;
+            if done {
+                self.camera_anim = None;
+            } else {
+                ctx.request_repaint();
+            }
+        }
 
         // Upload mesh to OpenGL if a new part was loaded
         if self.mesh_dirty_for_gl {
@@ -512,7 +1176,6 @@ impl eframe::App for PartReviewerApp {
             }
         }
 
-        // Auto-save every 2 seconds if dirty
         if self.dirty_manifest && self.last_save.elapsed() > Duration::from_secs(2) {
             self.save_if_dirty();
         }
@@ -525,16 +1188,18 @@ impl eframe::App for PartReviewerApp {
                 } else if i.key_pressed(egui::Key::ArrowUp) || i.key_pressed(egui::Key::P) {
                     self.step_part(-1);
                 } else if i.key_pressed(egui::Key::R) {
-                    self.camera = CameraState::default();
+                    self.set_camera_target(CameraState::default(), false);
                 } else if i.key_pressed(egui::Key::W) {
                     self.wireframe = !self.wireframe;
                 } else if i.key_pressed(egui::Key::O) {
                     self.camera.ortho = !self.camera.ortho;
                 } else if i.key_pressed(egui::Key::T) {
-                    self.apply_preset("top");
+                    self.apply_preset("top", false);
                 } else if i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::Num1) {
                     self.markup_tool = MarkupTool::Orbit;
                     self.in_progress_drag = None;
+                    self.ruler_first_pt = None;
+                    self.dragging_annotation = None;
                 } else if i.key_pressed(egui::Key::Num2) {
                     self.markup_tool = MarkupTool::Circle;
                     self.last_draw_tool = MarkupTool::Circle;
@@ -544,9 +1209,16 @@ impl eframe::App for PartReviewerApp {
                 } else if i.key_pressed(egui::Key::Num4) {
                     self.markup_tool = MarkupTool::Arrow;
                     self.last_draw_tool = MarkupTool::Arrow;
+                } else if i.key_pressed(egui::Key::Num5) {
+                    self.markup_tool = MarkupTool::Select;
+                } else if i.key_pressed(egui::Key::Num6) || i.key_pressed(egui::Key::M) {
+                    self.markup_tool = MarkupTool::Ruler;
+                    self.ruler_first_pt = None;
                 } else if i.modifiers.command && i.key_pressed(egui::Key::Z) {
                     if self.active_annotations.pop().is_some() {
-                        self.annotations_unsaved = !self.active_annotations.is_empty();
+                        self.selected_annotation = None;
+                        self.annotations_unsaved =
+                            !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
                     }
                 }
             });
@@ -557,7 +1229,7 @@ impl eframe::App for PartReviewerApp {
             ui.horizontal_wrapped(|ui| {
                 ui.strong("Model:");
                 egui::ComboBox::from_id_salt("model_switcher")
-                    .width(240.0)
+                    .width(230.0)
                     .selected_text(
                         self.model_dir
                             .file_name()
@@ -580,7 +1252,7 @@ impl eframe::App for PartReviewerApp {
 
                 let resp = ui.add(
                     egui::TextEdit::singleline(&mut self.dir_input)
-                        .desired_width(220.0)
+                        .desired_width(210.0)
                         .hint_text("Path to model or stl/ dir"),
                 );
                 if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
@@ -597,10 +1269,16 @@ impl eframe::App for PartReviewerApp {
                 ui.separator();
                 for (label, yaw, pitch, ortho) in PRESETS {
                     if ui.button(label).clicked() {
-                        self.camera.yaw = yaw;
-                        self.camera.pitch = pitch;
-                        self.camera.ortho = ortho;
-                        self.camera.pan = [0.0, 0.0, 0.0];
+                        self.set_camera_target(
+                            CameraState {
+                                yaw,
+                                pitch,
+                                distance: self.camera.distance,
+                                pan: [0.0, 0.0, 0.0],
+                                ortho,
+                            },
+                            false,
+                        );
                     }
                 }
                 ui.separator();
@@ -609,30 +1287,35 @@ impl eframe::App for PartReviewerApp {
                 ui.checkbox(&mut self.show_grid, "Grid");
                 ui.separator();
                 let theme_lbl = if dark_mode { "Light UI" } else { "Dark UI" };
-                if ui.button(theme_lbl).on_hover_text("Toggle Light / Dark UI theme").clicked() {
+                if ui
+                    .button(theme_lbl)
+                    .on_hover_text("Toggle Light / Dark UI theme")
+                    .clicked()
+                {
                     self.theme_override = Some(!dark_mode);
                 }
             });
 
             ui.horizontal_wrapped(|ui| {
-                ui.strong("Markup:");
+                ui.strong("Tools:");
                 for (tool, label, tip) in [
                     (MarkupTool::Orbit, "Orbit (1)", "Rotate/pan/zoom the 3D part (Esc or 1)"),
-                    (MarkupTool::Circle, "Circle (2)", "Drag to circle a hole, edge, or feature (2)"),
-                    (MarkupTool::Freehand, "Highlight (3)", "Freehand circle or trace along edges (3)"),
-                    (MarkupTool::Arrow, "Arrow (4)", "Drag an arrow pointing to a feature (4)"),
+                    (MarkupTool::Circle, "Circle (2)", "Drag to circle a hole, edge, or feature in 3D (2)"),
+                    (MarkupTool::Freehand, "Highlight (3)", "Freehand circle or trace along 3D edges (3)"),
+                    (MarkupTool::Arrow, "Arrow (4)", "Drag a 3D arrow pointing to a feature (4)"),
+                    (MarkupTool::Select, "Move/Edit (5)", "Click any mark to select & drag/resize it on the 3D surface (5)"),
+                    (MarkupTool::Ruler, "Ruler (M)", "Click two 3D points to measure in mm and decimal inches (6 or M)"),
                 ] {
                     let active = self.markup_tool == tool;
                     let (fill, text_col, stroke) = if active {
-                        let accent = if tool == MarkupTool::Orbit {
-                            egui::Color32::from_rgb(56, 114, 210)
-                        } else {
-                            self.markup_color.color32()
+                        let accent = match tool {
+                            MarkupTool::Orbit | MarkupTool::Select => egui::Color32::from_rgb(56, 114, 210),
+                            MarkupTool::Ruler => egui::Color32::from_rgb(196, 138, 12),
+                            _ => self.markup_color.color32(),
                         };
-                        let txt = if tool == MarkupTool::Orbit {
-                            egui::Color32::WHITE
-                        } else {
-                            self.markup_color.text_on_swatch()
+                        let txt = match tool {
+                            MarkupTool::Orbit | MarkupTool::Select | MarkupTool::Ruler => egui::Color32::WHITE,
+                            _ => self.markup_color.text_on_swatch(),
                         };
                         (accent, txt, egui::Stroke::new(1.2_f32, accent))
                     } else if dark_mode {
@@ -653,14 +1336,16 @@ impl eframe::App for PartReviewerApp {
                         .stroke(stroke);
                     if ui.add(btn).on_hover_text(tip).clicked() {
                         self.markup_tool = tool;
-                        if tool != MarkupTool::Orbit {
+                        if matches!(tool, MarkupTool::Circle | MarkupTool::Freehand | MarkupTool::Arrow) {
                             self.last_draw_tool = tool;
+                        }
+                        if tool != MarkupTool::Ruler {
+                            self.ruler_first_pt = None;
                         }
                     }
                 }
 
                 ui.add_space(4.0);
-                // Color swatches
                 for col in MarkupColor::ALL {
                     let selected = self.markup_color == col;
                     let (rect, resp) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::click());
@@ -680,49 +1365,57 @@ impl eframe::App for PartReviewerApp {
                         egui::Stroke::new(0.8_f32, egui::Color32::from_black_alpha(110)),
                     );
                     if resp
-                        .on_hover_text(format!("{} markup (clicking activates draw tool)", col.label()))
+                        .on_hover_text(format!("{} color (recolors selected mark or activates draw)", col.label()))
                         .clicked()
                     {
                         self.markup_color = col;
-                        if self.markup_tool == MarkupTool::Orbit {
+                        if self.markup_tool == MarkupTool::Select {
+                            if let Some(si) = self.selected_annotation {
+                                if let Some(a) = self.active_annotations.get_mut(si) {
+                                    a.color = col;
+                                    self.annotations_unsaved = true;
+                                }
+                            }
+                        } else if self.markup_tool == MarkupTool::Orbit {
                             self.markup_tool = self.last_draw_tool;
                         }
                     }
                 }
 
                 ui.add_space(4.0);
+                let has_any = !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
                 if ui
                     .add_enabled(!self.active_annotations.is_empty(), egui::Button::new("Undo"))
                     .on_hover_text("Remove last mark (Ctrl+Z)")
                     .clicked()
                 {
                     self.active_annotations.pop();
-                    self.annotations_unsaved = !self.active_annotations.is_empty();
+                    self.selected_annotation = None;
+                    self.annotations_unsaved =
+                        !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
                 }
                 if ui
-                    .add_enabled(!self.active_annotations.is_empty(), egui::Button::new("Clear"))
-                    .on_hover_text("Clear marks on viewport")
+                    .add_enabled(has_any, egui::Button::new("Clear"))
+                    .on_hover_text("Clear marks and rulers on viewport")
                     .clicked()
                 {
-                    self.clear_active_annotations();
+                    self.clear_active_overlays();
                 }
-                if !self.active_annotations.is_empty() {
+                if has_any {
+                    let total_overlays = self.active_annotations.len() + self.active_measurements.len();
                     let save_fill = egui::Color32::from_rgb(34, 139, 76);
                     let save_btn = egui::Button::new(
-                        egui::RichText::new(format!(
-                            "Save Annotated View ({})",
-                            self.active_annotations.len()
-                        ))
-                        .color(egui::Color32::WHITE)
-                        .strong(),
+                        egui::RichText::new(format!("Save Annotated View ({total_overlays})"))
+                            .color(egui::Color32::WHITE)
+                            .strong(),
                     )
                     .fill(save_fill);
                     if ui
                         .add(save_btn)
-                        .on_hover_text("Save screenshot with colored highlights burned in + add to REVIEW.md")
+                        .on_hover_text("Save screenshot with 3D marks & rulers burned in + add to REVIEW.md")
                         .clicked()
                     {
-                        self.trigger_bookmark_capture(None);
+                        self.trigger_bookmark_capture(None, None, None, None, true, None);
                     }
                 }
 
@@ -734,6 +1427,9 @@ impl eframe::App for PartReviewerApp {
                 ui.selectable_value(&mut self.slice_axis, SliceAxis::Z, "Z");
                 if self.slice_axis != SliceAxis::None {
                     ui.add(egui::Slider::new(&mut self.slice_pos, -1.05..=1.05).text("Plane"));
+                    if ui.small_button("Mid").on_hover_text("Snap slice to midpoint (0.0)").clicked() {
+                        self.slice_pos = 0.0;
+                    }
                     ui.checkbox(&mut self.slice_flip, "Flip");
                 }
                 ui.separator();
@@ -751,6 +1447,45 @@ impl eframe::App for PartReviewerApp {
                     ui.colored_label(toast_col, &self.status_toast);
                 }
             });
+
+            // Optional Guided Walkthrough Agenda Banner
+            if self.show_agenda_banner && !self.manifest.agenda.is_empty() {
+                let idx = self.agenda_idx.unwrap_or(0).min(self.manifest.agenda.len() - 1);
+                let item = self.manifest.agenda[idx].clone();
+                ui.separator();
+                ui.horizontal_wrapped(|ui| {
+                    let badge_bg = egui::Color32::from_rgb(56, 114, 210);
+                    ui.label(
+                        egui::RichText::new(format!(
+                            " Agenda {}/{} ",
+                            idx + 1,
+                            self.manifest.agenda.len()
+                        ))
+                        .background_color(badge_bg)
+                        .color(egui::Color32::WHITE)
+                        .strong(),
+                    );
+                    ui.strong(&item.title);
+                    if !item.talking_points.is_empty() {
+                        ui.label("—");
+                        ui.label(&item.talking_points);
+                    }
+                    if ui.small_button("◀ Prev").clicked() {
+                        let prev = (idx + self.manifest.agenda.len() - 1) % self.manifest.agenda.len();
+                        let _ = self.apply_agenda_item(prev);
+                    }
+                    if ui.small_button("Apply View").clicked() {
+                        let _ = self.apply_agenda_item(idx);
+                    }
+                    if ui.small_button("Next ▶").clicked() {
+                        let next = (idx + 1) % self.manifest.agenda.len();
+                        let _ = self.apply_agenda_item(next);
+                    }
+                    if ui.small_button("Hide").clicked() {
+                        self.show_agenda_banner = false;
+                    }
+                });
+            }
         });
 
         // === LEFT PART LIST SIDEBAR ===
@@ -788,7 +1523,7 @@ impl eframe::App for PartReviewerApp {
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.filter_text)
-                            .desired_width(140.0)
+                            .desired_width(130.0)
                             .hint_text("Filter parts..."),
                     );
                     if ui.button("Prev").clicked() {
@@ -864,7 +1599,7 @@ impl eframe::App for PartReviewerApp {
         let max_right_w = (ctx.screen_rect().width() * 0.42).clamp(300.0, 520.0);
         egui::SidePanel::right("review_panel")
             .resizable(true)
-            .default_width(355.0)
+            .default_width(365.0)
             .min_width(280.0)
             .max_width(max_right_w)
             .show(ctx, |ui| {
@@ -875,8 +1610,14 @@ impl eframe::App for PartReviewerApp {
                 ui.heading(&stem);
                 if let Some(mesh) = &self.current_mesh {
                     ui.label(format!(
-                        "Size: {:.1} × {:.1} × {:.1} mm  ({} tris)",
-                        mesh.bbox_mm[0], mesh.bbox_mm[1], mesh.bbox_mm[2], mesh.triangles
+                        "{:.1} × {:.1} × {:.1} mm  ({:.2} × {:.2} × {:.2} in)  [{} tris]",
+                        mesh.bbox_mm[0],
+                        mesh.bbox_mm[1],
+                        mesh.bbox_mm[2],
+                        mesh.bbox_mm[0] / 25.4,
+                        mesh.bbox_mm[1] / 25.4,
+                        mesh.bbox_mm[2] / 25.4,
+                        mesh.triangles
                     ));
                 }
                 if let Some(err) = &self.load_error {
@@ -914,10 +1655,10 @@ impl eframe::App for PartReviewerApp {
                     ui.strong("Critique Notes (type or dictate):");
                     let resp = ui.add(
                         egui::TextEdit::multiline(&mut entry.notes)
-                            .desired_rows(6)
+                            .desired_rows(5)
                             .desired_width(f32::INFINITY)
                             .hint_text(
-                                "e.g. 'Add 0.5mm fillets to the edges circled in green' or 'For the red circled holes, should these have bearings?'",
+                                "e.g. 'Add 0.5mm fillets to edges circled in green' or 'Check wall thickness measured by ruler'",
                             ),
                     );
                     if resp.changed() {
@@ -932,11 +1673,13 @@ impl eframe::App for PartReviewerApp {
                     self.dirty_manifest = true;
                 }
 
-                // Active annotations editor (per-mark optional notes + delete)
+                let row_w = ui.max_rect().width();
+
+                // Active 3D annotations editor (select, cycle color, resolve, edit note, delete)
                 if !self.active_annotations.is_empty() {
                     ui.separator();
                     ui.horizontal(|ui| {
-                        ui.strong(format!("Active Markup ({})", self.active_annotations.len()));
+                        ui.strong(format!("Active 3D Markup ({})", self.active_annotations.len()));
                         if self.annotations_unsaved {
                             let badge_col = if dark_mode {
                                 egui::Color32::from_rgb(250, 195, 75)
@@ -947,27 +1690,46 @@ impl eframe::App for PartReviewerApp {
                         }
                     });
                     let mut remove_mark: Option<usize> = None;
-                    let row_w = ui.max_rect().width();
+                    let mut select_mark: Option<usize> = None;
                     egui::ScrollArea::vertical()
                         .id_salt("active_markup_scroll")
                         .max_height(135.0)
                         .show(ui, |ui| {
                             for (i, ann) in self.active_annotations.iter_mut().enumerate() {
+                                let is_sel = self.selected_annotation == Some(i);
                                 ui.horizontal(|ui| {
-                                    let tag = format!("#{} {}", i + 1, ann.color.label());
-                                    ui.colored_label(
-                                        ann.color.ui_text_color(dark_mode),
-                                        egui::RichText::new(tag).strong(),
-                                    );
+                                    let who = if ann.author == "ai" { "AI" } else { "U" };
+                                    let tag = format!("#{} {who}", i + 1);
+                                    let tag_btn = egui::Button::new(
+                                        egui::RichText::new(tag)
+                                            .color(ann.color.text_on_swatch())
+                                            .strong()
+                                            .small(),
+                                    )
+                                    .fill(ann.color.color32());
+                                    if ui
+                                        .add(tag_btn)
+                                        .on_hover_text("Click to select & move in 3D (right-click to cycle color)")
+                                        .clicked()
+                                    {
+                                        select_mark = Some(i);
+                                    }
+                                    if ui.small_button("C").on_hover_text("Cycle mark color").clicked() {
+                                        ann.color = ann.color.next();
+                                        self.annotations_unsaved = true;
+                                    }
+                                    if ui.checkbox(&mut ann.resolved, "").on_hover_text("Mark resolved").changed() {
+                                        self.annotations_unsaved = true;
+                                    }
                                     if ui.small_button("X").on_hover_text("Delete this mark").clicked() {
                                         remove_mark = Some(i);
                                     }
-                                    let note_w = (row_w - 135.0).clamp(100.0, 320.0);
+                                    let note_w = (row_w - 165.0).clamp(95.0, 290.0);
                                     let resp = ui.add(
                                         egui::TextEdit::singleline(&mut ann.note)
                                             .desired_width(note_w)
                                             .hint_text(format!(
-                                                "Optional note for {} {}...",
+                                                "{} {} note...",
                                                 ann.color.name(),
                                                 ann.kind.shape_name()
                                             )),
@@ -975,42 +1737,85 @@ impl eframe::App for PartReviewerApp {
                                     if resp.changed() {
                                         self.annotations_unsaved = true;
                                     }
+                                    if is_sel {
+                                        ui.small("◀");
+                                    }
                                 });
                             }
                         });
+                    if let Some(si) = select_mark {
+                        self.selected_annotation = Some(si);
+                        self.markup_tool = MarkupTool::Select;
+                    }
                     if let Some(i) = remove_mark {
                         self.active_annotations.remove(i);
-                        self.annotations_unsaved = !self.active_annotations.is_empty();
+                        self.selected_annotation = None;
+                        self.annotations_unsaved =
+                            !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
+                    }
+                }
+
+                // Active 3D point-to-point rulers (mm + decimal inches)
+                if !self.active_measurements.is_empty() {
+                    ui.separator();
+                    ui.strong(format!("3D Rulers ({})", self.active_measurements.len()));
+                    let mut remove_ruler: Option<usize> = None;
+                    egui::ScrollArea::vertical()
+                        .id_salt("active_rulers_scroll")
+                        .max_height(95.0)
+                        .show(ui, |ui| {
+                            for (i, m) in self.active_measurements.iter().enumerate() {
+                                ui.horizontal(|ui| {
+                                    if ui.small_button("X").clicked() {
+                                        remove_ruler = Some(i);
+                                    }
+                                    let d = m.delta_mm();
+                                    ui.colored_label(
+                                        m.color.ui_text_color(dark_mode),
+                                        egui::RichText::new(m.formatted_label()).strong().small(),
+                                    )
+                                    .on_hover_text(format!(
+                                        "ΔX {:.2}, ΔY {:.2}, ΔZ {:.2} mm",
+                                        d[0], d[1], d[2]
+                                    ));
+                                });
+                            }
+                        });
+                    if let Some(ri) = remove_ruler {
+                        self.active_measurements.remove(ri);
                     }
                 }
 
                 ui.separator();
-                let cap_heading = if self.active_annotations.is_empty() {
-                    "Capture View Bookmark + Screenshot"
-                } else {
+                let has_overlays =
+                    !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
+                ui.strong(if has_overlays {
                     "Capture Annotated View + Screenshot"
-                };
-                ui.strong(cap_heading);
+                } else {
+                    "Capture View Bookmark + Screenshot"
+                });
                 ui.add(
                     egui::TextEdit::singleline(&mut self.bookmark_label)
                         .desired_width(f32::INFINITY)
-                        .hint_text("Label (e.g. Buttress edges / Arm holes)"),
+                        .hint_text("Label (e.g. Underside fillet check)"),
                 );
                 ui.add(
                     egui::TextEdit::singleline(&mut self.bookmark_note)
                         .desired_width(f32::INFINITY)
                         .hint_text("Short note for this view..."),
                 );
-                let cap_btn_lbl = if self.active_annotations.is_empty() {
+                let cap_btn_lbl = if !has_overlays {
                     "Capture Current 3D View".to_string()
                 } else {
                     format!(
-                        "Capture Annotated View ({} mark{})",
+                        "Capture Annotated View ({} mark{}, {} ruler{})",
                         self.active_annotations.len(),
-                        if self.active_annotations.len() == 1 { "" } else { "s" }
+                        if self.active_annotations.len() == 1 { "" } else { "s" },
+                        self.active_measurements.len(),
+                        if self.active_measurements.len() == 1 { "" } else { "s" },
                     )
                 };
-                let cap_clicked = if self.active_annotations.is_empty() {
+                let cap_clicked = if !has_overlays {
                     ui.button(cap_btn_lbl).clicked()
                 } else {
                     let fill = egui::Color32::from_rgb(34, 139, 76);
@@ -1025,11 +1830,12 @@ impl eframe::App for PartReviewerApp {
                     .clicked()
                 };
                 if cap_clicked {
-                    self.trigger_bookmark_capture(None);
+                    self.trigger_bookmark_capture(None, None, None, None, true, None);
                 }
 
                 ui.separator();
-                let mut restore_bm: Option<(CameraState, Vec<Annotation>)> = None;
+                let mut restore_bm: Option<(CameraState, Vec<Annotation>, Vec<Measurement3D>)> =
+                    None;
                 let mut delete_bm: Option<usize> = None;
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     if let Some(entry) = self.manifest.parts.get(&stem) {
@@ -1039,13 +1845,18 @@ impl eframe::App for PartReviewerApp {
                                 ui.group(|ui| {
                                     ui.horizontal(|ui| {
                                         if ui.button(&bm.label).clicked() {
-                                            restore_bm = Some((bm.camera, bm.annotations.clone()));
+                                            restore_bm = Some((
+                                                bm.camera,
+                                                bm.annotations.clone(),
+                                                bm.measurements.clone(),
+                                            ));
                                         }
-                                        if !bm.annotations.is_empty() {
+                                        if !bm.annotations.is_empty() || !bm.measurements.is_empty()
+                                        {
                                             ui.small(format!(
-                                                "({} mark{})",
+                                                "({}m, {}r)",
                                                 bm.annotations.len(),
-                                                if bm.annotations.len() == 1 { "" } else { "s" }
+                                                bm.measurements.len()
                                             ));
                                         }
                                         if ui.small_button("X").clicked() {
@@ -1056,17 +1867,20 @@ impl eframe::App for PartReviewerApp {
                                         ui.label(&bm.note);
                                     }
                                     for (mi, ann) in bm.annotations.iter().enumerate() {
+                                        let who = if ann.author == "ai" { "[AI] " } else { "" };
                                         let summary = if ann.note.trim().is_empty() {
                                             format!(
-                                                "#{} {} {}",
+                                                "#{} {}{} {}",
                                                 mi + 1,
+                                                who,
                                                 ann.color.name(),
                                                 ann.kind.shape_name()
                                             )
                                         } else {
                                             format!(
-                                                "#{} {} {}: {}",
+                                                "#{} {}{} {}: {}",
                                                 mi + 1,
+                                                who,
                                                 ann.color.name(),
                                                 ann.kind.shape_name(),
                                                 ann.note.trim()
@@ -1075,6 +1889,16 @@ impl eframe::App for PartReviewerApp {
                                         ui.colored_label(
                                             ann.color.ui_text_color(dark_mode),
                                             egui::RichText::new(summary).small(),
+                                        );
+                                    }
+                                    for m in &bm.measurements {
+                                        ui.colored_label(
+                                            m.color.ui_text_color(dark_mode),
+                                            egui::RichText::new(format!(
+                                                "Ruler: {}",
+                                                m.formatted_label()
+                                            ))
+                                            .small(),
                                         );
                                     }
                                     if let Some(s) = &bm.screenshot {
@@ -1097,9 +1921,11 @@ impl eframe::App for PartReviewerApp {
                     }
                 });
 
-                if let Some((cam, anns)) = restore_bm {
-                    self.camera = cam;
+                if let Some((cam, anns, meas)) = restore_bm {
+                    self.set_camera_target(cam, false);
                     self.active_annotations = anns;
+                    self.active_measurements = meas;
+                    self.selected_annotation = None;
                     self.annotations_unsaved = false;
                 }
                 if let Some(idx) = delete_bm {
@@ -1119,23 +1945,120 @@ impl eframe::App for PartReviewerApp {
                 let rect = ui.available_rect_before_wrap();
                 let response = ui.allocate_rect(rect, egui::Sense::click_and_drag());
                 let shift_held = ui.input(|i| i.modifiers.shift);
+                let aspect = (rect.width() / rect.height().max(1.0)).max(0.05);
+                let cam_proj_pre = CameraProjection::from_camera(self.camera, aspect);
 
-                if self.markup_tool != MarkupTool::Orbit && !shift_held && response.hovered() {
-                    ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+                if response.hovered() {
+                    match self.markup_tool {
+                        MarkupTool::Circle | MarkupTool::Freehand | MarkupTool::Arrow | MarkupTool::Ruler
+                            if !shift_held =>
+                        {
+                            ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+                        }
+                        MarkupTool::Select if !shift_held => {
+                            ctx.set_cursor_icon(egui::CursorIcon::Grab);
+                        }
+                        _ => {}
+                    }
                 }
 
-                // Primary drag: Orbit in Orbit mode (or Shift+drag in draw mode); Draw 3D-anchored annotation in Markup mode
-                let aspect = (rect.width() / rect.height().max(1.0)).max(0.05);
+                // Primary interaction depends on active tool (Shift+drag always orbits!)
                 if self.markup_tool == MarkupTool::Orbit || shift_held {
                     if response.dragged_by(egui::PointerButton::Primary) {
+                        self.camera_anim = None;
                         let delta = response.drag_delta();
                         self.camera.yaw -= delta.x * 0.01;
                         self.camera.pitch = (self.camera.pitch + delta.y * 0.01).clamp(-1.565, 1.565);
                     }
                     if self.markup_tool == MarkupTool::Orbit && response.double_clicked() {
-                        self.camera = CameraState::default();
+                        self.set_camera_target(CameraState::default(), false);
+                    }
+                } else if self.markup_tool == MarkupTool::Select {
+                    if response.clicked_by(egui::PointerButton::Primary) {
+                        if let Some(pos) = response.interact_pointer_pos() {
+                            self.selected_annotation = hit_test_annotations(
+                                &self.active_annotations,
+                                self.selected_annotation,
+                                &cam_proj_pre,
+                                rect,
+                                pos,
+                            )
+                            .map(|(idx, _)| idx);
+                        }
+                    }
+                    if response.drag_started_by(egui::PointerButton::Primary) {
+                        if let Some(pos) = response.interact_pointer_pos() {
+                            if let Some((idx, handle)) = hit_test_annotations(
+                                &self.active_annotations,
+                                self.selected_annotation,
+                                &cam_proj_pre,
+                                rect,
+                                pos,
+                            ) {
+                                self.selected_annotation = Some(idx);
+                                self.dragging_annotation = Some((idx, handle));
+                            } else {
+                                self.dragging_annotation = None;
+                            }
+                        }
+                    }
+                    if response.dragged_by(egui::PointerButton::Primary) {
+                        if let (Some((idx, handle)), Some(pos)) =
+                            (self.dragging_annotation, response.interact_pointer_pos())
+                        {
+                            if let Some(ann) = self.active_annotations.get_mut(idx) {
+                                let norm = from_screen(rect, pos);
+                                apply_annotation_drag(
+                                    ann,
+                                    handle,
+                                    norm,
+                                    &cam_proj_pre,
+                                    self.current_mesh.as_ref(),
+                                );
+                                self.annotations_unsaved = true;
+                            }
+                        } else {
+                            // Dragging empty background in Select mode smoothly orbits!
+                            self.camera_anim = None;
+                            let delta = response.drag_delta();
+                            self.camera.yaw -= delta.x * 0.01;
+                            self.camera.pitch =
+                                (self.camera.pitch + delta.y * 0.01).clamp(-1.565, 1.565);
+                        }
+                    }
+                    if response.drag_stopped_by(egui::PointerButton::Primary) {
+                        self.dragging_annotation = None;
+                    }
+                } else if self.markup_tool == MarkupTool::Ruler {
+                    if response.clicked_by(egui::PointerButton::Primary) {
+                        if let (Some(pos), Some(mesh)) =
+                            (response.interact_pointer_pos(), self.current_mesh.as_ref())
+                        {
+                            let norm = from_screen(rect, pos);
+                            if let Some(pt3) =
+                                pick_surface_point(norm, &cam_proj_pre, Some(mesh), Vec3::ZERO)
+                            {
+                                if let Some(first) = self.ruler_first_pt.take() {
+                                    let m = Measurement3D::from_norm_points(
+                                        first,
+                                        pt3,
+                                        mesh,
+                                        String::new(),
+                                        self.markup_color,
+                                    );
+                                    self.status_toast = format!("Measured: {}", m.formatted_label());
+                                    self.active_measurements.push(m);
+                                    self.annotations_unsaved = true;
+                                } else {
+                                    self.ruler_first_pt = Some(pt3);
+                                    self.status_toast =
+                                        "Ruler: click second point on the 3D part...".to_string();
+                                }
+                            }
+                        }
                     }
                 } else {
+                    // Draw modes: Circle / Freehand / Arrow
                     if response.drag_started_by(egui::PointerButton::Primary) {
                         if let Some(pos) = response.interact_pointer_pos() {
                             let p = from_screen(rect, pos);
@@ -1143,12 +2066,14 @@ impl eframe::App for PartReviewerApp {
                                 MarkupTool::Circle => InProgressDrag::Ellipse { start: p, current: p },
                                 MarkupTool::Freehand => InProgressDrag::Freehand { points: vec![p] },
                                 MarkupTool::Arrow => InProgressDrag::Arrow { start: p, current: p },
-                                MarkupTool::Orbit => unreachable!(),
+                                _ => unreachable!(),
                             });
                         }
                     }
                     if response.dragged_by(egui::PointerButton::Primary) {
-                        if let (Some(drag), Some(pos)) = (self.in_progress_drag.as_mut(), response.interact_pointer_pos()) {
+                        if let (Some(drag), Some(pos)) =
+                            (self.in_progress_drag.as_mut(), response.interact_pointer_pos())
+                        {
                             let p = from_screen(rect, pos);
                             match drag {
                                 InProgressDrag::Ellipse { current, .. }
@@ -1171,24 +2096,25 @@ impl eframe::App for PartReviewerApp {
                     }
                     if response.drag_stopped_by(egui::PointerButton::Primary) {
                         if let Some(drag) = self.in_progress_drag.take() {
-                            let cam_proj = CameraProjection::from_camera(self.camera, aspect);
                             if let Some(ann) = drag.to_annotation(
-                                &cam_proj,
+                                &cam_proj_pre,
                                 self.current_mesh.as_ref(),
                                 self.markup_color,
                                 self.markup_stroke,
                             ) {
                                 self.active_annotations.push(ann);
+                                self.selected_annotation = Some(self.active_annotations.len() - 1);
                                 self.annotations_unsaved = true;
                             }
                         }
                     }
                 }
 
-                // Pan & Zoom work in every mode (right-drag pans, scroll zooms)
+                // Pan & Zoom work in every mode
                 if response.dragged_by(egui::PointerButton::Secondary)
                     || response.dragged_by(egui::PointerButton::Middle)
                 {
+                    self.camera_anim = None;
                     let delta = response.drag_delta();
                     let speed = self.camera.distance * 0.0015;
                     let cy = self.camera.yaw.cos();
@@ -1201,6 +2127,7 @@ impl eframe::App for PartReviewerApp {
                 if response.hovered() {
                     let scroll = ui.input(|i| i.raw_scroll_delta.y);
                     if scroll.abs() > 0.0 {
+                        self.camera_anim = None;
                         let factor = (-scroll * 0.002).exp();
                         self.camera.distance = (self.camera.distance * factor).clamp(0.4, 12.0);
                     }
@@ -1234,9 +2161,11 @@ impl eframe::App for PartReviewerApp {
                 let painter = ui.painter().with_clip_rect(rect);
                 painter.add(callback);
 
-                // Project 3D-anchored annotations through the live camera so they move & rotate with the part!
+                // Project 3D annotations & 3D rulers through the live camera
                 let cam_proj = CameraProjection::from_camera(self.camera, aspect);
                 for (i, ann) in self.active_annotations.iter().enumerate() {
+                    let is_sel = self.selected_annotation == Some(i)
+                        && self.markup_tool == MarkupTool::Select;
                     paint_annotation_egui(
                         &painter,
                         rect,
@@ -1244,6 +2173,7 @@ impl eframe::App for PartReviewerApp {
                         &cam_proj,
                         self.current_mesh.as_ref(),
                         Some(i + 1),
+                        is_sel,
                     );
                 }
                 if let Some(drag) = &self.in_progress_drag {
@@ -1260,24 +2190,59 @@ impl eframe::App for PartReviewerApp {
                             &cam_proj,
                             self.current_mesh.as_ref(),
                             Some(self.active_annotations.len() + 1),
+                            false,
                         );
+                    }
+                }
+                for m in &self.active_measurements {
+                    paint_measurement_egui(&painter, rect, m, &cam_proj);
+                }
+                // Live ruler preview from first clicked point to current cursor
+                if self.markup_tool == MarkupTool::Ruler {
+                    if let (Some(first), Some(pos), Some(mesh)) = (
+                        self.ruler_first_pt,
+                        response.hover_pos(),
+                        self.current_mesh.as_ref(),
+                    ) {
+                        let norm = from_screen(rect, pos);
+                        if let Some(second) = pick_surface_point(norm, &cam_proj, Some(mesh), first)
+                        {
+                            let preview = Measurement3D::from_norm_points(
+                                first,
+                                second,
+                                mesh,
+                                String::new(),
+                                self.markup_color,
+                            );
+                            paint_measurement_egui(&painter, rect, &preview, &cam_proj);
+                        }
                     }
                 }
 
                 // Bottom-left controls hint overlay
                 let hint = match self.markup_tool {
                     MarkupTool::Orbit => {
-                        "Drag: Orbit | Right-drag: Pan | Scroll: Zoom | 2/3/4: Circle/Highlight/Arrow | N/P: Next/Prev".to_string()
+                        "Drag: Orbit | Right-drag: Pan | Scroll: Zoom | 2/3/4: Mark | 5: Move/Edit | M: Ruler (mm/in) | N/P: Next/Prev".to_string()
+                    }
+                    MarkupTool::Select => {
+                        "MOVE/EDIT MODE: Click a mark to select | Drag mark/handle on 3D surface | Drag background: Orbit | Esc/1: Orbit".to_string()
+                    }
+                    MarkupTool::Ruler => {
+                        if self.ruler_first_pt.is_some() {
+                            "RULER MODE: Click 2nd 3D point to pin measurement (mm + in) | Esc: Cancel".to_string()
+                        } else {
+                            "RULER MODE: Click 1st 3D point on the part | Shift+drag: Orbit | Esc/1: Orbit".to_string()
+                        }
                     }
                     tool => {
                         let tname = match tool {
                             MarkupTool::Circle => "Circle",
                             MarkupTool::Freehand => "Highlight",
                             MarkupTool::Arrow => "Arrow",
-                            MarkupTool::Orbit => unreachable!(),
+                            _ => unreachable!(),
                         };
                         format!(
-                            "DRAW MODE ({} {}): Drag to mark in 3D | Shift+drag: Orbit | Ctrl+Z: Undo | Esc/1: Orbit",
+                            "DRAW MODE ({} {}): Drag to mark in 3D | Shift+drag: Orbit | 5: Move/Edit | Esc/1: Orbit",
                             self.markup_color.label(),
                             tname
                         )
@@ -1293,7 +2258,6 @@ impl eframe::App for PartReviewerApp {
                 );
             });
 
-        // Keep light repaint cadence so MCP focus commands are picked up promptly
-        ctx.request_repaint_after(Duration::from_millis(500));
+        ctx.request_repaint_after(Duration::from_millis(250));
     }
 }

@@ -1,4 +1,5 @@
 mod app;
+mod ipc;
 mod manifest;
 mod markup;
 mod mcp;
@@ -10,13 +11,24 @@ use std::path::PathBuf;
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if args.iter().any(|a| a == "--help" || a == "-h")
+        && args.first().map(|s| s.as_str()) != Some("ctl")
+    {
         println!(
-            "part-reviewer — Interactive 3D STL part reviewer (egui + OpenGL) & MCP bridge\n\n\
+            "part-reviewer — Interactive 3D STL part reviewer (egui + OpenGL), CLI remote & MCP bridge\n\n\
              USAGE:\n  \
                part-reviewer [MODEL_OR_STL_DIR]          Launch 3D GUI reviewer\n  \
+               part-reviewer ctl <command> [args...]     Drive a running GUI (camera, slice, 3D marks, ruler, agenda, capture)\n  \
                part-reviewer --mcp [MODEL_OR_STL_DIR]    Run stdio MCP JSON-RPC 2.0 server\n"
         );
+        return Ok(());
+    }
+
+    if args.first().map(|s| s.as_str()) == Some("ctl") {
+        if let Err(e) = ipc::run_ctl(&args[1..]) {
+            eprintln!("part-reviewer ctl error: {e}");
+            std::process::exit(1);
+        }
         return Ok(());
     }
 

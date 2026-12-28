@@ -1,4 +1,4 @@
-use crate::markup::Annotation;
+use crate::markup::{Annotation, Measurement3D};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -56,6 +56,8 @@ pub struct ViewBookmark {
     pub screenshot: Option<String>,
     #[serde(default)]
     pub annotations: Vec<Annotation>,
+    #[serde(default)]
+    pub measurements: Vec<Measurement3D>,
     pub created_at: String,
 }
 
@@ -64,6 +66,29 @@ pub struct AgentNote {
     pub author: String,
     pub message: String,
     pub created_at: String,
+}
+
+/// One step in a guided AI/human review walkthrough agenda.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgendaItem {
+    pub title: String,
+    pub part_name: String,
+    #[serde(default)]
+    pub talking_points: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera: Option<CameraState>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slice_axis: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slice_pos: Option<f32>,
+    #[serde(default)]
+    pub slice_flip: bool,
+    #[serde(default)]
+    pub annotations: Vec<Annotation>,
+    #[serde(default)]
+    pub measurements: Vec<Measurement3D>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -87,9 +112,11 @@ pub struct ReviewManifest {
     pub stl_dir: String,
     pub updated_at: String,
     pub parts: BTreeMap<String, PartReview>,
+    #[serde(default)]
+    pub agenda: Vec<AgendaItem>,
 }
 
-/// Optional live-focus command written by MCP `focus_part` and consumed by the running GUI.
+/// Legacy file-based focus command (kept for backwards compatibility alongside live TCP IPC).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FocusCommand {
     pub part_name: String,
@@ -106,6 +133,7 @@ impl ReviewManifest {
             stl_dir: stl_dir.to_string_lossy().into_owned(),
             updated_at: Utc::now().to_rfc3339(),
             parts: BTreeMap::new(),
+            agenda: Vec::new(),
         }
     }
 
@@ -128,6 +156,10 @@ impl ReviewManifest {
 
     pub fn command_path(model_dir: &Path) -> PathBuf {
         Self::review_dir(model_dir).join(".review-command.json")
+    }
+
+    pub fn ipc_info_path(model_dir: &Path) -> PathBuf {
+        Self::review_dir(model_dir).join(".reviewer-ipc.json")
     }
 
     pub fn load_or_create(model_dir: &Path, stl_dir: &Path) -> Self {
@@ -166,6 +198,23 @@ impl ReviewManifest {
             total, approved, needs_fix, pending
         ));
 
+        if !self.agenda.is_empty() {
+            out.push_str("## Walkthrough Agenda\n\n");
+            for (i, item) in self.agenda.iter().enumerate() {
+                out.push_str(&format!(
+                    "{}. **{}** (`{}`)",
+                    i + 1,
+                    item.title,
+                    item.part_name
+                ));
+                if !item.talking_points.trim().is_empty() {
+                    out.push_str(&format!(" — {}", item.talking_points.trim()));
+                }
+                out.push('\n');
+            }
+            out.push('\n');
+        }
+
         let mut sections = [
             (ReviewStatus::NeedsFix, "## Action Items — Needs Fix"),
             (ReviewStatus::Pending, "## Pending Review"),
@@ -186,13 +235,19 @@ impl ReviewManifest {
             out.push_str("\n\n");
             for p in items {
                 out.push_str(&format!(
-                    "### `{}` ({:.1} × {:.1} × {:.1} mm)\n",
-                    p.part_name, p.bbox_mm[0], p.bbox_mm[1], p.bbox_mm[2]
+                    "### `{}` ({:.1} × {:.1} × {:.1} mm / {:.2} × {:.2} × {:.2} in)\n",
+                    p.part_name,
+                    p.bbox_mm[0],
+                    p.bbox_mm[1],
+                    p.bbox_mm[2],
+                    p.bbox_mm[0] / 25.4,
+                    p.bbox_mm[1] / 25.4,
+                    p.bbox_mm[2] / 25.4,
                 ));
                 if !p.notes.trim().is_empty() {
-                    out.push_str("\n");
+                    out.push('\n');
                     out.push_str(p.notes.trim());
-                    out.push_str("\n");
+                    out.push('\n');
                 }
                 if !p.bookmarks.is_empty() {
                     out.push_str("\n**View Bookmarks:**\n");
@@ -212,24 +267,48 @@ impl ReviewManifest {
                                     .anchor_mm
                                     .map(|p| format!(" @ ({:.1}, {:.1}, {:.1}) mm", p[0], p[1], p[2]))
                                     .unwrap_or_default();
+                                let who = if ann.author.is_empty() || ann.author == "user" {
+                                    ""
+                                } else {
+                                    " [AI]"
+                                };
+                                let res = if ann.resolved { " [RESOLVED]" } else { "" };
                                 if ann.note.trim().is_empty() {
                                     out.push_str(&format!(
-                                        "  - Mark #{} ({} {}{})\n",
+                                        "  - Mark #{}{}{} ({} {}{})\n",
                                         i + 1,
+                                        who,
+                                        res,
                                         ann.color.name(),
                                         ann.kind.shape_name(),
                                         loc
                                     ));
                                 } else {
                                     out.push_str(&format!(
-                                        "  - Mark #{} ({} {}{}): {}\n",
+                                        "  - Mark #{}{}{} ({} {}{}): {}\n",
                                         i + 1,
+                                        who,
+                                        res,
                                         ann.color.name(),
                                         ann.kind.shape_name(),
                                         loc,
                                         ann.note.trim()
                                     ));
                                 }
+                            }
+                        }
+                        if !bm.measurements.is_empty() {
+                            for m in &bm.measurements {
+                                out.push_str(&format!(
+                                    "  - Ruler: {} (from ({:.1}, {:.1}, {:.1}) to ({:.1}, {:.1}, {:.1}) mm)\n",
+                                    m.formatted_label(),
+                                    m.start_mm[0],
+                                    m.start_mm[1],
+                                    m.start_mm[2],
+                                    m.end_mm[0],
+                                    m.end_mm[1],
+                                    m.end_mm[2],
+                                ));
                             }
                         }
                         if let Some(s) = bm.screenshot.as_deref() {
@@ -252,8 +331,6 @@ impl ReviewManifest {
 }
 
 /// Resolve a user-provided directory into (model_dir, stl_dir).
-/// If `dir/stl` exists and contains `.stl` files, returns `(dir, dir/stl)`.
-/// Otherwise if `dir` itself contains `.stl` files, returns `(dir.parent().unwrap_or(dir), dir)`.
 pub fn resolve_model_dirs(input: &Path) -> (PathBuf, PathBuf) {
     let stl_sub = input.join("stl");
     if stl_sub.is_dir() && has_stl_files(&stl_sub) {
@@ -315,7 +392,6 @@ pub fn discover_model_folders(root: &Path) -> Vec<PathBuf> {
             if p.is_dir() && has_stl_files(&p.join("stl")) {
                 found.push(p);
             } else if p.is_dir() {
-                // One level deeper (e.g., governors/watt-flyball/stl)
                 if let Ok(sub) = fs::read_dir(&p) {
                     for s in sub.filter_map(|e| e.ok()) {
                         let sp = s.path();
