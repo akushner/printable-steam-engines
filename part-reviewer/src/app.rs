@@ -3,7 +3,8 @@ use crate::manifest::{
     PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
 };
 use crate::markup::{
-    from_screen, paint_annotation_egui, Annotation, MarkupColor, MarkupKind, MarkupTool,
+    build_arrow_3d, build_ellipse_3d, build_freehand_3d, from_screen, paint_annotation_egui,
+    Annotation, CameraProjection, MarkupColor, MarkupTool,
 };
 use crate::mesh::LoadedMesh;
 use crate::renderer::{CaptureRequest, GlRenderer, RenderOptions, SliceAxis};
@@ -88,51 +89,22 @@ enum InProgressDrag {
 }
 
 impl InProgressDrag {
-    fn to_annotation(&self, color: MarkupColor, stroke_width: f32) -> Option<Annotation> {
+    fn to_annotation(
+        &self,
+        proj: &CameraProjection,
+        mesh: Option<&LoadedMesh>,
+        color: MarkupColor,
+        stroke_width: f32,
+    ) -> Option<Annotation> {
         match self {
             InProgressDrag::Ellipse { start, current } => {
-                let cx = 0.5 * (start[0] + current[0]);
-                let cy = 0.5 * (start[1] + current[1]);
-                let rx = 0.5 * (current[0] - start[0]).abs();
-                let ry = 0.5 * (current[1] - start[1]).abs();
-                if rx < 0.004 && ry < 0.004 {
-                    return None;
-                }
-                Some(Annotation::new(
-                    color,
-                    MarkupKind::Ellipse {
-                        center: [cx, cy],
-                        radii: [rx.max(0.006), ry.max(0.006)],
-                    },
-                    stroke_width,
-                ))
+                build_ellipse_3d(*start, *current, proj, mesh, color, stroke_width)
             }
             InProgressDrag::Freehand { points } => {
-                if points.len() < 2 {
-                    return None;
-                }
-                Some(Annotation::new(
-                    color,
-                    MarkupKind::Freehand {
-                        points: points.clone(),
-                    },
-                    stroke_width,
-                ))
+                build_freehand_3d(points, proj, mesh, color, stroke_width)
             }
             InProgressDrag::Arrow { start, current } => {
-                let dx = current[0] - start[0];
-                let dy = current[1] - start[1];
-                if (dx * dx + dy * dy).sqrt() < 0.008 {
-                    return None;
-                }
-                Some(Annotation::new(
-                    color,
-                    MarkupKind::Arrow {
-                        start: *start,
-                        end: *current,
-                    },
-                    stroke_width,
-                ))
+                build_arrow_3d(*start, *current, proj, mesh, color, stroke_width)
             }
         }
     }
@@ -1146,19 +1118,21 @@ impl eframe::App for PartReviewerApp {
             .show(ctx, |ui| {
                 let rect = ui.available_rect_before_wrap();
                 let response = ui.allocate_rect(rect, egui::Sense::click_and_drag());
+                let shift_held = ui.input(|i| i.modifiers.shift);
 
-                if self.markup_tool != MarkupTool::Orbit && response.hovered() {
+                if self.markup_tool != MarkupTool::Orbit && !shift_held && response.hovered() {
                     ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
                 }
 
-                // Primary drag: Orbit in Orbit mode, Draw annotation in Markup mode
-                if self.markup_tool == MarkupTool::Orbit {
+                // Primary drag: Orbit in Orbit mode (or Shift+drag in draw mode); Draw 3D-anchored annotation in Markup mode
+                let aspect = (rect.width() / rect.height().max(1.0)).max(0.05);
+                if self.markup_tool == MarkupTool::Orbit || shift_held {
                     if response.dragged_by(egui::PointerButton::Primary) {
                         let delta = response.drag_delta();
                         self.camera.yaw -= delta.x * 0.01;
                         self.camera.pitch = (self.camera.pitch + delta.y * 0.01).clamp(-1.565, 1.565);
                     }
-                    if response.double_clicked() {
+                    if self.markup_tool == MarkupTool::Orbit && response.double_clicked() {
                         self.camera = CameraState::default();
                     }
                 } else {
@@ -1197,7 +1171,13 @@ impl eframe::App for PartReviewerApp {
                     }
                     if response.drag_stopped_by(egui::PointerButton::Primary) {
                         if let Some(drag) = self.in_progress_drag.take() {
-                            if let Some(ann) = drag.to_annotation(self.markup_color, self.markup_stroke) {
+                            let cam_proj = CameraProjection::from_camera(self.camera, aspect);
+                            if let Some(ann) = drag.to_annotation(
+                                &cam_proj,
+                                self.current_mesh.as_ref(),
+                                self.markup_color,
+                                self.markup_stroke,
+                            ) {
                                 self.active_annotations.push(ann);
                                 self.annotations_unsaved = true;
                             }
@@ -1254,16 +1234,31 @@ impl eframe::App for PartReviewerApp {
                 let painter = ui.painter().with_clip_rect(rect);
                 painter.add(callback);
 
-                // Paint saved/active annotations + live stroke preview over the 3D viewport
+                // Project 3D-anchored annotations through the live camera so they move & rotate with the part!
+                let cam_proj = CameraProjection::from_camera(self.camera, aspect);
                 for (i, ann) in self.active_annotations.iter().enumerate() {
-                    paint_annotation_egui(&painter, rect, ann, Some(i + 1));
+                    paint_annotation_egui(
+                        &painter,
+                        rect,
+                        ann,
+                        &cam_proj,
+                        self.current_mesh.as_ref(),
+                        Some(i + 1),
+                    );
                 }
                 if let Some(drag) = &self.in_progress_drag {
-                    if let Some(preview) = drag.to_annotation(self.markup_color, self.markup_stroke) {
+                    if let Some(preview) = drag.to_annotation(
+                        &cam_proj,
+                        self.current_mesh.as_ref(),
+                        self.markup_color,
+                        self.markup_stroke,
+                    ) {
                         paint_annotation_egui(
                             &painter,
                             rect,
                             &preview,
+                            &cam_proj,
+                            self.current_mesh.as_ref(),
                             Some(self.active_annotations.len() + 1),
                         );
                     }
@@ -1282,7 +1277,7 @@ impl eframe::App for PartReviewerApp {
                             MarkupTool::Orbit => unreachable!(),
                         };
                         format!(
-                            "DRAW MODE ({} {}): Drag to mark | Ctrl+Z: Undo | Esc/1: Orbit | Click 'Save Annotated View' when done",
+                            "DRAW MODE ({} {}): Drag to mark in 3D | Shift+drag: Orbit | Ctrl+Z: Undo | Esc/1: Orbit",
                             self.markup_color.label(),
                             tname
                         )

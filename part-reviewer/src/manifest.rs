@@ -208,19 +208,25 @@ impl ReviewManifest {
                         ));
                         if !bm.annotations.is_empty() {
                             for (i, ann) in bm.annotations.iter().enumerate() {
+                                let loc = ann
+                                    .anchor_mm
+                                    .map(|p| format!(" @ ({:.1}, {:.1}, {:.1}) mm", p[0], p[1], p[2]))
+                                    .unwrap_or_default();
                                 if ann.note.trim().is_empty() {
                                     out.push_str(&format!(
-                                        "  - Mark #{} ({} {})\n",
-                                        i + 1,
-                                        ann.color.name(),
-                                        ann.kind.shape_name()
-                                    ));
-                                } else {
-                                    out.push_str(&format!(
-                                        "  - Mark #{} ({} {}): {}\n",
+                                        "  - Mark #{} ({} {}{})\n",
                                         i + 1,
                                         ann.color.name(),
                                         ann.kind.shape_name(),
+                                        loc
+                                    ));
+                                } else {
+                                    out.push_str(&format!(
+                                        "  - Mark #{} ({} {}{}): {}\n",
+                                        i + 1,
+                                        ann.color.name(),
+                                        ann.kind.shape_name(),
+                                        loc,
                                         ann.note.trim()
                                     ));
                                 }

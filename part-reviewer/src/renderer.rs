@@ -1,7 +1,7 @@
 use crate::manifest::CameraState;
-use crate::markup::{composite_annotations, Annotation};
+use crate::markup::{composite_annotations, Annotation, CameraProjection};
 use crate::mesh::LoadedMesh;
-use glam::{Mat4, Vec3};
+use glam::Mat4;
 use glow::HasContext;
 use std::path::PathBuf;
 
@@ -255,30 +255,10 @@ impl GlRenderer {
             return;
         }
         let aspect = vw as f32 / vh as f32;
-        let cam = opts.camera;
-        let target = Vec3::from_array(cam.pan);
-        let cp = cam.pitch.cos();
-        let sp = cam.pitch.sin();
-        let cy = cam.yaw.cos();
-        let sy = cam.yaw.sin();
-        // Z-up CAD convention: yaw=0 looks from -Y toward +Y; pitch=+pi/2 looks straight down from +Z
-        let eye = target + Vec3::new(sy * cp, -cy * cp, sp) * cam.distance.max(0.2);
-        let up = if sp.abs() > 0.995 {
-            Vec3::new(-sy * sp.signum(), cy * sp.signum(), 0.0)
-        } else {
-            Vec3::Z
-        };
-
-        let view = Mat4::look_at_rh(eye, target, up);
-        let proj = if cam.ortho {
-            let half_h = cam.distance * 0.45;
-            let half_w = half_h * aspect;
-            Mat4::orthographic_rh(-half_w, half_w, -half_h, half_h, 0.05, 50.0)
-        } else {
-            Mat4::perspective_rh(40.0_f32.to_radians(), aspect, 0.05, 50.0)
-        };
+        let cam_proj = CameraProjection::from_camera(opts.camera, aspect);
+        let eye = cam_proj.eye;
         let model = Mat4::IDENTITY;
-        let mvp = proj * view * model;
+        let mvp = cam_proj.vp * model;
 
         unsafe {
             gl.enable(glow::SCISSOR_TEST);
@@ -347,7 +327,7 @@ impl GlRenderer {
             }
 
             if let Some(req) = self.pending_capture.take() {
-                let res = capture_viewport_png(gl, vx, vy, vw, vh, &req.path, &req.annotations);
+                let res = capture_viewport_png(gl, vx, vy, vw, vh, &req.path, &req.annotations, &cam_proj);
                 self.last_capture_result = Some(res);
             }
 
@@ -376,6 +356,7 @@ unsafe fn capture_viewport_png(
     vh: i32,
     path: &PathBuf,
     annotations: &[Annotation],
+    cam_proj: &CameraProjection,
 ) -> Result<PathBuf, String> {
     let w = vw as usize;
     let h = vh as usize;
@@ -403,7 +384,7 @@ unsafe fn capture_viewport_png(
     }
     let mut img = image::RgbaImage::from_raw(vw as u32, vh as u32, flipped)
         .ok_or_else(|| "failed to build RGBA image".to_string())?;
-    composite_annotations(&mut img, annotations);
+    composite_annotations(&mut img, annotations, cam_proj);
     img.save(path).map_err(|e| format!("save PNG: {e}"))?;
     Ok(path.clone())
 }

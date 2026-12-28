@@ -1,6 +1,100 @@
+use crate::manifest::CameraState;
+use crate::mesh::LoadedMesh;
 use eframe::egui;
+use glam::{Mat4, Vec3, Vec4};
 use image::{Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
+
+/// Shared camera math matching the OpenGL renderer 1-to-1 so 3D annotations stay locked to the part.
+#[derive(Debug, Clone, Copy)]
+pub struct CameraProjection {
+    pub eye: Vec3,
+    pub forward: Vec3,
+    pub vp: Mat4,
+    pub inv_vp: Mat4,
+    pub ortho: bool,
+}
+
+impl CameraProjection {
+    pub fn from_camera(cam: CameraState, aspect: f32) -> Self {
+        let aspect = aspect.max(0.05);
+        let target = Vec3::from_array(cam.pan);
+        let cp = cam.pitch.cos();
+        let sp = cam.pitch.sin();
+        let cy = cam.yaw.cos();
+        let sy = cam.yaw.sin();
+        // Z-up CAD convention: yaw=0 looks from -Y toward +Y; pitch=+pi/2 looks straight down from +Z
+        let eye = target + Vec3::new(sy * cp, -cy * cp, sp) * cam.distance.max(0.2);
+        let forward = (target - eye).normalize_or_zero();
+        let up = if sp.abs() > 0.995 {
+            Vec3::new(-sy * sp.signum(), cy * sp.signum(), 0.0)
+        } else {
+            Vec3::Z
+        };
+
+        let view = Mat4::look_at_rh(eye, target, up);
+        let proj = if cam.ortho {
+            let half_h = cam.distance * 0.45;
+            let half_w = half_h * aspect;
+            Mat4::orthographic_rh(-half_w, half_w, -half_h, half_h, 0.05, 50.0)
+        } else {
+            Mat4::perspective_rh(40.0_f32.to_radians(), aspect, 0.05, 50.0)
+        };
+        let vp = proj * view;
+        let inv_vp = vp.inverse();
+        Self {
+            eye,
+            forward,
+            vp,
+            inv_vp,
+            ortho: cam.ortho,
+        }
+    }
+
+    /// Project a 3D world point (normalized mesh space) to viewport-normalized `[0..1, 0..1]` coords.
+    pub fn project_to_norm(&self, world: Vec3) -> Option<[f32; 2]> {
+        let clip: Vec4 = self.vp * world.extend(1.0);
+        if clip.w <= 1e-4 {
+            return None;
+        }
+        let ndc = clip.truncate() / clip.w;
+        Some([0.5 * (ndc.x + 1.0), 0.5 * (1.0 - ndc.y)])
+    }
+
+    /// Unproject a viewport-normalized `[0..1, 0..1]` point into a 3D ray `(origin, unit_dir)`.
+    /// Works identically for both perspective and orthographic cameras.
+    pub fn unproject_ray(&self, norm: [f32; 2]) -> (Vec3, Vec3) {
+        let ndc_x = norm[0] * 2.0 - 1.0;
+        let ndc_y = 1.0 - norm[1] * 2.0;
+        let p_near = self.inv_vp.project_point3(Vec3::new(ndc_x, ndc_y, -1.0));
+        let p_far = self.inv_vp.project_point3(Vec3::new(ndc_x, ndc_y, 1.0));
+        let dir = (p_far - p_near).normalize_or_zero();
+        (p_near, dir)
+    }
+
+    /// Ray origin used for occlusion testing toward a 3D world point (handles orthographic views cleanly).
+    pub fn view_origin_for_point(&self, world: Vec3) -> Vec3 {
+        if self.ortho {
+            world - self.forward * 10.0
+        } else {
+            self.eye
+        }
+    }
+}
+
+/// Intersect ray `(ro, rd)` with plane `(plane_pt, plane_n)`.
+fn ray_plane(ro: Vec3, rd: Vec3, plane_pt: Vec3, plane_n: Vec3) -> Option<Vec3> {
+    let denom = rd.dot(plane_n);
+    if denom.abs() < 1e-5 {
+        return None;
+    }
+    let t = (plane_pt - ro).dot(plane_n) / denom;
+    if t > 0.0 {
+        Some(ro + rd * t)
+    } else {
+        None
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -61,6 +155,11 @@ impl MarkupColor {
         egui::Color32::from_rgb(r, g, b)
     }
 
+    pub fn color32_alpha(self, alpha: u8) -> egui::Color32 {
+        let [r, g, b] = self.rgb();
+        egui::Color32::from_rgba_unmultiplied(r, g, b, alpha)
+    }
+
     /// Readable badge text color on top of this swatch color.
     pub fn text_on_swatch(self) -> egui::Color32 {
         match self {
@@ -104,16 +203,31 @@ pub enum MarkupTool {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "shape", rename_all = "snake_case")]
 pub enum MarkupKind {
-    /// Ellipse/circle in normalized viewport coords ([0..1], [0..1]).
+    /// 3D world-space ellipse anchored to the mesh surface (follows orbit, pan, and zoom!).
+    Ellipse3D {
+        center: [f32; 3],
+        axis_u: [f32; 3],
+        axis_v: [f32; 3],
+    },
+    /// 3D world-space freehand highlight polyline hugging the mesh surface.
+    Freehand3D {
+        points: Vec<[f32; 3]>,
+    },
+    /// 3D world-space arrow anchored to the mesh surface.
+    Arrow3D {
+        start: [f32; 3],
+        end: [f32; 3],
+    },
+    /// Legacy 2D viewport-space ellipse (kept for backwards compatibility with older manifests).
     Ellipse {
         center: [f32; 2],
         radii: [f32; 2],
     },
-    /// Freehand highlight/circle polyline in normalized viewport coords.
+    /// Legacy 2D viewport-space freehand highlight.
     Freehand {
         points: Vec<[f32; 2]>,
     },
-    /// Arrow pointing from `start` toward `end` in normalized viewport coords.
+    /// Legacy 2D viewport-space arrow.
     Arrow {
         start: [f32; 2],
         end: [f32; 2],
@@ -123,44 +237,36 @@ pub enum MarkupKind {
 impl MarkupKind {
     pub fn shape_name(&self) -> &'static str {
         match self {
-            MarkupKind::Ellipse { .. } => "circle",
-            MarkupKind::Freehand { .. } => "highlight",
-            MarkupKind::Arrow { .. } => "arrow",
+            MarkupKind::Ellipse3D { .. } | MarkupKind::Ellipse { .. } => "circle",
+            MarkupKind::Freehand3D { .. } | MarkupKind::Freehand { .. } => "highlight",
+            MarkupKind::Arrow3D { .. } | MarkupKind::Arrow { .. } => "arrow",
         }
     }
 
-    /// Anchor point (normalized [0..1]) for placing a numbered callout badge.
-    pub fn badge_anchor(&self) -> [f32; 2] {
+    /// Representative 3D anchor point (normalized mesh space) for occlusion checking & mm readout.
+    pub fn world_anchor(&self) -> Option<Vec3> {
         match self {
-            MarkupKind::Ellipse { center, radii } => {
-                let diag = std::f32::consts::FRAC_1_SQRT_2;
-                [
-                    (center[0] + radii[0] * diag).clamp(0.02, 0.98),
-                    (center[1] - radii[1] * diag).clamp(0.02, 0.98),
-                ]
-            }
-            MarkupKind::Freehand { points } => {
+            MarkupKind::Ellipse3D { center, .. } => Some(Vec3::from_array(*center)),
+            MarkupKind::Freehand3D { points } => {
                 if points.is_empty() {
-                    return [0.5, 0.5];
+                    return None;
                 }
-                // Pick topmost-rightmost point so badge sits cleanly on the loop
-                let mut best = points[0];
-                for &p in points {
-                    if p[1] < best[1] || ((p[1] - best[1]).abs() < 0.01 && p[0] > best[0]) {
-                        best = p;
-                    }
+                let mut sum = Vec3::ZERO;
+                for p in points {
+                    sum += Vec3::from_array(*p);
                 }
-                [best[0].clamp(0.02, 0.98), best[1].clamp(0.02, 0.98)]
+                Some(sum / points.len() as f32)
             }
-            MarkupKind::Arrow { start, .. } => {
-                [start[0].clamp(0.02, 0.98), start[1].clamp(0.02, 0.98)]
+            MarkupKind::Arrow3D { end, .. } => Some(Vec3::from_array(*end)),
+            MarkupKind::Ellipse { .. } | MarkupKind::Freehand { .. } | MarkupKind::Arrow { .. } => {
+                None
             }
         }
     }
 }
 
 fn default_stroke_width() -> f32 {
-    3.5
+    3.8
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -171,16 +277,351 @@ pub struct Annotation {
     pub stroke_width: f32,
     #[serde(default)]
     pub note: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor_mm: Option<[f32; 3]>,
 }
 
 impl Annotation {
-    pub fn new(color: MarkupColor, kind: MarkupKind, stroke_width: f32) -> Self {
+    pub fn new(color: MarkupColor, kind: MarkupKind, stroke_width: f32, mesh: Option<&LoadedMesh>) -> Self {
+        let anchor_mm = match (mesh, kind.world_anchor()) {
+            (Some(m), Some(w)) => Some(m.to_mm(w)),
+            _ => None,
+        };
         Self {
             color,
             kind,
             stroke_width,
             note: String::new(),
+            anchor_mm,
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3D surface-anchored construction from viewport drags
+// ---------------------------------------------------------------------------
+
+const SURFACE_LIFT: f32 = 0.008;
+
+/// Build a 3D ellipse anchored to the mesh surface.
+/// - If circling a flat face or a hole on a flat face, snaps flush onto that face plane.
+/// - If circling a lug/corner/grazing edge, anchors at the 3D hit depth facing the drawing camera
+///   so the circle still moves, rotates, and scales in 3D with the part.
+pub fn build_ellipse_3d(
+    start_norm: [f32; 2],
+    end_norm: [f32; 2],
+    proj: &CameraProjection,
+    mesh: Option<&LoadedMesh>,
+    color: MarkupColor,
+    stroke_width: f32,
+) -> Option<Annotation> {
+    let cx = 0.5 * (start_norm[0] + end_norm[0]);
+    let cy = 0.5 * (start_norm[1] + end_norm[1]);
+    let rx = 0.5 * (end_norm[0] - start_norm[0]).abs();
+    let ry = 0.5 * (end_norm[1] - start_norm[1]).abs();
+    if rx < 0.004 && ry < 0.004 {
+        return None;
+    }
+    let rx = rx.max(0.006);
+    let ry = ry.max(0.006);
+
+    let (c_ro, c_rd) = proj.unproject_ray([cx, cy]);
+    let view_n = (-proj.forward).normalize_or_zero();
+
+    let (plane_pt, plane_n) = if let Some(m) = mesh {
+        let center_hit = m.raycast(c_ro, c_rd);
+
+        // Sample 8 perimeter points so circling an open hole (empty center!) still locks onto the hole rim!
+        let mut perim_hits: Vec<(Vec3, Vec3, f32)> = Vec::with_capacity(8);
+        for k in 0..8 {
+            let a = (k as f32 / 8.0) * std::f32::consts::TAU;
+            let (ro, rd) = proj.unproject_ray([cx + rx * a.cos(), cy + ry * a.sin()]);
+            if let Some(hit) = m.raycast(ro, rd) {
+                perim_hits.push(hit);
+            }
+        }
+
+        if let Some((hp, hn, _)) = center_hit {
+            // Check if the perimeter hits lie roughly on the same flat plane as the center hit
+            let on_face = hn.dot(view_n) > 0.42
+                && !perim_hits.is_empty()
+                && perim_hits
+                    .iter()
+                    .filter(|(p, n, _)| n.dot(hn) > 0.80 && (*p - hp).dot(hn).abs() < 0.06)
+                    .count()
+                    * 2
+                    >= perim_hits.len();
+            if on_face {
+                (hp + hn * SURFACE_LIFT, hn)
+            } else {
+                (hp + view_n * SURFACE_LIFT, view_n)
+            }
+        } else if !perim_hits.is_empty() {
+            // Center passed through a hole or off an edge -> anchor to the perimeter rim!
+            let mut avg_n = Vec3::ZERO;
+            let mut avg_p = Vec3::ZERO;
+            for (p, n, _) in &perim_hits {
+                avg_p += *p;
+                avg_n += *n;
+            }
+            avg_p /= perim_hits.len() as f32;
+            let avg_n_len = avg_n.length();
+            let avg_n_unit = if avg_n_len > 1e-4 {
+                avg_n / avg_n_len
+            } else {
+                view_n
+            };
+            // Are perimeter hits coplanar (e.g. circling a hole in a flat plate)?
+            let coplanar = perim_hits.len() >= 3
+                && avg_n_unit.dot(view_n) > 0.42
+                && perim_hits
+                    .iter()
+                    .all(|(p, n, _)| n.dot(avg_n_unit) > 0.80 && (*p - avg_p).dot(avg_n_unit).abs() < 0.06);
+            if coplanar {
+                (avg_p + avg_n_unit * SURFACE_LIFT, avg_n_unit)
+            } else {
+                // Circling a protruding lug or silhouette edge -> use median depth facing camera
+                let mut ts: Vec<f32> = perim_hits.iter().map(|h| h.2).collect();
+                ts.sort_by(|a, b| a.total_cmp(b));
+                let med_t = ts[ts.len() / 2];
+                let anchor = c_ro + c_rd * med_t;
+                (anchor + view_n * SURFACE_LIFT, view_n)
+            }
+        } else {
+            (Vec3::ZERO, view_n)
+        }
+    } else {
+        (Vec3::ZERO, view_n)
+    };
+
+    let center3 = ray_plane(c_ro, c_rd, plane_pt, plane_n).unwrap_or(plane_pt);
+    let (u_ro, u_rd) = proj.unproject_ray([cx + rx, cy]);
+    let (v_ro, v_rd) = proj.unproject_ray([cx, cy + ry]);
+    let pu = ray_plane(u_ro, u_rd, plane_pt, plane_n)?;
+    let pv = ray_plane(v_ro, v_rd, plane_pt, plane_n)?;
+
+    let axis_u = pu - center3;
+    let axis_v = pv - center3;
+    if axis_u.length() < 1e-4 && axis_v.length() < 1e-4 {
+        return None;
+    }
+
+    Some(Annotation::new(
+        color,
+        MarkupKind::Ellipse3D {
+            center: center3.to_array(),
+            axis_u: axis_u.to_array(),
+            axis_v: axis_v.to_array(),
+        },
+        stroke_width,
+        mesh,
+    ))
+}
+
+/// Build a 3D freehand highlight curve hugging the mesh surface.
+pub fn build_freehand_3d(
+    points_norm: &[[f32; 2]],
+    proj: &CameraProjection,
+    mesh: Option<&LoadedMesh>,
+    color: MarkupColor,
+    stroke_width: f32,
+) -> Option<Annotation> {
+    if points_norm.len() < 2 {
+        return None;
+    }
+    let view_n = (-proj.forward).normalize_or_zero();
+    let mut pts3: Vec<Option<Vec3>> = Vec::with_capacity(points_norm.len());
+    let mut last_hit: Option<Vec3> = None;
+
+    for &np in points_norm {
+        let (ro, rd) = proj.unproject_ray(np);
+        if let Some((hp, hn, _)) = mesh.and_then(|m| m.raycast(ro, rd)) {
+            let p = hp + hn * SURFACE_LIFT;
+            last_hit = Some(p);
+            pts3.push(Some(p));
+        } else if let Some(anchor) = last_hit {
+            let p = ray_plane(ro, rd, anchor, view_n).unwrap_or(anchor);
+            pts3.push(Some(p));
+        } else {
+            pts3.push(None);
+        }
+    }
+
+    // Backfill any leading points that started just outside the silhouette using the first hit depth
+    let fallback_anchor = pts3.iter().flatten().next().copied().unwrap_or(Vec3::ZERO);
+    let mut out = Vec::with_capacity(points_norm.len());
+    for (idx, maybe_p) in pts3.into_iter().enumerate() {
+        if let Some(p) = maybe_p {
+            out.push(p.to_array());
+        } else {
+            let (ro, rd) = proj.unproject_ray(points_norm[idx]);
+            if let Some(p) = ray_plane(ro, rd, fallback_anchor, view_n) {
+                out.push(p.to_array());
+            }
+        }
+    }
+
+    if out.len() < 2 {
+        return None;
+    }
+
+    Some(Annotation::new(
+        color,
+        MarkupKind::Freehand3D { points: out },
+        stroke_width,
+        mesh,
+    ))
+}
+
+/// Build a 3D arrow anchored to the mesh surface (tip snaps onto the pointed feature).
+pub fn build_arrow_3d(
+    start_norm: [f32; 2],
+    end_norm: [f32; 2],
+    proj: &CameraProjection,
+    mesh: Option<&LoadedMesh>,
+    color: MarkupColor,
+    stroke_width: f32,
+) -> Option<Annotation> {
+    let dx = end_norm[0] - start_norm[0];
+    let dy = end_norm[1] - start_norm[1];
+    if (dx * dx + dy * dy).sqrt() < 0.008 {
+        return None;
+    }
+
+    let view_n = (-proj.forward).normalize_or_zero();
+    let (s_ro, s_rd) = proj.unproject_ray(start_norm);
+    let (e_ro, e_rd) = proj.unproject_ray(end_norm);
+
+    let hit_end = mesh.and_then(|m| m.raycast(e_ro, e_rd));
+    let hit_start = mesh.and_then(|m| m.raycast(s_ro, s_rd));
+
+    let (start3, end3) = match (hit_start, hit_end) {
+        (Some((sp, sn, _)), Some((ep, en, _))) => {
+            (sp + sn * SURFACE_LIFT, ep + en * SURFACE_LIFT)
+        }
+        (None, Some((ep, en, _))) => {
+            let e = ep + en * SURFACE_LIFT;
+            let s = ray_plane(s_ro, s_rd, e, view_n).unwrap_or(e);
+            (s, e)
+        }
+        (Some((sp, sn, _)), None) => {
+            let s = sp + sn * SURFACE_LIFT;
+            let e = ray_plane(e_ro, e_rd, s, view_n).unwrap_or(s);
+            (s, e)
+        }
+        (None, None) => {
+            let s = ray_plane(s_ro, s_rd, Vec3::ZERO, view_n)?;
+            let e = ray_plane(e_ro, e_rd, Vec3::ZERO, view_n)?;
+            (s, e)
+        }
+    };
+
+    Some(Annotation::new(
+        color,
+        MarkupKind::Arrow3D {
+            start: start3.to_array(),
+            end: end3.to_array(),
+        },
+        stroke_width,
+        mesh,
+    ))
+}
+
+// ---------------------------------------------------------------------------
+// Projection of any Annotation (3D or legacy 2D) into viewport-normalized geometry
+// ---------------------------------------------------------------------------
+
+enum ProjectedShape {
+    Polyline { pts: Vec<[f32; 2]>, badge: [f32; 2] },
+    Arrow { start: [f32; 2], end: [f32; 2], badge: [f32; 2] },
+}
+
+fn topmost_rightmost(pts: &[[f32; 2]]) -> [f32; 2] {
+    let mut best = pts[0];
+    for &p in pts {
+        if p[1] < best[1] || ((p[1] - best[1]).abs() < 0.01 && p[0] > best[0]) {
+            best = p;
+        }
+    }
+    best
+}
+
+fn project_annotation(ann: &Annotation, proj: &CameraProjection) -> Option<ProjectedShape> {
+    match &ann.kind {
+        MarkupKind::Ellipse3D {
+            center,
+            axis_u,
+            axis_v,
+        } => {
+            let c = Vec3::from_array(*center);
+            let u = Vec3::from_array(*axis_u);
+            let v = Vec3::from_array(*axis_v);
+            let n = 64;
+            let mut pts = Vec::with_capacity(n + 1);
+            for i in 0..=n {
+                let a = (i as f32 / n as f32) * std::f32::consts::TAU;
+                let w = c + u * a.cos() + v * a.sin();
+                if let Some(np) = proj.project_to_norm(w) {
+                    pts.push(np);
+                }
+            }
+            if pts.len() < 3 {
+                return None;
+            }
+            let badge = topmost_rightmost(&pts);
+            Some(ProjectedShape::Polyline { pts, badge })
+        }
+        MarkupKind::Freehand3D { points } => {
+            let mut pts = Vec::with_capacity(points.len());
+            for p in points {
+                if let Some(np) = proj.project_to_norm(Vec3::from_array(*p)) {
+                    pts.push(np);
+                }
+            }
+            if pts.len() < 2 {
+                return None;
+            }
+            let badge = topmost_rightmost(&pts);
+            Some(ProjectedShape::Polyline { pts, badge })
+        }
+        MarkupKind::Arrow3D { start, end } => {
+            let p0 = proj.project_to_norm(Vec3::from_array(*start))?;
+            let p1 = proj.project_to_norm(Vec3::from_array(*end))?;
+            Some(ProjectedShape::Arrow {
+                start: p0,
+                end: p1,
+                badge: p0,
+            })
+        }
+        MarkupKind::Ellipse { center, radii } => {
+            let n = 64;
+            let mut pts = Vec::with_capacity(n + 1);
+            for i in 0..=n {
+                let a = (i as f32 / n as f32) * std::f32::consts::TAU;
+                pts.push([center[0] + radii[0] * a.cos(), center[1] + radii[1] * a.sin()]);
+            }
+            let diag = std::f32::consts::FRAC_1_SQRT_2;
+            let badge = [
+                (center[0] + radii[0] * diag).clamp(0.02, 0.98),
+                (center[1] - radii[1] * diag).clamp(0.02, 0.98),
+            ];
+            Some(ProjectedShape::Polyline { pts, badge })
+        }
+        MarkupKind::Freehand { points } => {
+            if points.len() < 2 {
+                return None;
+            }
+            let badge = topmost_rightmost(points);
+            Some(ProjectedShape::Polyline {
+                pts: points.clone(),
+                badge,
+            })
+        }
+        MarkupKind::Arrow { start, end } => Some(ProjectedShape::Arrow {
+            start: *start,
+            end: *end,
+            badge: *start,
+        }),
     }
 }
 
@@ -201,44 +642,39 @@ pub fn from_screen(rect: egui::Rect, pos: egui::Pos2) -> [f32; 2] {
     ]
 }
 
-fn sample_ellipse_screen(rect: egui::Rect, center: [f32; 2], radii: [f32; 2]) -> Vec<egui::Pos2> {
-    let n = 64;
-    let mut pts = Vec::with_capacity(n + 1);
-    for i in 0..=n {
-        let a = (i as f32 / n as f32) * std::f32::consts::TAU;
-        let nx = center[0] + radii[0] * a.cos();
-        let ny = center[1] + radii[1] * a.sin();
-        pts.push(to_screen(rect, [nx, ny]));
-    }
-    pts
-}
-
 pub fn paint_annotation_egui(
     painter: &egui::Painter,
     rect: egui::Rect,
     ann: &Annotation,
+    proj: &CameraProjection,
+    mesh: Option<&LoadedMesh>,
     index: Option<usize>,
 ) {
-    let col = ann.color.color32();
-    let halo = egui::Color32::from_rgba_unmultiplied(12, 14, 18, 210);
+    let Some(shape) = project_annotation(ann, proj) else {
+        return;
+    };
+
+    // Subtle dimming when the annotated feature is rotated around to the back side of the part
+    let occluded = match (mesh, ann.kind.world_anchor()) {
+        (Some(m), Some(w)) => m.is_occluded(proj.view_origin_for_point(w), w),
+        _ => false,
+    };
+
+    let (fg_alpha, halo_alpha) = if occluded { (125_u8, 95_u8) } else { (255_u8, 210_u8) };
+    let col = ann.color.color32_alpha(fg_alpha);
+    let halo = egui::Color32::from_rgba_unmultiplied(12, 14, 18, halo_alpha);
     let sw = ann.stroke_width.max(1.5);
 
-    match &ann.kind {
-        MarkupKind::Ellipse { center, radii } => {
-            let pts = sample_ellipse_screen(rect, *center, *radii);
-            painter.add(egui::Shape::line(pts.clone(), egui::Stroke::new(sw + 2.6, halo)));
-            painter.add(egui::Shape::line(pts, egui::Stroke::new(sw, col)));
+    let badge_norm = match shape {
+        ProjectedShape::Polyline { pts, badge } => {
+            let spts: Vec<egui::Pos2> = pts.iter().map(|&p| to_screen(rect, p)).collect();
+            painter.add(egui::Shape::line(spts.clone(), egui::Stroke::new(sw + 2.6, halo)));
+            painter.add(egui::Shape::line(spts, egui::Stroke::new(sw, col)));
+            badge
         }
-        MarkupKind::Freehand { points } => {
-            if points.len() >= 2 {
-                let pts: Vec<egui::Pos2> = points.iter().map(|&p| to_screen(rect, p)).collect();
-                painter.add(egui::Shape::line(pts.clone(), egui::Stroke::new(sw + 2.6, halo)));
-                painter.add(egui::Shape::line(pts, egui::Stroke::new(sw, col)));
-            }
-        }
-        MarkupKind::Arrow { start, end } => {
-            let p0 = to_screen(rect, *start);
-            let p1 = to_screen(rect, *end);
+        ProjectedShape::Arrow { start, end, badge } => {
+            let p0 = to_screen(rect, start);
+            let p1 = to_screen(rect, end);
             let dir = p1 - p0;
             let len = dir.length();
             if len > 2.0 {
@@ -250,30 +686,35 @@ pub fn paint_annotation_egui(
                 let right = p1 - u * head_len - perp * head_w;
                 let shaft_end = p1 - u * (head_len * 0.65);
 
-                // Dark contrast halo
                 painter.line_segment([p0, shaft_end], egui::Stroke::new(sw + 2.6, halo));
                 painter.add(egui::Shape::convex_polygon(
                     vec![p1, left, right],
                     col,
                     egui::Stroke::new(1.5_f32, halo),
                 ));
-                // Colored shaft on top
                 painter.line_segment([p0, shaft_end], egui::Stroke::new(sw, col));
             }
+            badge
         }
-    }
+    };
 
     if let Some(num) = index {
-        let anchor = to_screen(rect, ann.kind.badge_anchor());
+        let anchor = to_screen(rect, badge_norm);
         let r = 10.0;
         painter.circle_filled(anchor, r + 1.5, halo);
         painter.circle_filled(anchor, r, col);
+        let txt_col = if occluded {
+            let c = ann.color.text_on_swatch();
+            egui::Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 190)
+        } else {
+            ann.color.text_on_swatch()
+        };
         painter.text(
             anchor,
             egui::Align2::CENTER_CENTER,
             format!("{num}"),
             egui::FontId::proportional(12.0),
-            ann.color.text_on_swatch(),
+            txt_col,
         );
     }
 }
@@ -393,7 +834,6 @@ fn draw_filled_triangle(
     }
 }
 
-/// Tiny crisp 5x7 bitmap digits for numbered badges burned into PNG screenshots.
 fn digit_bitmap(d: u8) -> [u8; 7] {
     match d {
         0 => [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110],
@@ -446,8 +886,8 @@ fn draw_badge_number(img: &mut RgbaImage, center: [f32; 2], num: usize, col: [u8
     }
 }
 
-/// Composite all annotations onto the captured RGBA viewport image (pixel-accurate at any DPI).
-pub fn composite_annotations(img: &mut RgbaImage, annotations: &[Annotation]) {
+/// Composite all annotations (3D projected via `proj`, or legacy 2D) onto the captured RGBA viewport image.
+pub fn composite_annotations(img: &mut RgbaImage, annotations: &[Annotation], proj: &CameraProjection) {
     if annotations.is_empty() {
         return;
     }
@@ -457,38 +897,25 @@ pub fn composite_annotations(img: &mut RgbaImage, annotations: &[Annotation]) {
     let halo_col = [12, 14, 18];
 
     for (idx, ann) in annotations.iter().enumerate() {
+        let Some(shape) = project_annotation(ann, proj) else {
+            continue;
+        };
         let col = ann.color.rgb();
         let rad = (ann.stroke_width * 0.5 * dpi_scale).max(1.2);
         let halo_rad = rad + 1.4 * dpi_scale;
 
-        match &ann.kind {
-            MarkupKind::Ellipse { center, radii } => {
-                let n = 72;
-                let pts: Vec<[f32; 2]> = (0..=n)
-                    .map(|i| {
-                        let a = (i as f32 / n as f32) * std::f32::consts::TAU;
-                        [(center[0] + radii[0] * a.cos()) * w, (center[1] + radii[1] * a.sin()) * h]
-                    })
-                    .collect();
-                for seg in pts.windows(2) {
+        let badge_norm = match shape {
+            ProjectedShape::Polyline { pts, badge } => {
+                let px_pts: Vec<[f32; 2]> = pts.iter().map(|p| [p[0] * w, p[1] * h]).collect();
+                for seg in px_pts.windows(2) {
                     draw_thick_segment(img, seg[0], seg[1], halo_rad, halo_col, 0.82);
                 }
-                for seg in pts.windows(2) {
+                for seg in px_pts.windows(2) {
                     draw_thick_segment(img, seg[0], seg[1], rad, col, 1.0);
                 }
+                badge
             }
-            MarkupKind::Freehand { points } => {
-                if points.len() >= 2 {
-                    let pts: Vec<[f32; 2]> = points.iter().map(|p| [p[0] * w, p[1] * h]).collect();
-                    for seg in pts.windows(2) {
-                        draw_thick_segment(img, seg[0], seg[1], halo_rad, halo_col, 0.82);
-                    }
-                    for seg in pts.windows(2) {
-                        draw_thick_segment(img, seg[0], seg[1], rad, col, 1.0);
-                    }
-                }
-            }
-            MarkupKind::Arrow { start, end } => {
+            ProjectedShape::Arrow { start, end, badge } => {
                 let p0 = [start[0] * w, start[1] * h];
                 let p1 = [end[0] * w, end[1] * h];
                 let dx = p1[0] - p0[0];
@@ -512,12 +939,11 @@ pub fn composite_annotations(img: &mut RgbaImage, annotations: &[Annotation]) {
                     draw_filled_triangle(img, p1, left, right, col);
                     draw_thick_segment(img, p0, shaft_end, rad, col, 1.0);
                 }
+                badge
             }
-        }
+        };
 
-        // Numbered badge on each mark so notes & colors are 100% unambiguous
-        let a = ann.kind.badge_anchor();
-        let center = [a[0] * w, a[1] * h];
+        let center = [badge_norm[0] * w, badge_norm[1] * h];
         let badge_r = 10.5 * dpi_scale;
         draw_filled_circle(img, center, badge_r + 1.8 * dpi_scale, halo_col, 0.88);
         draw_filled_circle(img, center, badge_r, col, 1.0);
@@ -535,52 +961,51 @@ mod tests {
     use super::*;
 
     #[test]
-    fn composite_renders_all_shapes_and_roundtrips_json() {
-        let anns = vec![
-            Annotation {
-                color: MarkupColor::Green,
-                kind: MarkupKind::Ellipse {
-                    center: [0.35, 0.45],
-                    radii: [0.12, 0.08],
-                },
-                stroke_width: 3.8,
-                note: "add 0.5mm fillets to these edges".to_string(),
-            },
-            Annotation {
-                color: MarkupColor::Red,
-                kind: MarkupKind::Freehand {
-                    points: vec![[0.6, 0.2], [0.7, 0.25], [0.68, 0.35], [0.58, 0.3]],
-                },
-                stroke_width: 3.8,
-                note: "should these holes have bearings?".to_string(),
-            },
-            Annotation {
-                color: MarkupColor::Yellow,
-                kind: MarkupKind::Arrow {
-                    start: [0.15, 0.8],
-                    end: [0.35, 0.65],
-                },
-                stroke_width: 3.8,
-                note: String::new(),
-            },
-        ];
+    fn annotations_3d_follow_camera_rotation_and_composite() {
+        let mesh = LoadedMesh::unit_cube_for_test();
+        let cam1 = CameraState::default();
+        let proj1 = CameraProjection::from_camera(cam1, 4.0 / 3.0);
 
+        let ell = build_ellipse_3d([0.42, 0.42], [0.58, 0.58], &proj1, Some(&mesh), MarkupColor::Green, 3.8)
+            .expect("ellipse on cube");
+        let free = build_freehand_3d(
+            &[[0.45, 0.45], [0.50, 0.48], [0.55, 0.52]],
+            &proj1,
+            Some(&mesh),
+            MarkupColor::Red,
+            3.8,
+        )
+        .expect("freehand on cube");
+        let arr = build_arrow_3d([0.30, 0.70], [0.50, 0.50], &proj1, Some(&mesh), MarkupColor::Yellow, 3.8)
+            .expect("arrow on cube");
+
+        assert!(ell.anchor_mm.is_some(), "expected 3D mm anchor on mesh");
+
+        // Rotate the camera 60 degrees and verify the projected screen position actually moves with the cube!
+        let mut cam2 = cam1;
+        cam2.yaw += 1.05;
+        let proj2 = CameraProjection::from_camera(cam2, 4.0 / 3.0);
+        let w = ell.kind.world_anchor().unwrap();
+        let p1 = proj1.project_to_norm(w).unwrap();
+        let p2 = proj2.project_to_norm(w).unwrap();
+        assert!(
+            ((p1[0] - p2[0]).powi(2) + (p1[1] - p2[1]).powi(2)).sqrt() > 0.02,
+            "3D annotation should move on screen when camera rotates"
+        );
+
+        let anns = vec![ell, free, arr];
         let json = serde_json::to_string(&anns).expect("serialize");
         let parsed: Vec<Annotation> = serde_json::from_str(&json).expect("deserialize");
         assert_eq!(parsed.len(), 3);
-        assert_eq!(parsed[0].color, MarkupColor::Green);
-        assert_eq!(parsed[1].kind.shape_name(), "highlight");
-        assert_eq!(parsed[2].kind.shape_name(), "arrow");
 
         let mut img = RgbaImage::from_pixel(400, 300, Rgba([28, 33, 41, 255]));
-        composite_annotations(&mut img, &parsed);
+        composite_annotations(&mut img, &parsed, &proj2);
 
-        // Verify green, red, and yellow pixels were composited onto the image
         let has_green = img.pixels().any(|p| p[1] > 170 && p[0] < 90 && p[2] < 130);
         let has_red = img.pixels().any(|p| p[0] > 200 && p[1] < 100 && p[2] < 100);
         let has_yellow = img.pixels().any(|p| p[0] > 220 && p[1] > 180 && p[2] < 70);
-        assert!(has_green, "expected green ellipse pixels");
-        assert!(has_red, "expected red freehand pixels");
-        assert!(has_yellow, "expected yellow arrow pixels");
+        assert!(has_green, "expected green 3D ellipse pixels");
+        assert!(has_red, "expected red 3D freehand pixels");
+        assert!(has_yellow, "expected yellow 3D arrow pixels");
     }
 }
