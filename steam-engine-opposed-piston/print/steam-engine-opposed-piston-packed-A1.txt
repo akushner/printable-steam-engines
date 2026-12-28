@@ -1,7 +1,7 @@
 Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
     plate                     bed   time  plastic  parts
 1   Clear PETG                 5%   2h35     50 g  chest_cover cyl_block
-2   Fit test, Prototype PLA   10%   1h26     31 g  fit_test_pins fit_test_bearings fit_test_piston_1 fit_test_piston_2 fit_test_piston_3 fit_test_piston_4 fit_test_bushing
+2   Fit test, Prototype PLA   10%   1h27     31 g  fit_test_pins fit_test_bearings fit_test_piston_1 fit_test_piston_2 fit_test_piston_3 fit_test_piston_4 fit_test_bushing
 3   Fit test, Clear PETG       3%   0h50     12 g  fit_test_tube
-4   Prototype PLA             46%   6h46    201 g  column foot tyre flywheel arm_r arm_r (2) tube_retainer_r tube_retainer_r (2) ecc_rod_r ecc_rod_r (2) piston_rod_r piston_rod_r (2) crank_web crank_cap crank_hub piston_r piston_r (2) barb valve_shim valve_disc valve_driver rod_cheek_r rod_cheek_r (2) seal_washer bushing_r bushing_r (2)
-    all 4                          11h39    293 g  
+4   Prototype PLA             46%   6h49    202 g  column foot tyre flywheel arm_r arm_r (2) tube_retainer_r tube_retainer_r (2) ecc_rod_r ecc_rod_r (2) piston_rod_r piston_rod_r (2) crank_web crank_cap crank_hub piston_r piston_r (2) barb valve_shim valve_disc valve_driver rod_cheek_r rod_cheek_r (2) seal_washer bushing_r bushing_r (2)
+    all 4                          11h42    294 g  

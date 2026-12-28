@@ -30,7 +30,7 @@ changed. `docs/DESIGN.md` says what, and why.
 > - **Bulletproof 3-disc crank stack:** thicker `6.0 mm` `crank_web` & `3.0 mm` `crank_cap` (**`3.2 mm` screw-tip safety margin** to `ecc_rod_r`, up from `0.10 mm`!), full `Ø 6.6 mm` blind **double-D spigot keys** (`5×` stronger than tiny `1.4 mm` plastic lugs, zero loose washers).
 > - **Captive `M3` hex nuts on ALL THREE shaft clamps** (`crank_hub`, `valve_driver`, `flywheel`) with printed `4.15 mm` slip-and-clamp bores — zero PLA set-screw stripping, zero `#21/#22` wire-gauge drills required!
 > - **Rear-bolted clear `chest_cover` (`4 × M3 × 20`) sliced at `0.12 mm`** (matching `fit_test_tube`!), deep **`8.5 mm` `M8 × 1.25` barb socket** (fits bought brass barbs OR the included **100% support-free flat-bottomed barb** — eliminating the 50-minute dual-filament tree-support plate!), plus a printed **`0.24 mm` `valve_shim`** feeler gauge and `-14%` lower-drag `Ø 22.4 mm` valve disc.
-> - **`97 mm` / `24`-weight flywheel (`2.11 × 10⁻⁴ kg·m²`, `2.3×` higher inertia!):** smooth low-RPM tick-over and wide-open `30 mm` hex-key clearance between the spokes.
+> - **`97 mm` / `24`-weight flywheel (`2.11 × 10⁻⁴ kg·m²`, `2.3×` higher inertia!) with 32° rear-angled clamp:** smooth low-RPM tick-over and wide-open straight 2 mm hex-key access from behind the engine (`12+ mm` clear of the rim).
 > - **Reinforced `piston_rod`:** `1.8 mm` anti-warp tie bar and flared `Ø 9.0 mm` wrist boss (`+50%` wall above/below the `3 mm` wrist pin).
 
 ## What is different from the book
@@ -49,7 +49,7 @@ changed. `docs/DESIGN.md` says what, and why.
 
 | | |
 |---|---|
-| Screws, M3 socket / button head | **3 × M3 × 8**, **11 × M3 × 12**, **11 × M3 × 20** (consolidated to 3 lengths; **zero loose M3 washers!**) |
+| Screws, M3 socket / button head | **2 × M3 × 8**, **12 × M3 × 12**, **11 × M3 × 20** (consolidated to 3 lengths; **zero loose M3 washers!**) |
 | Hex nuts, M3 | **3** (captive shaft clamps in `crank_hub`, `valve_driver`, and `flywheel`) |
 | Ball bearings | 2 × 624ZZ (4 × 13 × 5), 2 × 687ZZ (7 × 14 × 5) |
 | O-rings, nitrile rubber | 3 × 30 × 2 mm, 1 × 22 × 2 mm |

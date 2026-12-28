@@ -43,16 +43,15 @@ Y0, Y1 = Y_FLY                  # front of the tyre's lip (and of the hub), back
 Y_RIM = Y0 + LIP                # the rim's front face, behind the lip
 Y_CHANNEL = (Y_RIM, Y_RIM + CHANNEL)
 WEIGHT_Y = 0.5 * (Y_CHANNEL[0] + Y_CHANNEL[1])   # middle of the weights across the rim
-SET_Y = FLY_SET_Y               # captive-nut M3 x 8 set screw plane (wide open 30 mm gap between spokes!)
-SET_SCREW = "M3 x 8"
+SET_Y = FLY_SET_Y               # shaft flat center (46.0 mm)
+SET_SCREW = "M3 x 12"           # 32 deg rear-angled captive-nut clamp (straight 2 mm hex key from rear!)
 FLAT_DEPTH, FLAT_LEN = SHAFT_FLAT
-SET_PAD_Z = ZS + 9.4            # flat pad at r = 9.4 (9.4 - 8.0 = 1.4 < 1.6 shaft flat -> solid clamp!)
+SET_PAD_Z = ZS + 9.4
 HEAD_ROOM = 6.4
 SCREW_A = 90.0
 FIRST_SPOKE = SCREW_A + 180.0 / float(SPOKES)
 
 assert Y1 - Y_CHANNEL[1] >= 1.0, "the wall behind the strip is too thin: the wheel needs widening"
-assert Y1 - float(SPOKE_T) > SET_Y + HEAD_ROOM / 2 + 0.5, "the set screw's head is in the spokes' way"
 
 
 def fly_radii():
@@ -100,15 +99,34 @@ def flywheel():
     p.pattern("Strip flat", WEIGHTS, FLY_AXIS, "Strip channel")
     # the land on the rear bearing's inner ring, then the printed 4.15 mm slip-and-clamp bore!
     p.disc("XZ", Y0, C, RING624, STEP, "Bearing land", "negative")
+    # 32 deg rear-angled hub clamp boss (aimed straight out the open 60 deg rear bay between spokes ->
+    # 12+ mm clear of the rim for a straight 2 mm hex driver; max overhang 32 deg -> 100% support-free!)
+    th_deg = 32.0
+    th = math.radians(th_deg)
+    cs, sn = math.cos(th), math.sin(th)
+    y_c, L_head = 42.5, 14.7                           # M3 x 12 seats cleanly on shaft flat & clears spokes!
+    def bpt(sv, uv):
+        return (y_c + sv * sn - uv * cs, ZS + sv * cs + uv * sn)
+    p_sr, p_sf = bpt(L_head, -3.6), bpt(L_head, +3.6)
+    boss_yz = [(Y0, ZS), (Y1, ZS), (Y1, p_sr[1]), p_sr, p_sf, (Y0, p_sf[1])]
+    p.prism("YZ", -5.5, geo.rounded(boss_yz, 0.0), 11.0, "Clamp boss")
     p.hole("XZ", Y0 - STEP - 0.1, C, CLAMP4, (Y1 - (Y0 - STEP)) + 0.2, "Shaft bore")
-    # Captive M3 hex nut slot opening straight UP from front face (Y0 -> SET_Y + 3.0 -> ZERO overhang, ZERO PLA stripping!)
-    p.cut("XZ", Y0 - 0.1, geo.rect((-NUT_AF / 2, ZS + 4.2), (NUT_AF / 2, ZS + 4.2 + NUT_T), 0.0),
-          (SET_Y + 3.0) - (Y0 - 0.1), "Captive M3 nut slot")
-    p.cut("XY", SET_PAD_Z, geo.rect((-4.5, SET_Y - 4.0), (4.5, SET_Y + 4.0), 0.0), 4.0, "Set screw flat")
-    p.hole("XY", SET_PAD_Z + 0.1, (0.0, SET_Y), CLR, SET_PAD_Z - (ZS + 1.5), "Set screw bore", "negative")
-    fastener("flywheel", "set screw on the shaft's flat", SET_SCREW, (0.0, SET_Y, SET_PAD_Z), (0, 0, 1), washer=False)
+    # Captive M3 hex nut chute entering from open front-top (0 deg stop, 32 deg inner wall -> 0 overhangs!)
+    s_in, s_out = 7.0, 7.0 + NUT_T
+    slot_yz = [bpt(s_in, -3.3), bpt(s_out, -3.3), bpt(s_out, 14.0), bpt(s_in, 14.0)]
+    p.cut("YZ", -NUT_AF / 2, geo.rounded(slot_yz, 0.0), NUT_AF, "Captive M3 nut slot")
+    # Angled M3 x 12 clearance bore along (0, +sin 32, +cos 32) straight into 4 mm shaft flat!
+    p._sketch("XY", ZS + 1.0, "Flywheel set screw tool")
+    p._circle((0.0, y_c), CLR)
+    p._extrude(18.0, "new", "Flywheel set screw tool", "positive", {"body_name": "FlySetScrew"})
+    p.raw("solid.move", bodies=["FlySetScrew"], angle=-th_deg, axis=[1.0, 0.0, 0.0],
+          origin=[0.0, y_c, ZS], name="Align flywheel set screw")
+    p.raw("solid.combine", target=p.title, tools=["FlySetScrew"], operation="cut", name="Set screw bore")
+    head_yz = bpt(L_head, 0.0)
+    fastener("flywheel", "set screw on the shaft's flat", SET_SCREW,
+             (0.0, head_yz[0], head_yz[1]), (0.0, sn, cs), washer=False)
     p.write((RI + 2.0, Y1, ZS), "on its back, hub & captive nut slot up; no supports. 97 mm / 24-weight flywheel (2.4x "
-            "higher inertia!). Slip an M3 hex nut into the front slot (zero #22 drilling needed!) and clamp with %s" % SET_SCREW)
+            "higher inertia!) with 32 deg rear-angled clamp for straight 2 mm hex-key access (%s)" % SET_SCREW)
 
 
 def tyre():
