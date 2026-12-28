@@ -80,7 +80,7 @@ X_CAP0 = X_CAP1 - 10.0                 # -195.6: outer face of 10 mm bolt-on hea
 X_CRANK = -130.0                       # crank-end face of cylinder block (5 mm solid wall)
 BORE = 24.0
 STROKE = 2 * kin.R                     # 34.0 mm
-PISTON_GAP = param("piston_gap", 0.12, "radial & front-flat clearance of piston in bore")
+PISTON_GAP = param("piston_gap", 0.08, "radial clearance of piston in bore")
 PISTON_LEN = 11.0
 PISTON_END = (BORE_X1 - BORE_X0 - STROKE - PISTON_LEN) / 2   # 2.5 mm end clearance each side
 Y_FACE = -3.0                          # cutaway section face
@@ -89,7 +89,7 @@ XV0 = -160.0                           # mid-travel position of piston & D-valve
 Z_PORT = 100.0                         # valve port face
 Z_VALVE = ZA + kin.K_Z                 # 108.0: valve spindle axis
 
-GASKET_COMP = 0.4                      # compressed gasket thickness in positive-stop bezel
+GASKET_COMP = 0.35                     # compressed gasket thickness in positive-stop bezel (2.35 mm pocket)
 GLASS_T = 2.0                          # 2 mm clear acrylic rectangle
 WIN_X = (-188.0, -132.0)               # 56.0 mm wide
 WIN_Z = (53.5, 118.5)                  # 65.0 mm tall

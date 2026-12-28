@@ -262,9 +262,9 @@ def window_gasket_template():
 
 
 def head_gasket_template():
-    """Reusable 2 mm rigid cutting & hole-punch template for the cylinder head gasket (18.4 x 72.5 mm)."""
+    """Reusable 2 mm rigid cutting & hole-punch template for the cylinder head gasket (18.65 x 72.5 mm)."""
     p = Part("head_gasket_template", "Head gasket cutting template", "brass")
-    y_orig_min, y_orig_max = Y_FACE + 0.3, Y_BACK - 0.3
+    y_orig_min, y_orig_max = Y_FACE + 0.05, Y_BACK - 0.3
     z_orig_min, z_orig_max = 47.5, 120.0
     w = y_orig_max - y_orig_min
     h = z_orig_max - z_orig_min

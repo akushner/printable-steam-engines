@@ -22,10 +22,10 @@ STAND_ROUNDS = {"heel": 2.5, "shoulder": 2.5, "ankle": 2.2, "top": 2.0}
 
 
 def passage(side):
-    """Centerline of a steam passage from port face down to bore end."""
+    """Centerline of a steam passage from port face down into bore end (plunges 3 mm deep into bore!)."""
     xp = XV0 + side * PORT_C
     xe = (BORE_X1 - PORT_W / 2) if side > 0 else (BORE_X0 + PORT_W / 2)
-    return [(xp, Z_PORT + 1.0), (xp, 93.0), (xe, 86.5), (xe, 79.0)]
+    return [(xp, Z_PORT + 1.0), (xp, 93.0), (xe, 86.5), (xe, ZA + BORE / 2 - 3.0)]
 
 
 def cylinder():
@@ -99,17 +99,19 @@ def cylinder_cap():
 
 
 def head_gasket():
-    """0.6 mm TPU sealing gasket between cylinder_cap and cylinder (seals bore + air inlet)."""
+    """0.6 mm TPU sealing gasket between cylinder_cap and cylinder (seals bore + air inlet).
+    Front edge reaches Y_FACE + 0.05 so there is zero blow-by channel along the window seam."""
     p = Part("head_gasket", "Head gasket", "black")
-    prof = geo.rect((Y_FACE + 0.3, CAP_Z0 + 0.5), (Y_BACK - 0.3, CAP_Z1 - 0.5), 1.0)
+    prof = geo.rect((Y_FACE + 0.05, CAP_Z0 + 0.5), (Y_BACK - 0.3, CAP_Z1 - 0.5), 1.0)
     holes = [((INLET_Y, INLET_Z), 5.8)] + [(c, CLR) for c in CAP_SCREWS]
     p.prism("YZ", X_CAP1, prof, GASKET_T, "Head gasket", holes=holes)
     p.write((X_CAP1, 6.0, 70.0), "flat in TPU (0.6 mm, 3 layers)")
 
 
 def window_gasket():
-    """True 0.60 mm (3-layer) TPU perimeter gasket printed ready-to-use with zero manual scaling!
-    Compresses by 0.20 mm (33%) inside window_frame's positive-stop 2.40 mm pocket for an airtight seal."""
+    """0.60 mm (3-layer) TPU compliant cushion ring sitting IN FRONT of the 2 mm acrylic pane inside
+    window_frame's 2.35 mm pocket! Compresses 0.25 mm (and still compresses 0.10 mm on undersized
+    1.85 mm acrylic!) to press the acrylic DEAD FLUSH onto cylinder's greased Y_FACE = -3.00."""
     p = Part("window_gasket", "Window gasket", "black")
     outer = geo.rect((WIN_X[0], WIN_Z[0]), (WIN_X[1], WIN_Z[1]), 0.5)
     inner = geo.rounded([
@@ -117,15 +119,16 @@ def window_gasket():
         (-141.5, 88.0), (-141.5, 115.5), (-178.5, 115.5),
         (-178.5, 88.0), (-184.5, 83.0),
     ], 1.5)
-    p.prism("XZ", Y_FACE - GASKET_T, outer, GASKET_T, "Window gasket")
-    p.cut("XZ", Y_FACE - GASKET_T - 0.1, inner, GASKET_T + 0.2, "Viewing cutout")
-    p.write((XV0, Y_FACE - GASKET_T, 55.0), "flat in TPU (0.6 mm = 3 layers; compresses to 0.4 mm in bezel)")
+    y_g = Y_FACE - GLASS_T - GASKET_COMP
+    p.prism("XZ", y_g, outer, GASKET_T, "Window gasket")
+    p.cut("XZ", y_g - 0.1, inner, GASKET_T + 0.2, "Viewing cutout")
+    p.write((XV0, y_g, 55.0), "flat in TPU (0.60 mm, 3 layers); sits IN FRONT of acrylic inside bezel to press glass flush on cylinder")
 
 
 def glass():
-    """Plain uncut 56 x 65 x 2 mm clear acrylic rectangle — ZERO holes, ZERO corner cuts!"""
+    """Plain uncut 56 x 65 x 2 mm clear acrylic rectangle — seats DEAD FLUSH on Y_FACE = -3.00!"""
     p = Part("glass", "Window acrylic", "glass", opacity=0.32, hardware=True)
-    p.prism("XZ", Y_FACE - GASKET_COMP - GLASS_T, geo.rect((WIN_X[0], WIN_Z[0]), (WIN_X[1], WIN_Z[1]), 0.0),
+    p.prism("XZ", Y_FACE - GLASS_T, geo.rect((WIN_X[0], WIN_Z[0]), (WIN_X[1], WIN_Z[1]), 0.0),
             GLASS_T, "Acrylic pane")
     p.write(None, "2 mm clear acrylic, plain 56 x 65 mm rectangle (straight cuts only, zero holes)")
 

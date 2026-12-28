@@ -345,7 +345,7 @@ route the air hose through the governor's spool throttle valve!</p></div>
   <li><b>Sticks at one spot:</b> Loosen the valve knuckle clamp and check that piston + crank spin 360° freely with
       one finger; check no linkage screw is pinching (re-check <code>EYE</code> on <code>fit_gauge</code>).</li>
   <li><b>Runs one way only:</b> Valve isn't centred on the middle exhaust port — loosen valve knuckle and re-centre.</li>
-  <li><b>Hisses heavily:</b> Check the 4 bezel screws are bottomed evenly on the compressed window gasket.</li>
+  <li><b>Hisses heavily / low torque:</b> Verify the acrylic sits <i>directly</i> on the greased cylinder face (cushion gasket <i>in front</i> of glass), check the head cap is dead coplanar with the cylinder face, and grease the piston's labyrinth grooves + valve front face.</li>
 </ul></div>
 </div>
 </div>

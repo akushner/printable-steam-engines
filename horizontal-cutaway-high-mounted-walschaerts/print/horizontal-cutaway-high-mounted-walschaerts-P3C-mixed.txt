@@ -3,10 +3,10 @@ Bambu Lab P3C 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL P3C, filaments 
 1   TPU gaskets                             4%   0h16      2 g  window_gasket head_gasket
 2   Fit test & templates, 0.2 mm layers    27%   1h46     67 g  fit_gauge window_gasket_template head_gasket_template rod_stop fit_pin
                                                                 in Steel grey, Brass
-3   Fit test & templates, 0.12 mm layers    1%   0h17      4 g  fit_bore piston
+3   Fit test & templates, 0.12 mm layers    1%   0h18      4 g  fit_bore piston
 4   Parts, 0.2 mm layers, 1 of 2           27%   2h42    122 g  base
 5   Parts, 0.2 mm layers, 2 of 2           34%   4h28    129 g  frame flywheel_tyre window_frame flywheel conrod pedestal_front pedestal_rear ecc_rod legs lever radius_rod link crank_web lifting_link cap_front cap_rear return_crank crosshead valve valve_knuckle die_block gland_valve valve_driver gland_piston front_spacer
                                                                 in Cast iron, Steel grey, Red, Black, Brass
-6   Parts, 0.12 mm layers                  12%   2h19     55 g  plaque cylinder cylinder_cap
+6   Parts, 0.12 mm layers                  12%   2h18     55 g  plaque cylinder cylinder_cap
                                                                 in Cast iron, Steel grey, Brass
     all 6                                       11h50    379 g  

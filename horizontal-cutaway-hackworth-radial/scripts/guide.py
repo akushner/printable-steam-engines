@@ -345,7 +345,7 @@ route the air hose through the governor's spool throttle valve!</p></div>
   <li><b>Slide block feels sticky:</b> Add a tiny smear of silicone grease inside the red guide slot and verify
       <code>EYE</code> clearances on <code>fit_gauge</code>.</li>
   <li><b>Runs one way only:</b> Valve isn't centred on the middle exhaust port — loosen valve knuckle and re-centre.</li>
-  <li><b>Hisses heavily:</b> Check the 4 bezel screws are bottomed evenly on the compressed window gasket.</li>
+  <li><b>Hisses heavily / low torque:</b> Verify the acrylic sits <i>directly</i> on the greased cylinder face (cushion gasket <i>in front</i> of glass), check the head cap is dead coplanar with the cylinder face, and grease the piston's labyrinth grooves + valve front face.</li>
 </ul></div>
 </div>
 </div>
