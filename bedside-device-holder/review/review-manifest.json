@@ -1,0 +1,1159 @@
+{
+  "version": 1,
+  "model_dir": "bedside-device-holder",
+  "stl_dir": "bedside-device-holder/stl",
+  "updated_at": "2026-12-28T23:56:14.519772688+00:00",
+  "parts": {
+    "cord_keeper_clip": {
+      "part_name": "cord_keeper_clip",
+      "stl_path": "bedside-device-holder/stl/cord_keeper_clip.stl",
+      "status": "approved",
+      "notes": "Clean 100% support-free standalone dual USB-C cord cleat (44 x 16 x 14 mm). Note: dual_phone_cradle v2 now also integrates a built-in dual cord park cleat on the center front face!",
+      "bbox_mm": [
+        44.0,
+        16.0,
+        14.0
+      ],
+      "triangles": 22346,
+      "bookmarks": [
+        {
+          "label": "Standalone Dual Cord Keeper",
+          "note": "Optional bedside cleat if you also want a separate cord keeper for the Tab S11 or spare cable.",
+          "camera": {
+            "yaw": 2.55,
+            "pitch": 0.48,
+            "distance": 2.4,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/cord_clip_iso.png",
+          "annotations": [
+            {
+              "id": 17,
+              "color": "green",
+              "kind": {
+                "shape": "ellipse3_d",
+                "center": [
+                  -0.5681818,
+                  0.092513464,
+                  0.3261818
+                ],
+                "axis_u": [
+                  0.0,
+                  -0.20454547,
+                  0.0
+                ],
+                "axis_v": [
+                  0.20454547,
+                  0.0,
+                  -0.0
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "5.6mm USB-C cable pocket + 3.6mm front snap-in neck",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                -12.5,
+                2.5,
+                14.0
+              ]
+            }
+          ],
+          "measurements": [
+            {
+              "id": 16,
+              "start_norm": [
+                -1.0,
+                0.34251347,
+                -0.3181818
+              ],
+              "end_norm": [
+                1.0,
+                0.34251347,
+                -0.3181818
+              ],
+              "start_mm": [
+                -22.0,
+                8.0,
+                0.0
+              ],
+              "end_mm": [
+                22.0,
+                8.0,
+                0.0
+              ],
+              "label": "Clip Width",
+              "color": "yellow"
+            }
+          ],
+          "created_at": "2026-12-28T23:53:52.428520677+00:00"
+        }
+      ],
+      "agent_notes": [],
+      "updated_at": "2026-12-28T23:53:53.429235410+00:00"
+    },
+    "drill_template_jig": {
+      "part_name": "drill_template_jig",
+      "stl_path": "bedside-device-holder/stl/drill_template_jig.stl",
+      "status": "approved",
+      "notes": "Matches dual_phone_cradle v2 exact 4-hole mounting pattern (91.0 mm horizontal x 23.0 mm vertical spacing).",
+      "bbox_mm": [
+        186.0,
+        56.0,
+        3.2
+      ],
+      "triangles": 13184,
+      "bookmarks": [
+        {
+          "label": "Bedstand Drill Template Jig",
+          "note": "Hold against wooden bedstand side, level, and pilot-drill all 4 #8 wood screw holes.",
+          "camera": {
+            "yaw": 0.0,
+            "pitch": 1.565,
+            "distance": 2.4,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": true
+          },
+          "screenshot": "review/snapshots/drill_jig_top.png",
+          "annotations": [
+            {
+              "id": 20,
+              "color": "green",
+              "kind": {
+                "shape": "ellipse3_d",
+                "center": [
+                  -0.48924732,
+                  0.12355431,
+                  0.0252043
+                ],
+                "axis_u": [
+                  0.0,
+                  -0.05376344,
+                  0.0
+                ],
+                "axis_v": [
+                  0.05376344,
+                  0.0,
+                  -0.0
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "3.2mm pilot guide matching dual_phone_cradle v2 upper-left #8 wood screw",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                -45.5,
+                11.5,
+                3.2
+              ]
+            }
+          ],
+          "measurements": [
+            {
+              "id": 18,
+              "start_norm": [
+                -0.48924732,
+                -0.12375752,
+                0.017204301
+              ],
+              "end_norm": [
+                0.48924732,
+                -0.12375752,
+                0.017204301
+              ],
+              "start_mm": [
+                -45.5,
+                -11.5,
+                3.2
+              ],
+              "end_mm": [
+                45.5,
+                -11.5,
+                3.2
+              ],
+              "label": "Screw Pitch X",
+              "color": "yellow"
+            },
+            {
+              "id": 19,
+              "start_norm": [
+                -0.48924732,
+                -0.12375752,
+                0.017204301
+              ],
+              "end_norm": [
+                -0.48924732,
+                0.12355431,
+                0.017204301
+              ],
+              "start_mm": [
+                -45.5,
+                -11.5,
+                3.2
+              ],
+              "end_mm": [
+                -45.5,
+                11.5,
+                3.2
+              ],
+              "label": "Screw Pitch Z",
+              "color": "blue"
+            }
+          ],
+          "created_at": "2026-12-28T23:53:59.432248894+00:00"
+        }
+      ],
+      "agent_notes": [],
+      "updated_at": "2026-12-28T23:54:00.432789116+00:00"
+    },
+    "dual_phone_cradle": {
+      "part_name": "dual_phone_cradle",
+      "stl_path": "bedside-device-holder/stl/dual_phone_cradle.stl",
+      "status": "pending",
+      "notes": "v2 iterated live via Hot-Reload + Ghost Diff:\n- Holds Pixel 9 Pro XL & Pixel 10 Pro XL in overmolded cases (86 x 17.5 mm internal bays, 56 mm bottom-1/3 height -> 2/3 visible!).\n- Widened front vertical USB-C charging gaps from 18 mm -> 32 mm (1.260 in) with 30 mm open floor slots so cords plug in easily and never get trapped.\n- Moved all 4 #8 flathead wood screw holes straight into the open 32 mm gaps (45-deg flush countersinks, 100% straight Phillips driver access).\n- Replaced floating v1 cable shelf with 100% support-free Z=0 bed-grounded dual USB-C cord-park cleat (verified on Overhang Heatmap).\n- Open questions for review: (1) Confirm overmolded case thickness <= 17.0 mm, (2) Prefer portrait or landscape for the optional Tab S11 dock?",
+      "bbox_mm": [
+        186.0,
+        37.0,
+        56.0
+      ],
+      "triangles": 99732,
+      "bookmarks": [
+        {
+          "label": "v1 Dual Cradle Iso + Rulers",
+          "note": "Initial v1 draft: 18mm cord gap feels tight; 56mm bottom-1/3 height looks good.",
+          "camera": {
+            "yaw": 0.48,
+            "pitch": 0.42,
+            "distance": 2.5,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/v1_dual_iso.png",
+          "annotations": [
+            {
+              "id": 3,
+              "color": "orange",
+              "kind": {
+                "shape": "arrow3_d",
+                "start": [
+                  -0.48124734,
+                  0.34758693,
+                  0.17204301
+                ],
+                "end": [
+                  -0.48124734,
+                  0.23468368,
+                  0.021505376
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "18mm gap feels tight for bulky USB-C plug + fingers - widen to 30mm?",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                -45.5,
+                27.5,
+                30.0
+              ]
+            }
+          ],
+          "measurements": [
+            {
+              "id": 1,
+              "start_norm": [
+                -0.5860215,
+                0.23468368,
+                0.0
+              ],
+              "end_norm": [
+                -0.39247313,
+                0.23468368,
+                0.0
+              ],
+              "start_mm": [
+                -54.5,
+                27.5,
+                28.0
+              ],
+              "end_mm": [
+                -36.5,
+                27.5,
+                28.0
+              ],
+              "label": "v1 Cord Gap",
+              "color": "yellow"
+            },
+            {
+              "id": 2,
+              "start_norm": [
+                1.0,
+                0.23468368,
+                -0.30107528
+              ],
+              "end_norm": [
+                1.0,
+                0.23468368,
+                0.30107528
+              ],
+              "start_mm": [
+                93.0,
+                27.5,
+                0.0
+              ],
+              "end_mm": [
+                93.0,
+                27.5,
+                56.0
+              ],
+              "label": "1/3 Height",
+              "color": "blue"
+            }
+          ],
+          "created_at": "2026-12-28T23:46:48.204266738+00:00"
+        },
+        {
+          "label": "v1 Underside Overhang Check",
+          "note": "Overhang heatmap caught flat red 90-deg overhang on center cable shelf + flat counterbore roofs!",
+          "camera": {
+            "yaw": 0.35,
+            "pitch": -0.85,
+            "distance": 2.4,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/v1_dual_overhangs.png",
+          "annotations": [
+            {
+              "id": 4,
+              "color": "red",
+              "kind": {
+                "shape": "ellipse3_d",
+                "center": [
+                  0.0,
+                  0.2723181,
+                  -0.24455914
+                ],
+                "axis_u": [
+                  -0.0,
+                  0.12903225,
+                  0.0
+                ],
+                "axis_v": [
+                  0.12903225,
+                  0.0,
+                  0.0
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "RED >60deg flat overhang under center cable shelf! Replace with 45deg swept gusset",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                0.0,
+                31.0,
+                6.0
+              ]
+            },
+            {
+              "id": 5,
+              "color": "green",
+              "kind": {
+                "shape": "ellipse3_d",
+                "center": [
+                  -0.7311828,
+                  0.08952239,
+                  -0.30907527
+                ],
+                "axis_u": [
+                  -0.0,
+                  0.15053764,
+                  0.0
+                ],
+                "axis_v": [
+                  0.15053764,
+                  0.0,
+                  0.0
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "No fillet on bottom Z=0 face - keep flat teal bed footprint for adhesion",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                -68.0,
+                14.0,
+                0.0
+              ]
+            }
+          ],
+          "measurements": [],
+          "created_at": "2026-12-28T23:46:56.209754903+00:00"
+        },
+        {
+          "label": "v1 Bay Cross-Section",
+          "note": "Cross-section through left Pixel bay showing 17.5mm pocket depth and 6mm back wall",
+          "camera": {
+            "yaw": -1.25,
+            "pitch": 0.28,
+            "distance": 2.2,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/v1_dual_section.png",
+          "annotations": [],
+          "measurements": [
+            {
+              "id": 6,
+              "start_norm": [
+                -0.48924732,
+                0.0035008872,
+                0.0
+              ],
+              "end_norm": [
+                -0.48924732,
+                0.19167294,
+                0.0
+              ],
+              "start_mm": [
+                -45.5,
+                6.0,
+                28.0
+              ],
+              "end_mm": [
+                -45.5,
+                23.5,
+                28.0
+              ],
+              "label": "Bay Depth",
+              "color": "yellow"
+            }
+          ],
+          "created_at": "2026-12-28T23:47:03.214107870+00:00"
+        },
+        {
+          "label": "v1 Front View + Overhangs",
+          "note": "Front view clearly showing narrow 18mm cord gaps and unsupported flat cable shelf",
+          "camera": {
+            "yaw": 2.62,
+            "pitch": 0.35,
+            "distance": 2.55,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/v1_dual_front.png",
+          "annotations": [
+            {
+              "id": 8,
+              "color": "red",
+              "kind": {
+                "shape": "ellipse3_d",
+                "center": [
+                  0.0,
+                  0.15666218,
+                  -0.21505377
+                ],
+                "axis_u": [
+                  -0.12903225,
+                  0.0,
+                  0.0
+                ],
+                "axis_v": [
+                  0.0,
+                  -0.0,
+                  0.12903225
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "v1 flat center cable shelf has 90deg RED overhang! Replace with 45deg swept gusset",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                0.0,
+                19.5,
+                8.0
+              ]
+            },
+            {
+              "id": 9,
+              "color": "orange",
+              "kind": {
+                "shape": "arrow3_d",
+                "start": [
+                  0.48124734,
+                  0.21855465,
+                  0.21505377
+                ],
+                "end": [
+                  0.48124734,
+                  0.107479386,
+                  0.06451613
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "Widen front USB-C cord gap from 18mm to 30mm (1.18 in) for easy plug-in!",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                45.5,
+                15.67,
+                34.0
+              ]
+            }
+          ],
+          "measurements": [
+            {
+              "id": 7,
+              "start_norm": [
+                -0.5860215,
+                0.107479386,
+                0.021505376
+              ],
+              "end_norm": [
+                -0.39247313,
+                0.107479386,
+                0.021505376
+              ],
+              "start_mm": [
+                -54.5,
+                15.67,
+                30.0
+              ],
+              "end_mm": [
+                -36.5,
+                15.67,
+                30.0
+              ],
+              "label": "v1 Cord Gap",
+              "color": "yellow"
+            }
+          ],
+          "created_at": "2026-12-28T23:48:39.270151168+00:00"
+        },
+        {
+          "label": "v2 Hot-Reload Ghost Diff (Before vs After)",
+          "note": "Translucent orange ghost shows old narrow 18mm gap & floating v1 shelf vs new 32mm gap & bed-grounded dual cord park cleat!",
+          "camera": {
+            "yaw": 2.62,
+            "pitch": 0.35,
+            "distance": 2.55,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/v2_dual_ghost_diff.png",
+          "annotations": [
+            {
+              "id": 11,
+              "color": "green",
+              "kind": {
+                "shape": "arrow3_d",
+                "start": [
+                  0.0,
+                  0.29769364,
+                  -0.021505376
+                ],
+                "end": [
+                  0.0,
+                  0.16866139,
+                  -0.17204301
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "v2 support-free dual cord park cleat (replaces floating v1 orange ghost shelf!)",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                0.0,
+                22.0,
+                12.0
+              ]
+            }
+          ],
+          "measurements": [
+            {
+              "id": 10,
+              "start_norm": [
+                -0.66129035,
+                0.080016226,
+                0.021505376
+              ],
+              "end_norm": [
+                -0.3172043,
+                0.080016226,
+                0.021505376
+              ],
+              "start_mm": [
+                -61.5,
+                14.5,
+                30.0
+              ],
+              "end_mm": [
+                -29.5,
+                14.5,
+                30.0
+              ],
+              "label": "v2 Cord Gap",
+              "color": "green"
+            }
+          ],
+          "created_at": "2026-12-28T23:51:56.366300772+00:00"
+        },
+        {
+          "label": "v2 Underside Overhang Verified",
+          "note": "All bottom faces sit flat on Z=0 teal print bed with zero flat overhangs!",
+          "camera": {
+            "yaw": 2.55,
+            "pitch": -0.8,
+            "distance": 2.45,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/v2_dual_underside_ok.png",
+          "annotations": [
+            {
+              "id": 12,
+              "color": "green",
+              "kind": {
+                "shape": "ellipse3_d",
+                "center": [
+                  0.0,
+                  0.117650636,
+                  -0.30907527
+                ],
+                "axis_u": [
+                  -0.0,
+                  0.17204301,
+                  0.0
+                ],
+                "axis_v": [
+                  0.17204301,
+                  0.0,
+                  0.0
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "Zero red overhang! Dual cord-park cleat rests flat on Z=0 teal bed",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                0.0,
+                18.0,
+                0.0
+              ]
+            }
+          ],
+          "measurements": [],
+          "created_at": "2026-12-28T23:52:03.370546498+00:00"
+        }
+      ],
+      "agent_notes": [
+        {
+          "author": "Antigravity",
+          "message": "Completed live v1->v2 iteration using Overhang Heatmap, 3D mm/in Rulers, and Hot-Reload Ghost Diff. Ready for your walkthrough!",
+          "created_at": "2026-12-28T23:54:01.432951058+00:00"
+        }
+      ],
+      "updated_at": "2026-12-28T23:54:01.432953470+00:00"
+    },
+    "tablet_cradle_s11": {
+      "part_name": "tablet_cradle_s11",
+      "stl_path": "bedside-device-holder/stl/tablet_cradle_s11.stl",
+      "status": "pending",
+      "notes": "Designed for Samsung Galaxy Tab S11 (bare 253.8 x 165.3 x 5.5 mm). Currently parameterized at 178 x 16.5 mm internal pocket (portrait) and 58 mm bottom-1/3 height. Ready for exact cased caliper measurements (or switch to 260 mm landscape if preferred!).",
+      "bbox_mm": [
+        187.0,
+        26.5,
+        58.0
+      ],
+      "triangles": 64500,
+      "bookmarks": [
+        {
+          "label": "Tab S11 Cradle Overview",
+          "note": "Placeholder dimensions for 11-inch Galaxy Tab S11 (portrait in case); 30mm front cord gap + 4 flush #8 countersinks.",
+          "camera": {
+            "yaw": 2.65,
+            "pitch": 0.36,
+            "distance": 2.55,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/tab_s11_iso.png",
+          "annotations": [
+            {
+              "id": 15,
+              "color": "blue",
+              "kind": {
+                "shape": "arrow3_d",
+                "start": [
+                  -0.008,
+                  0.27902737,
+                  0.20320857
+                ],
+                "end": [
+                  -0.008,
+                  0.12394714,
+                  0.07486631
+                ]
+              },
+              "stroke_width": 3.8,
+              "note": "Parameterized for Tab S11 portrait (178mm) - measure your case and update tab_bay_w / tab_bay_d in layout.py!",
+              "author": "ai",
+              "resolved": false,
+              "anchor_mm": [
+                0.0,
+                13.5,
+                36.0
+              ]
+            }
+          ],
+          "measurements": [
+            {
+              "id": 13,
+              "start_norm": [
+                -0.9518717,
+                0.12394714,
+                0.03208556
+              ],
+              "end_norm": [
+                0.9518717,
+                0.12394714,
+                0.03208556
+              ],
+              "start_mm": [
+                -89.0,
+                13.5,
+                32.0
+              ],
+              "end_mm": [
+                89.0,
+                13.5,
+                32.0
+              ],
+              "label": "Tab S11 Width",
+              "color": "yellow"
+            },
+            {
+              "id": 14,
+              "start_norm": [
+                -0.16042781,
+                0.12394714,
+                -0.11764706
+              ],
+              "end_norm": [
+                0.16042781,
+                0.12394714,
+                -0.11764706
+              ],
+              "start_mm": [
+                -15.0,
+                13.5,
+                18.0
+              ],
+              "end_mm": [
+                15.0,
+                13.5,
+                18.0
+              ],
+              "label": "USB-C Gap",
+              "color": "green"
+            }
+          ],
+          "created_at": "2026-12-28T23:53:45.423302376+00:00"
+        }
+      ],
+      "agent_notes": [],
+      "updated_at": "2026-12-28T23:53:46.423921304+00:00"
+    }
+  },
+  "agenda": [
+    {
+      "title": "Dual Phone Cradle v2 — Front 32mm Cord Gaps & Built-In Cord Park",
+      "part_name": "dual_phone_cradle",
+      "talking_points": "Check 32mm (1.26 in) front USB-C gaps, 56mm bottom-1/3 hold (2/3 of Pixel 9/10 Pro XL visible), straight Phillips access to all 4 flush #8 wood screws, and built-in center dual cord-park cleat.",
+      "camera": {
+        "yaw": 2.62,
+        "pitch": 0.35,
+        "distance": 2.55,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "slice_flip": false,
+      "annotations": [
+        {
+          "id": 101,
+          "color": "green",
+          "kind": {
+            "shape": "arrow3_d",
+            "start": [
+              0.0,
+              0.3,
+              -0.02
+            ],
+            "end": [
+              0.0,
+              0.17,
+              -0.17
+            ]
+          },
+          "stroke_width": 3.8,
+          "note": "v2 support-free dual USB-C cord-park cleat (grounded on Z=0 bed)",
+          "author": "ai",
+          "resolved": false,
+          "anchor_mm": [
+            0.0,
+            22.0,
+            12.0
+          ]
+        },
+        {
+          "id": 102,
+          "color": "blue",
+          "kind": {
+            "shape": "arrow3_d",
+            "start": [
+              -0.49,
+              0.25,
+              0.15
+            ],
+            "end": [
+              -0.49,
+              0.09,
+              0.05
+            ]
+          },
+          "stroke_width": 3.8,
+          "note": "Confirm 86 x 17.5 mm pocket fits both Pixel 9 Pro XL & Pixel 10 Pro XL overmolded cases!",
+          "author": "ai",
+          "resolved": false,
+          "anchor_mm": [
+            -45.5,
+            14.5,
+            32.0
+          ]
+        }
+      ],
+      "measurements": [
+        {
+          "id": 201,
+          "start_norm": [
+            -0.661,
+            0.08,
+            0.022
+          ],
+          "end_norm": [
+            -0.317,
+            0.08,
+            0.022
+          ],
+          "start_mm": [
+            -61.5,
+            14.5,
+            30.0
+          ],
+          "end_mm": [
+            -29.5,
+            14.5,
+            30.0
+          ],
+          "label": "v2 Cord Gap",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "title": "Dual Phone Cradle v2 — Underside Bed Footprint (No Bottom Fillet)",
+      "part_name": "dual_phone_cradle",
+      "talking_points": "Turn on Overhangs (H) to verify crisp teal Z=0 bed footprint with zero bottom fillets and zero flat red overhangs.",
+      "camera": {
+        "yaw": 2.55,
+        "pitch": -0.8,
+        "distance": 2.45,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "slice_flip": false,
+      "annotations": [
+        {
+          "id": 103,
+          "color": "green",
+          "kind": {
+            "shape": "ellipse3_d",
+            "center": [
+              0.0,
+              0.118,
+              -0.309
+            ],
+            "axis_u": [
+              0.0,
+              0.172,
+              0.0
+            ],
+            "axis_v": [
+              0.172,
+              0.0,
+              0.0
+            ]
+          },
+          "stroke_width": 3.8,
+          "note": "No fillet on bottom Z=0 edge - flat teal bed adhesion across full cradle + cord cleat",
+          "author": "ai",
+          "resolved": false,
+          "anchor_mm": [
+            0.0,
+            18.0,
+            0.0
+          ]
+        }
+      ],
+      "measurements": []
+    },
+    {
+      "title": "Dual Phone Cradle v2 — Cross-Section Through Left Pixel Bay",
+      "part_name": "dual_phone_cradle",
+      "talking_points": "Inspect 6.0 mm back wall, 17.5 mm (0.689 in) pocket depth, 4.0 mm front wall, and 5.0 mm floor thickness.",
+      "camera": {
+        "yaw": -1.25,
+        "pitch": 0.28,
+        "distance": 2.2,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "slice_axis": "x",
+      "slice_pos": -0.489,
+      "slice_flip": false,
+      "annotations": [],
+      "measurements": [
+        {
+          "id": 202,
+          "start_norm": [
+            -0.489,
+            -0.058,
+            0.0
+          ],
+          "end_norm": [
+            -0.489,
+            0.13,
+            0.0
+          ],
+          "start_mm": [
+            -45.5,
+            -5.44,
+            28.0
+          ],
+          "end_mm": [
+            -45.5,
+            12.06,
+            28.0
+          ],
+          "label": "Bay Depth",
+          "color": "yellow"
+        }
+      ]
+    },
+    {
+      "title": "Samsung Galaxy Tab S11 (11\") Modular Dock — Confirm Case Size & Orientation",
+      "part_name": "tablet_cradle_s11",
+      "talking_points": "Currently sized for portrait (178 x 16.5 mm, bottom 58mm held). Confirm whether you want portrait or 260mm landscape, and whether to move outer #8 screw holes into open access slots!",
+      "camera": {
+        "yaw": 2.65,
+        "pitch": 0.36,
+        "distance": 2.55,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "slice_flip": false,
+      "annotations": [
+        {
+          "id": 104,
+          "color": "orange",
+          "kind": {
+            "shape": "arrow3_d",
+            "start": [
+              0.0,
+              0.28,
+              0.2
+            ],
+            "end": [
+              0.0,
+              0.124,
+              0.075
+            ]
+          },
+          "stroke_width": 3.8,
+          "note": "Check Tab S11 exact cased width/thickness + portrait vs landscape preference",
+          "author": "ai",
+          "resolved": false,
+          "anchor_mm": [
+            0.0,
+            13.5,
+            36.0
+          ]
+        }
+      ],
+      "measurements": [
+        {
+          "id": 203,
+          "start_norm": [
+            -0.952,
+            0.124,
+            0.032
+          ],
+          "end_norm": [
+            0.952,
+            0.124,
+            0.032
+          ],
+          "start_mm": [
+            -89.0,
+            13.5,
+            32.0
+          ],
+          "end_mm": [
+            89.0,
+            13.5,
+            32.0
+          ],
+          "label": "Tab S11 Width",
+          "color": "yellow"
+        },
+        {
+          "id": 204,
+          "start_norm": [
+            -0.16,
+            0.124,
+            -0.118
+          ],
+          "end_norm": [
+            0.16,
+            0.124,
+            -0.118
+          ],
+          "start_mm": [
+            -15.0,
+            13.5,
+            18.0
+          ],
+          "end_mm": [
+            15.0,
+            13.5,
+            18.0
+          ],
+          "label": "USB-C Gap",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "title": "Standalone Cord Keeper Clip & Bedstand Drill Template Jig",
+      "part_name": "drill_template_jig",
+      "talking_points": "3.2mm pilot template matches dual_phone_cradle v2 exact 91 x 23 mm #8 wood-screw layout for easy bedside leveling and drilling.",
+      "preset": "top",
+      "slice_flip": false,
+      "annotations": [],
+      "measurements": [
+        {
+          "id": 205,
+          "start_norm": [
+            -0.489,
+            -0.124,
+            0.017
+          ],
+          "end_norm": [
+            0.489,
+            -0.124,
+            0.017
+          ],
+          "start_mm": [
+            -45.5,
+            -11.5,
+            3.2
+          ],
+          "end_mm": [
+            45.5,
+            -11.5,
+            3.2
+          ],
+          "label": "Screw Pitch X",
+          "color": "yellow"
+        },
+        {
+          "id": 206,
+          "start_norm": [
+            -0.489,
+            -0.124,
+            0.017
+          ],
+          "end_norm": [
+            -0.489,
+            0.124,
+            0.017
+          ],
+          "start_mm": [
+            -45.5,
+            -11.5,
+            3.2
+          ],
+          "end_mm": [
+            -45.5,
+            11.5,
+            3.2
+          ],
+          "label": "Screw Pitch Z",
+          "color": "blue"
+        }
+      ]
+    }
+  ]
+}

@@ -17,3 +17,7 @@ __pycache__/
 *.bgcode
 
 .DS_Store
+
+# Ephemeral live IPC files written while part-reviewer GUI is running
+**/.reviewer-ipc.json
+**/.review-command.json

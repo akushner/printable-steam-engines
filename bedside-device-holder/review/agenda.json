@@ -1,0 +1,146 @@
+[
+  {
+    "title": "Dual Phone Cradle v2 — Front 32mm Cord Gaps & Built-In Cord Park",
+    "part_name": "dual_phone_cradle",
+    "talking_points": "Check 32mm (1.26 in) front USB-C gaps, 56mm bottom-1/3 hold (2/3 of Pixel 9/10 Pro XL visible), straight Phillips access to all 4 flush #8 wood screws, and built-in center dual cord-park cleat.",
+    "camera": { "yaw": 2.62, "pitch": 0.35, "distance": 2.55, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "annotations": [
+      {
+        "id": 101,
+        "color": "green",
+        "kind": { "shape": "arrow3_d", "start": [0.0, 0.30, -0.02], "end": [0.0, 0.17, -0.17] },
+        "stroke_width": 3.8,
+        "note": "v2 support-free dual USB-C cord-park cleat (grounded on Z=0 bed)",
+        "author": "ai",
+        "resolved": false,
+        "anchor_mm": [0.0, 22.0, 12.0]
+      },
+      {
+        "id": 102,
+        "color": "blue",
+        "kind": { "shape": "arrow3_d", "start": [-0.49, 0.25, 0.15], "end": [-0.49, 0.09, 0.05] },
+        "stroke_width": 3.8,
+        "note": "Confirm 86 x 17.5 mm pocket fits both Pixel 9 Pro XL & Pixel 10 Pro XL overmolded cases!",
+        "author": "ai",
+        "resolved": false,
+        "anchor_mm": [-45.5, 14.5, 32.0]
+      }
+    ],
+    "measurements": [
+      {
+        "id": 201,
+        "start_norm": [-0.661, 0.080, 0.022],
+        "end_norm": [-0.317, 0.080, 0.022],
+        "start_mm": [-61.5, 14.5, 30.0],
+        "end_mm": [-29.5, 14.5, 30.0],
+        "label": "v2 Cord Gap",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "title": "Dual Phone Cradle v2 — Underside Bed Footprint (No Bottom Fillet)",
+    "part_name": "dual_phone_cradle",
+    "talking_points": "Turn on Overhangs (H) to verify crisp teal Z=0 bed footprint with zero bottom fillets and zero flat red overhangs.",
+    "camera": { "yaw": 2.55, "pitch": -0.80, "distance": 2.45, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "annotations": [
+      {
+        "id": 103,
+        "color": "green",
+        "kind": { "shape": "ellipse3_d", "center": [0.0, 0.118, -0.309], "axis_u": [0.0, 0.172, 0.0], "axis_v": [0.172, 0.0, 0.0] },
+        "stroke_width": 3.8,
+        "note": "No fillet on bottom Z=0 edge - flat teal bed adhesion across full cradle + cord cleat",
+        "author": "ai",
+        "resolved": false,
+        "anchor_mm": [0.0, 18.0, 0.0]
+      }
+    ],
+    "measurements": []
+  },
+  {
+    "title": "Dual Phone Cradle v2 — Cross-Section Through Left Pixel Bay",
+    "part_name": "dual_phone_cradle",
+    "talking_points": "Inspect 6.0 mm back wall, 17.5 mm (0.689 in) pocket depth, 4.0 mm front wall, and 5.0 mm floor thickness.",
+    "camera": { "yaw": -1.25, "pitch": 0.28, "distance": 2.2, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "slice_axis": "x",
+    "slice_pos": -0.489,
+    "slice_flip": false,
+    "annotations": [],
+    "measurements": [
+      {
+        "id": 202,
+        "start_norm": [-0.489, -0.058, 0.0],
+        "end_norm": [-0.489, 0.130, 0.0],
+        "start_mm": [-45.5, -5.44, 28.0],
+        "end_mm": [-45.5, 12.06, 28.0],
+        "label": "Bay Depth",
+        "color": "yellow"
+      }
+    ]
+  },
+  {
+    "title": "Samsung Galaxy Tab S11 (11\") Modular Dock — Confirm Case Size & Orientation",
+    "part_name": "tablet_cradle_s11",
+    "talking_points": "Currently sized for portrait (178 x 16.5 mm, bottom 58mm held). Confirm whether you want portrait or 260mm landscape, and whether to move outer #8 screw holes into open access slots!",
+    "camera": { "yaw": 2.65, "pitch": 0.36, "distance": 2.55, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "annotations": [
+      {
+        "id": 104,
+        "color": "orange",
+        "kind": { "shape": "arrow3_d", "start": [0.0, 0.28, 0.20], "end": [0.0, 0.124, 0.075] },
+        "stroke_width": 3.8,
+        "note": "Check Tab S11 exact cased width/thickness + portrait vs landscape preference",
+        "author": "ai",
+        "resolved": false,
+        "anchor_mm": [0.0, 13.5, 36.0]
+      }
+    ],
+    "measurements": [
+      {
+        "id": 203,
+        "start_norm": [-0.952, 0.124, 0.032],
+        "end_norm": [0.952, 0.124, 0.032],
+        "start_mm": [-89.0, 13.5, 32.0],
+        "end_mm": [89.0, 13.5, 32.0],
+        "label": "Tab S11 Width",
+        "color": "yellow"
+      },
+      {
+        "id": 204,
+        "start_norm": [-0.160, 0.124, -0.118],
+        "end_norm": [0.160, 0.124, -0.118],
+        "start_mm": [-15.0, 13.5, 18.0],
+        "end_mm": [15.0, 13.5, 18.0],
+        "label": "USB-C Gap",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "title": "Standalone Cord Keeper Clip & Bedstand Drill Template Jig",
+    "part_name": "drill_template_jig",
+    "talking_points": "3.2mm pilot template matches dual_phone_cradle v2 exact 91 x 23 mm #8 wood-screw layout for easy bedside leveling and drilling.",
+    "preset": "top",
+    "annotations": [],
+    "measurements": [
+      {
+        "id": 205,
+        "start_norm": [-0.489, -0.124, 0.017],
+        "end_norm": [0.489, -0.124, 0.017],
+        "start_mm": [-45.5, -11.5, 3.2],
+        "end_mm": [45.5, -11.5, 3.2],
+        "label": "Screw Pitch X",
+        "color": "yellow"
+      },
+      {
+        "id": 206,
+        "start_norm": [-0.489, -0.124, 0.017],
+        "end_norm": [-0.489, 0.124, 0.017],
+        "start_mm": [-45.5, -11.5, 3.2],
+        "end_mm": [-45.5, 11.5, 3.2],
+        "label": "Screw Pitch Z",
+        "color": "blue"
+      }
+    ]
+  }
+]
