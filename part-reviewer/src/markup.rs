@@ -346,6 +346,38 @@ impl Annotation {
             self.anchor_mm = Some(m.to_mm(w));
         }
     }
+
+    /// Re-map a 3D annotation in real millimeters from `old_mesh`'s normalized frame to `new_mesh`'s frame
+    /// so marks stay glued to the exact physical mm feature across STL hot-reloads even if bbox size changes!
+    pub fn remap_between_meshes(&mut self, old_mesh: &LoadedMesh, new_mesh: &LoadedMesh) {
+        let remap_pt = |p: [f32; 3]| -> [f32; 3] {
+            let mm = old_mesh.to_mm(Vec3::from_array(p));
+            new_mesh.from_mm(mm).to_array()
+        };
+        let scale_ratio = new_mesh.scale / old_mesh.scale.max(1e-6);
+        match &mut self.kind {
+            MarkupKind::Ellipse3D {
+                center,
+                axis_u,
+                axis_v,
+            } => {
+                *center = remap_pt(*center);
+                *axis_u = (Vec3::from_array(*axis_u) * scale_ratio).to_array();
+                *axis_v = (Vec3::from_array(*axis_v) * scale_ratio).to_array();
+            }
+            MarkupKind::Freehand3D { points } => {
+                for p in points.iter_mut() {
+                    *p = remap_pt(*p);
+                }
+            }
+            MarkupKind::Arrow3D { start, end } => {
+                *start = remap_pt(*start);
+                *end = remap_pt(*end);
+            }
+            _ => {}
+        }
+        self.refresh_anchor_mm(Some(new_mesh));
+    }
 }
 
 /// 3D point-to-point ruler measurement displaying both mm and decimal inches.

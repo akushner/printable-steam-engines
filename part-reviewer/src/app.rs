@@ -14,12 +14,12 @@ use crate::renderer::{CaptureRequest, GlRenderer, RenderOptions, SliceAxis};
 use chrono::Utc;
 use eframe::egui;
 use eframe::egui_glow::CallbackFn;
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use serde_json::json;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 const PRESETS: [(&str, f32, f32, bool); 7] = [
     ("Iso", 0.65, 0.45, false),
@@ -94,13 +94,20 @@ pub struct PartReviewerApp {
     filter_status: Option<ReviewStatus>,
 
     current_mesh: Option<LoadedMesh>,
+    prev_mesh: Option<LoadedMesh>,
     load_error: Option<String>,
     mesh_dirty_for_gl: bool,
+    ghost_dirty_for_gl: bool,
+    current_stl_sig: Option<(SystemTime, u64)>,
+    last_watch_poll: Instant,
+    hot_reload_count: usize,
 
     camera: CameraState,
     camera_anim: Option<CameraAnim>,
     wireframe: bool,
     show_grid: bool,
+    show_overhangs: bool,
+    show_ghost_prev: bool,
     slice_axis: SliceAxis,
     slice_pos: f32,
     slice_flip: bool,
@@ -198,6 +205,12 @@ fn parse_slice_axis(s: &str) -> SliceAxis {
     }
 }
 
+fn file_sig(path: &Path) -> Option<(SystemTime, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    let mtime = meta.modified().ok()?;
+    Some((mtime, meta.len()))
+}
+
 fn slice_axis_name(a: SliceAxis) -> &'static str {
     match a {
         SliceAxis::None => "off",
@@ -242,12 +255,19 @@ impl PartReviewerApp {
             filter_text: String::new(),
             filter_status: None,
             current_mesh: None,
+            prev_mesh: None,
             load_error: None,
             mesh_dirty_for_gl: false,
+            ghost_dirty_for_gl: false,
+            current_stl_sig: None,
+            last_watch_poll: Instant::now(),
+            hot_reload_count: 0,
             camera: CameraState::default(),
             camera_anim: None,
             wireframe: false,
             show_grid: true,
+            show_overhangs: false,
+            show_ghost_prev: false,
             slice_axis: SliceAxis::None,
             slice_pos: 0.0,
             slice_flip: false,
@@ -346,8 +366,12 @@ impl PartReviewerApp {
 
     fn load_selected_part(&mut self) {
         self.current_mesh = None;
+        self.prev_mesh = None;
         self.load_error = None;
         self.mesh_dirty_for_gl = false;
+        self.ghost_dirty_for_gl = true;
+        self.show_ghost_prev = false;
+        self.current_stl_sig = None;
         self.clear_active_overlays();
         let Some((stem, path)) = self.part_list.get(self.selected_idx).cloned() else {
             return;
@@ -359,6 +383,7 @@ impl PartReviewerApp {
                     entry.triangles = mesh.triangles;
                     entry.stl_path = path.to_string_lossy().into_owned();
                 }
+                self.current_stl_sig = file_sig(&path);
                 self.current_mesh = Some(mesh);
                 self.mesh_dirty_for_gl = true;
                 self.slice_axis = SliceAxis::None;
@@ -367,6 +392,95 @@ impl PartReviewerApp {
             Err(e) => {
                 self.load_error = Some(e);
             }
+        }
+    }
+
+    /// Hot-reload the current STL in-place, preserving camera, slice plane, annotations & rulers,
+    /// and stashing the previous mesh for Before/After Ghost Diff!
+    fn hot_reload_current_part(&mut self) -> Result<bool, String> {
+        let Some((stem, path)) = self.part_list.get(self.selected_idx).cloned() else {
+            return Ok(false);
+        };
+        let new_mesh = LoadedMesh::load_stl(&path)?;
+        self.current_stl_sig = file_sig(&path);
+
+        if let Some(old_mesh) = self.current_mesh.take() {
+            // Re-anchor every 3D annotation & ruler in real mm onto the new mesh frame!
+            for ann in &mut self.active_annotations {
+                ann.remap_between_meshes(&old_mesh, &new_mesh);
+            }
+            for m in &mut self.active_measurements {
+                m.resync_to_mesh(&new_mesh);
+            }
+            self.prev_mesh = Some(old_mesh);
+            self.ghost_dirty_for_gl = true;
+        }
+        if let Some(entry) = self.manifest.parts.get_mut(&stem) {
+            entry.bbox_mm = new_mesh.bbox_mm;
+            entry.triangles = new_mesh.triangles;
+            entry.stl_path = path.to_string_lossy().into_owned();
+        }
+        self.current_mesh = Some(new_mesh);
+        self.mesh_dirty_for_gl = true;
+        self.load_error = None;
+        self.hot_reload_count += 1;
+        self.status_toast = format!(
+            "Hot-reloaded {stem}.stl (#{}) — toggle Ghost Diff (G) to compare",
+            self.hot_reload_count
+        );
+        Ok(true)
+    }
+
+    /// Poll active STL file mtime/size & stl/ directory for new/updated parts.
+    fn poll_stl_hot_reload(&mut self) {
+        if self.last_watch_poll.elapsed() < Duration::from_millis(350) {
+            return;
+        }
+        self.last_watch_poll = Instant::now();
+
+        // Discover any newly created STLs in stl_dir without disrupting current selection
+        let fresh_list = list_stl_files(&self.stl_dir);
+        if fresh_list.len() != self.part_list.len() {
+            let cur_name = self
+                .part_list
+                .get(self.selected_idx)
+                .map(|(s, _)| s.clone());
+            self.part_list = fresh_list;
+            for (stem, path) in &self.part_list {
+                self.manifest
+                    .parts
+                    .entry(stem.clone())
+                    .or_insert_with(|| PartReview {
+                        part_name: stem.clone(),
+                        stl_path: path.to_string_lossy().into_owned(),
+                        ..Default::default()
+                    });
+            }
+            if let Some(cn) = cur_name {
+                if let Some(pos) = self.part_list.iter().position(|(s, _)| s == &cn) {
+                    self.selected_idx = pos;
+                }
+            }
+        }
+
+        if let Some((_, path)) = self.part_list.get(self.selected_idx).cloned() {
+            if let Some(sig) = file_sig(&path) {
+                if self.current_stl_sig != Some(sig) && self.current_mesh.is_some() {
+                    // If writer is mid-flush, ignore transient read error and retry on next poll
+                    let _ = self.hot_reload_current_part();
+                }
+            }
+        }
+    }
+
+    fn ghost_model_matrix(&self) -> Mat4 {
+        match (&self.prev_mesh, &self.current_mesh) {
+            (Some(prev), Some(cur)) => {
+                let s = cur.scale / prev.scale.max(1e-6);
+                let t = (prev.center_mm - cur.center_mm) * cur.scale;
+                Mat4::from_translation(t) * Mat4::from_scale(Vec3::splat(s))
+            }
+            _ => Mat4::IDENTITY,
         }
     }
 
@@ -513,6 +627,10 @@ impl PartReviewerApp {
                 "wireframe": self.wireframe,
                 "grid": self.show_grid,
                 "ortho": self.camera.ortho,
+                "overhangs": self.show_overhangs,
+                "ghost_prev": self.show_ghost_prev,
+                "has_prev_mesh": self.prev_mesh.is_some(),
+                "hot_reload_count": self.hot_reload_count,
             },
             "annotations": self.active_annotations,
             "measurements": self.active_measurements,
@@ -638,8 +756,8 @@ impl PartReviewerApp {
                 wireframe,
                 grid,
                 ortho,
-                overhangs: _,
-                ghost_prev: _,
+                overhangs,
+                ghost_prev,
             } => {
                 if let Some(w) = wireframe {
                     self.wireframe = w;
@@ -650,10 +768,19 @@ impl PartReviewerApp {
                 if let Some(o) = ortho {
                     self.camera.ortho = o;
                 }
+                if let Some(ov) = overhangs {
+                    self.show_overhangs = ov;
+                }
+                if let Some(gp) = ghost_prev {
+                    self.show_ghost_prev = gp;
+                }
                 let _ = reply.send(IpcResponse::ok(json!({
                     "wireframe": self.wireframe,
                     "grid": self.show_grid,
                     "ortho": self.camera.ortho,
+                    "overhangs": self.show_overhangs,
+                    "ghost_prev": self.show_ghost_prev,
+                    "has_prev_mesh": self.prev_mesh.is_some(),
                 })));
             }
             IpcRequest::AddAnnotation {
@@ -878,8 +1005,14 @@ impl PartReviewerApp {
                 }
             }
             IpcRequest::ReloadPart => {
-                self.load_selected_part();
-                let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+                match self.hot_reload_current_part() {
+                    Ok(_) => {
+                        let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+                    }
+                    Err(e) => {
+                        let _ = reply.send(IpcResponse::err(e));
+                    }
+                }
             }
         }
     }
@@ -1149,8 +1282,9 @@ impl eframe::App for PartReviewerApp {
         }
         let dark_mode = ctx.style().visuals.dark_mode;
 
-        // Finish previous frame's capture BEFORE processing new IPC commands
+        // Finish previous frame's capture BEFORE processing new IPC commands & STL hot-reloads
         self.finish_pending_capture();
+        self.poll_stl_hot_reload();
         self.poll_ipc();
 
         // Advance smooth camera animation if active
@@ -1164,13 +1298,23 @@ impl eframe::App for PartReviewerApp {
             }
         }
 
-        // Upload mesh to OpenGL if a new part was loaded
+        // Upload mesh & ghost diff mesh to OpenGL if updated
         if self.mesh_dirty_for_gl {
             if let (Some(gl), Some(mesh)) = (frame.gl(), self.current_mesh.as_ref()) {
                 if let Ok(mut guard) = self.renderer.lock() {
                     if let Some(r) = guard.as_mut() {
                         r.upload_mesh(gl, mesh);
                         self.mesh_dirty_for_gl = false;
+                    }
+                }
+            }
+        }
+        if self.ghost_dirty_for_gl {
+            if let Some(gl) = frame.gl() {
+                if let Ok(mut guard) = self.renderer.lock() {
+                    if let Some(r) = guard.as_mut() {
+                        r.upload_ghost_mesh(gl, self.prev_mesh.as_ref());
+                        self.ghost_dirty_for_gl = false;
                     }
                 }
             }
@@ -1191,6 +1335,10 @@ impl eframe::App for PartReviewerApp {
                     self.set_camera_target(CameraState::default(), false);
                 } else if i.key_pressed(egui::Key::W) {
                     self.wireframe = !self.wireframe;
+                } else if i.key_pressed(egui::Key::H) {
+                    self.show_overhangs = !self.show_overhangs;
+                } else if i.key_pressed(egui::Key::G) && self.prev_mesh.is_some() {
+                    self.show_ghost_prev = !self.show_ghost_prev;
                 } else if i.key_pressed(egui::Key::O) {
                     self.camera.ortho = !self.camera.ortho;
                 } else if i.key_pressed(egui::Key::T) {
@@ -1285,6 +1433,13 @@ impl eframe::App for PartReviewerApp {
                 ui.checkbox(&mut self.camera.ortho, "Ortho (O)");
                 ui.checkbox(&mut self.wireframe, "Wire (W)");
                 ui.checkbox(&mut self.show_grid, "Grid");
+                ui.checkbox(&mut self.show_overhangs, "Overhangs (H)")
+                    .on_hover_text("Highlight faces > 45° overhang (orange/red) and Z=0 print bed (teal)");
+                ui.add_enabled(
+                    self.prev_mesh.is_some(),
+                    egui::Checkbox::new(&mut self.show_ghost_prev, "Ghost Diff (G)"),
+                )
+                .on_hover_text("Overlay previous STL before hot-reload in translucent orange");
                 ui.separator();
                 let theme_lbl = if dark_mode { "Light UI" } else { "Dark UI" };
                 if ui
@@ -2133,10 +2288,20 @@ impl eframe::App for PartReviewerApp {
                     }
                 }
 
+                let (min_norm_z, bed_eps_norm) = self
+                    .current_mesh
+                    .as_ref()
+                    .map(|m| (m.min_norm_z(), m.length_from_mm(0.45)))
+                    .unwrap_or((-1.0, 0.01));
                 let opts = RenderOptions {
                     camera: self.camera,
                     wireframe: self.wireframe,
                     show_grid: self.show_grid,
+                    show_overhangs: self.show_overhangs,
+                    show_ghost_prev: self.show_ghost_prev,
+                    min_norm_z,
+                    bed_eps_norm,
+                    ghost_model: self.ghost_model_matrix(),
                     slice_axis: self.slice_axis,
                     slice_pos: self.slice_pos,
                     slice_flip: self.slice_flip,
@@ -2256,6 +2421,26 @@ impl eframe::App for PartReviewerApp {
                     egui::FontId::proportional(12.0),
                     egui::Color32::from_rgba_unmultiplied(215, 225, 240, 210),
                 );
+
+                // Bottom-right overlay legend when Overhangs or Ghost Diff is active
+                if self.show_overhangs || (self.show_ghost_prev && self.prev_mesh.is_some()) {
+                    let mut legend = Vec::new();
+                    if self.show_overhangs {
+                        legend.push("Overhangs: Teal=Bed | Orange=45-60° | Red=>60°");
+                    }
+                    if self.show_ghost_prev && self.prev_mesh.is_some() {
+                        legend.push("Ghost Diff: Translucent Orange = Previous STL");
+                    }
+                    let text = legend.join("   •   ");
+                    let pos = egui::pos2(rect.right() - 10.0, rect.bottom() - 10.0);
+                    painter.text(
+                        pos,
+                        egui::Align2::RIGHT_BOTTOM,
+                        text,
+                        egui::FontId::proportional(12.0),
+                        egui::Color32::from_rgba_unmultiplied(255, 210, 140, 235),
+                    );
+                }
             });
 
         ctx.request_repaint_after(Duration::from_millis(250));

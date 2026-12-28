@@ -1,48 +1,72 @@
 # Part Reviewer (`part-reviewer`)
 
-Standalone Rust + `egui` + OpenGL (`glow`) 3D part-by-part inspection tool for walking through every STL in a CAD project, checking screw access and physical printability, recording critique notes & camera-angle screenshots, and syncing with an AI CAD agent via a structured review manifest and built-in MCP server.
+Standalone Rust + `egui` + OpenGL (`glow`) 3D STL inspection & AI co-design studio for stepping through CAD parts, checking printability & overhangs, measuring in mm + decimal inches, placing movable 3D surface-anchored annotations, hot-reloading STL edits with Before/After Ghost Diff, and letting an AI agent drive the live window via CLI (`ctl`) or MCP (`--mcp`).
 
 ## Quick Start
 
 ```bash
 cd part-reviewer
-cargo run --release -- ../horizontal-cutaway-high-mounted-walschaerts
+cargo run --release -- ../steam-engine-opposed-piston
 ```
 
-You can point it at either a model folder (it automatically finds `stl/` inside) or directly at any folder of `.stl` files, or switch between all model folders in the workspace from the top toolbar dropdown.
+You can point it at any model folder (it automatically finds `stl/` inside) or any folder of `.stl` files, or switch between workspace models from the top dropdown.
 
 ## Controls & Inspection Tools
 
 | Action | Control |
 | --- | --- |
-| Orbit | Left-drag |
+| Orbit | Left-drag (or `Shift` + Left-drag in Draw/Ruler mode) |
 | Pan | Right-drag or Middle-drag |
 | Zoom | Scroll wheel |
 | Reset camera | Double-click or `R` |
-| Top orthographic view (check vertical screw access!) | `T` or **Top (Z+)** button |
-| Orthographic / Perspective toggle | `O` |
-| Wireframe overlay | `W` |
+| View presets | `T` (Top Ortho) or toolbar buttons (`Iso`, `Top`, `Bottom`, `Front`, `Back`, `Left`, `Right`) |
+| Orthographic / Wireframe | `O` / `W` |
+| 45° Overhang & Bed Heatmap | `H` or **Overhangs (H)** checkbox (Teal = Bed, Orange = 45–60°, Red = >60°) |
+| Before / After Ghost Diff | `G` or **Ghost Diff (G)** checkbox (after any STL hot-reload!) |
+| 3D Annotation Tools | `1` / `Esc` Orbit · `2` Circle · `3` Freehand Highlight · `4` Arrow · `5` Move/Edit (human takeover!) |
+| 3D Point-to-Point Ruler | `6` or `M` (click two 3D points -> displays both `mm` and decimal `in`) |
 | Next / Previous part | `N` / `P` or `↓` / `↑` |
-| Cross-section slice plane | `X` / `Y` / `Z` toolbar toggles + plane slider |
+| Cross-section slice plane | `X` / `Y` / `Z` toolbar toggles + plane slider + `Mid` button |
 
-## Saved Review Manifest & Screenshots
+## AI / CLI Remote Control (`part-reviewer ctl`)
 
-Every edit automatically saves to `<model_dir>/review/`:
-- `review-manifest.json` — full structured status, dimensions, critique notes, camera bookmarks, screenshot paths, and agent replies.
-- `REVIEW.md` — clean Markdown action list grouped by **Needs Fix**, **Pending**, **Approved**, and **Skipped**.
-- `snapshots/<part>_01.png` — viewport screenshots captured via **Capture Current 3D View**.
+Every running GUI starts a local TCP IPC server (`127.0.0.1`) so an AI agent or terminal script can drive the live window seamlessly while you watch and take over anytime:
 
-## Built-in MCP Server (`--mcp`)
+```bash
+# Inspect live state (current part, bbox_mm, camera, active marks/rulers, agenda)
+part-reviewer ctl state
 
-`part-reviewer` includes a stdio JSON-RPC 2.0 MCP server so an AI coding/CAD agent can read your review notes, inspect captured screenshots, post replies, and even drive the open GUI to focus a specific part and view angle:
+# Smoothly focus a part & show underside or midpoint cross-section
+part-reviewer ctl focus foot --preset underside
+part-reviewer ctl slice --axis x --midpoint
 
+# Place 3D surface-anchored marks in real STL millimeters (user can drag/move them!)
+part-reviewer ctl annotate --shape circle --color green --center 29,7,48 --radius 12 --normal 1,0,0 --note "no fillet on bottom"
+
+# Measure in mm and decimal inches
+part-reviewer ctl measure --from -52,-21.8,0 --to 52,-21.8,0 --label "Foot width"
+
+# Toggle 45° overhang heatmap or Before/After Ghost Diff
+part-reviewer ctl display --overhangs true
+part-reviewer ctl display --ghost-prev true
+
+# Load a guided walkthrough agenda & capture a live annotated PNG
+part-reviewer ctl agenda --file agenda.json --goto 0
+part-reviewer ctl capture --label "Buttress check"
+```
+
+## Hot-Reload & Before/After Ghost Diff
+
+Whenever an STL file on disk is updated (e.g., after re-running `scripts/generate.py` or `scripts/build.sh`), `part-reviewer` automatically hot-reloads the mesh in-place while preserving your camera angle, slice plane, 3D annotations (re-mapped in real mm!), and 3D rulers. Toggle **Ghost Diff (`G`)** to overlay the previous STL in translucent orange aligned in real-world millimeters.
+
+## Saved Review Manifest & MCP Server (`--mcp`)
+
+Every edit saves to `<model_dir>/review/`:
+- `review-manifest.json` — structured statuses, dimensions, critique notes, camera bookmarks, 3D annotations (`anchor_mm`, `author`, `resolved`), 3D rulers, walkthrough agenda, and agent replies.
+- `REVIEW.md` — Markdown action list with embedded annotated screenshots, mm/inch dimensions, and walkthrough agenda.
+- `snapshots/<part>_01.png` — viewport PNGs with 3D annotations and mm/in rulers burned in.
+
+Launch the stdio MCP bridge for AI agents:
 ```bash
 ./part-reviewer/target/release/part-reviewer --mcp /path/to/model
 ```
-
-### Exposed MCP Tools
-- `list_parts` — list all STL parts with status, dimensions, and comment counts.
-- `get_review_manifest` — return the full manifest (or filter `only_needs_fix: true`).
-- `get_part_notes` — return notes, camera bookmarks, screenshots, and agent replies for one part.
-- `add_agent_reply` — write an engineering reply back into `review-manifest.json` (reloads live in the GUI).
-- `focus_part` — command the open GUI to jump to a part and view preset (`iso`, `top`, `bottom`, `front`, `back`, `left`, `right`, `ortho`).

@@ -144,7 +144,6 @@ impl LoadedMesh {
     }
 
     /// Minimum normalized Z coordinate of the mesh (for print-bed / overhang shading).
-    #[allow(dead_code)]
     pub fn min_norm_z(&self) -> f32 {
         self.chunks
             .iter()
