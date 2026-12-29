@@ -13,6 +13,7 @@ sc.start(os.path.join(HERE, "build"), layout.COLOURS)
 
 if __name__ == "__main__":
     importlib.import_module("cradles").build()
+    importlib.import_module("concepts").build()
     with open(os.path.join(sc.BUILD, "parts.txt"), "w") as f:
         for nm, title, note, hw in sc.PARTS:
             kind = "hardware" if hw else "print"

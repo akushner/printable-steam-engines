@@ -2,14 +2,24 @@
 
 3D-printable, 100% support-free bedside organizer designed to screw cleanly into the side of a wooden bedstand. Built with SolidCraft (`scripts/`) and iterated interactively using `part-reviewer`'s live CLI/IPC remote control, 3D mm/inch rulers, 45° overhang heatmap, and Hot-Reload Before/After Ghost Diff!
 
-## Parts (`stl/`)
+## Aesthetic Design Concepts (`stl/concept_*.stl`)
+
+All three concepts share the exact same functional fit (`86.0 × 17.5 mm` dual Pixel 9/10 Pro XL cased bays, `56 mm` bottom-1/3 cradle so 2/3 of each phone stays visible, `32–34 mm` wide vertical front USB-C cord gaps, 4 flush `#8 × 1"` wood screws, and bed-grounded dual cord-park cleat), while applying FDM industrial design best practices (45° bottom chamfers, concentric vertical fillets `R_inner = R_outer - wall`, crisp top touchpoint chamfers, and 100% support-free openwork):
+
+| Part | Dimensions | Aesthetic Direction |
+| --- | --- | --- |
+| `concept_a_craftsman_slat.stl` | `188.0 × 37.5 × 59.0 mm` (`7.40 × 1.48 × 2.32 in`) | **Arts & Crafts / Mission Joinery** (*Principles of Design: Furniture, Pottery, & Metalwork*): proud stepped end & center stiles with 45° pyramid caps, Greene & Greene cloud-lift cord-gap shoulders, open lancet spindle gallery, `1.0 mm` 45° bed chamfer & `0.6 mm` top edge bevel. |
+| `concept_b_organic_voronoi.stl` | `186.5 × 36.5 × 58.0 mm` (`7.34 × 1.44 × 2.28 in`) | **Biomorphic Bone-Lattice** (red generative lattice inspired): flowing cosine double-wave top rim, staggered 45°-safe organic cellular perforations across front, sides, and back (>40% lighter visually), concentric `R=9.5/5.5 mm` corners, `1.2 mm` bottom chamfer. |
+| `concept_c_woven_wicker.stl` | `189.7 × 36.5 × 56.0 mm` (`7.47 × 1.44 × 2.20 in`) | **Woven Wicker / Rattan Basketry & Kumiko**: 45° self-supporting diagonal diamond weave across front wings and side walls framed by a proud 45° rolled & beveled top rim collar, concentric `R=8/4 mm` basket curves, `1.2 mm` bottom chamfer. |
+
+## Core Parts & Accessories (`stl/`)
 
 | Part | Dimensions | Purpose |
 | --- | --- | --- |
-| `dual_phone_cradle.stl` | `186.0 × 37.0 × 56.0 mm` (`7.32 × 1.46 × 2.20 in`) | Twin-bay cradle for **Pixel 9 Pro XL + Pixel 10 Pro XL** in overmolded cases (`86 × 17.5 mm` bays). Holds only the **bottom 1/3** (`56 mm`) so 2/3 of each phone stays visible. Features **32 mm (`1.26 in`) wide vertical front USB-C cord gaps**, 30 mm open floor slots, a **bed-grounded dual USB-C cord-park cleat**, and 4 straight-access `#8 × 1"` flush countersunk wood-screw holes. |
-| `tablet_cradle_s11.stl` | `187.0 × 26.5 × 58.0 mm` (`7.36 × 1.04 × 2.28 in`) | Modular bedside cradle for **Samsung Galaxy Tab S11 (11")** (currently parameterized for portrait `178 × 16.5 mm`; edit `tab_bay_w` / `tab_bay_d` in `scripts/layout.py` once measured in its case). |
-| `cord_keeper_clip.stl` | `44.0 × 16.0 × 14.0 mm` (`1.73 × 0.63 × 0.55 in`) | Optional standalone snap-in dual USB-C cable park cleat (parks two USB-C connectors at fingertip reach). |
-| `drill_template_jig.stl` | `186.0 × 56.0 × 3.2 mm` (`7.32 × 2.20 × 0.13 in`) | Flat bedside pilot-drill & leveling jig matching `dual_phone_cradle`'s exact `91.0 × 23.0 mm` 4-screw mounting pattern. |
+| `dual_phone_cradle.stl` | `186.0 × 37.0 × 56.0 mm` (`7.32 × 1.46 × 2.20 in`) | Clean utilitarian v2 reference cradle for **Pixel 9 Pro XL + Pixel 10 Pro XL** in overmolded cases. |
+| `tablet_cradle_s11.stl` | `187.0 × 26.5 × 58.0 mm` (`7.36 × 1.04 × 2.28 in`) | Modular bedside cradle for **Samsung Galaxy Tab S11 (11")** (currently parameterized for portrait `178 × 16.5 mm`; edit `tab_bay_w` / `tab_bay_d` in `scripts/layout.py` once measured in its case, and we'll apply your winning aesthetic style A/B/C to it!). |
+| `cord_keeper_clip.stl` | `44.0 × 16.0 × 14.0 mm` (`1.73 × 0.63 × 0.55 in`) | Optional standalone snap-in dual USB-C cable park cleat. |
+| `drill_template_jig.stl` | `186.0 × 56.0 × 3.2 mm` (`7.32 × 2.20 × 0.13 in`) | Flat bedside pilot-drill & leveling jig matching the exact `91.0 × 23.0 mm` 4-screw mounting pattern shared across all concepts. |
 
 ## Open the Interactive Review Walkthrough
 
@@ -18,11 +28,11 @@ cd part-reviewer
 cargo run --release -- ../bedside-device-holder
 ```
 
-A 5-step guided walkthrough agenda is pre-loaded in `review/review-manifest.json` (plus annotated screenshots and notes in `review/REVIEW.md`). Use `◀ Prev` / `Next ▶` in the top Agenda banner to step through each view, press **`H`** to toggle the 45° overhang heatmap, **`M`** to measure any feature in mm + decimal inches, or **`5`** to drag/adjust any 3D annotation.
+An 8-step guided walkthrough agenda is pre-loaded in `review/review-manifest.json` (starting directly with Concepts A, B, and C, plus annotated screenshots in `review/REVIEW.md`). Use `◀ Prev` / `Next ▶` in the top Agenda banner to step through each view, press **`H`** to toggle the 45° overhang heatmap, **`M`** to measure any feature in mm + decimal inches, or **`5`** to drag/adjust any 3D annotation.
 
 ## Rebuild After Editing Dimensions
 
-Edit parameters in `scripts/layout.py` (e.g. `phone_bay_w`, `phone_bay_d`, `cord_gap_w`, `tab_bay_w`, `tab_bay_d`) and run:
+Edit parameters in `scripts/layout.py` or aesthetic details in `scripts/concepts.py` and run:
 
 ```bash
 ./bedside-device-holder/scripts/build.sh

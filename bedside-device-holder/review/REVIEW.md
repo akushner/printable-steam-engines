@@ -1,18 +1,51 @@
 # Part Review Manifest
 
 - **Model:** `bedside-device-holder`
-- **Updated:** `2026-12-28T23:56:14.519772688+00:00`
-- **Summary:** 4 total | 2 approved | 0 needs fix | 2 pending
+- **Updated:** `2026-12-29T00:27:03.066636505+00:00`
+- **Summary:** 7 total | 2 approved | 0 needs fix | 5 pending
 
 ## Walkthrough Agenda
 
-1. **Dual Phone Cradle v2 — Front 32mm Cord Gaps & Built-In Cord Park** (`dual_phone_cradle`) — Check 32mm (1.26 in) front USB-C gaps, 56mm bottom-1/3 hold (2/3 of Pixel 9/10 Pro XL visible), straight Phillips access to all 4 flush #8 wood screws, and built-in center dual cord-park cleat.
-2. **Dual Phone Cradle v2 — Underside Bed Footprint (No Bottom Fillet)** (`dual_phone_cradle`) — Turn on Overhangs (H) to verify crisp teal Z=0 bed footprint with zero bottom fillets and zero flat red overhangs.
-3. **Dual Phone Cradle v2 — Cross-Section Through Left Pixel Bay** (`dual_phone_cradle`) — Inspect 6.0 mm back wall, 17.5 mm (0.689 in) pocket depth, 4.0 mm front wall, and 5.0 mm floor thickness.
-4. **Samsung Galaxy Tab S11 (11") Modular Dock — Confirm Case Size & Orientation** (`tablet_cradle_s11`) — Currently sized for portrait (178 x 16.5 mm, bottom 58mm held). Confirm whether you want portrait or 260mm landscape, and whether to move outer #8 screw holes into open access slots!
-5. **Standalone Cord Keeper Clip & Bedstand Drill Template Jig** (`drill_template_jig`) — 3.2mm pilot template matches dual_phone_cradle v2 exact 91 x 23 mm #8 wood-screw layout for easy bedside leveling and drilling.
+1. **Concept A: Craftsman Mission Slat — Arts & Crafts Joinery** (`concept_a_craftsman_slat`) — Inspired by Gustav Stickley & Greene & Greene furniture (Principles of Design): proud stepped stiles with 45-deg beveled caps, cloud-lift cord-gap shoulders, open Mission lancet spindles, concentric R=7.5/3.5 corners, 1.0mm bottom 45-deg chamfer & 0.6mm top touchpoint bevel. Press H to check zero red overhangs!
+2. **Concept B: Organic Biomorphic Bone-Lattice — Red-Pic Inspired** (`concept_b_organic_voronoi`) — Inspired by the red generative bone-lattice photo: flowing double-wave top rim silhouette, staggered 45-deg-safe organic cellular perforations across front, sides, and back (>40% lighter visually), concentric R=9.5/5.5 corners, 1.2mm bottom 45-deg chamfer, 34mm USB-C throats.
+3. **Concept C: Woven Wicker Lattice — 45-Deg Basketweave & Rolled Rim** (`concept_c_woven_wicker`) — Inspired by woven rattan basketry & Japanese Kumiko: 45-deg self-supporting diagonal diamond weave across front wings and side walls framed by a proud 45-deg rolled & beveled top rim collar, concentric R=8/4 curves, 1.2mm bottom chamfer. Press H to verify 100% support-free 45-deg geometry!
+4. **Baseline Dual Phone Cradle v2 — Front 32mm Cord Gaps & Built-In Cord Park** (`dual_phone_cradle`) — Clean utilitarian v2 reference for comparing proportions: 86 x 17.5 mm internal bays, 56mm bottom-1/3 hold (2/3 of Pixel 9/10 Pro XL visible), 32mm USB-C gaps, 4 flush #8 wood screws, bed-grounded dual cord-park cleat.
+5. **Dual Phone Cradle v2 — Underside Bed Footprint (No Bottom Fillet)** (`dual_phone_cradle`) — Turn on Overhangs (H) to verify crisp teal Z=0 bed footprint with zero bottom fillets and zero flat red overhangs.
+6. **Dual Phone Cradle v2 — Cross-Section Through Left Pixel Bay** (`dual_phone_cradle`) — Inspect 6.0 mm back wall, 17.5 mm (0.689 in) pocket depth, 4.0 mm front wall, and 5.0 mm floor thickness.
+7. **Samsung Galaxy Tab S11 (11") Modular Dock — Confirm Case Size & Orientation** (`tablet_cradle_s11`) — Currently sized for portrait (178 x 16.5 mm, bottom 58mm held). Confirm whether you want portrait or 260mm landscape, and which aesthetic style (A, B, or C) to apply to it!
+8. **Standalone Cord Keeper Clip & Bedstand Drill Template Jig** (`drill_template_jig`) — 3.2mm pilot template matches all concepts' exact 91 x 23 mm #8 wood-screw layout for easy bedside leveling and drilling.
 
 ## Pending Review
+
+### `concept_a_craftsman_slat` (188.0 × 37.5 × 59.0 mm / 7.40 × 1.48 × 2.32 in)
+
+Concept A (Arts & Crafts / Gustav Stickley Mission Joinery): proud stepped stiles with 45-deg beveled caps, cloud-lift cord-gap shoulders, open lancet spindle gallery, 1.0mm 45-deg bottom chamfer, 0.6mm top lip bevel, bed-grounded dual cord-park cleat.
+
+**View Bookmarks:**
+- **Concept A: Craftsman Mission Slat (Front Iso)** (yaw 2.58, pitch 0.34, ortho=false): Arts & Crafts proud stepped end/center stiles with 45-deg pyramid caps, cloud-lift cord throats, open Mission vertical lancet spindles, concentric R=7.5/3.5 corners, 1.0mm bottom chamfer. — `review/snapshots/concept_a_front.png`
+  ![Concept A: Craftsman Mission Slat (Front Iso)](snapshots/concept_a_front.png)
+- **Concept A: Overhang Heatmap** (yaw 2.58, pitch -0.52, ortho=false): Verify 100% support-free teal Z=0 print bed & 45-deg lancet arches. — `review/snapshots/concept_a_overhangs.png`
+  ![Concept A: Overhang Heatmap](snapshots/concept_a_overhangs.png)
+
+### `concept_b_organic_voronoi` (186.5 × 36.5 × 58.0 mm / 7.34 × 1.44 × 2.28 in)
+
+Concept B (Red-Pic Inspired Biomorphic Bone-Lattice): flowing cosine double-wave top rim, staggered 45-deg-safe organic cellular perforations front/sides/back (>40% lighter visually), concentric R=9.5/5.5 corners, 1.2mm 45-deg bottom chamfer.
+
+**View Bookmarks:**
+- **Concept B: Overhang Heatmap** (yaw 2.58, pitch -0.52, ortho=false): Verify every organic cell peak <= 45 deg and clean Z=0 teal bed footprint. — `review/snapshots/concept_b_overhangs.png`
+  ![Concept B: Overhang Heatmap](snapshots/concept_b_overhangs.png)
+- **Concept B: Organic Biomorphic Lattice (Polished Struts)** (yaw 2.58, pitch 0.34, ortho=false): Unbroken 3mm+ bone struts framing the 34mm USB-C cord throats & wave silhouette. — `review/snapshots/concept_b_front.png`
+  ![Concept B: Organic Biomorphic Lattice (Polished Struts)](snapshots/concept_b_front.png)
+
+### `concept_c_woven_wicker` (189.7 × 36.5 × 56.0 mm / 7.47 × 1.44 × 2.20 in)
+
+Concept C (Woven Wicker / Rattan Basketry & Kumiko): 45-deg self-supporting diagonal diamond weave across front & sides, framed by a proud rolled & beveled top rim collar, concentric R=8/4 vertical curves, 1.2mm bottom chamfer.
+
+**View Bookmarks:**
+- **Concept C: Woven Wicker Lattice (Front Iso)** (yaw 2.58, pitch 0.34, ortho=false): 45-deg diagonal diamond wicker basketweave across front wings & side walls framed by a proud 45-deg rolled & beveled top rim collar + concentric R=8/4 basket curves. — `review/snapshots/concept_c_front.png`
+  ![Concept C: Woven Wicker Lattice (Front Iso)](snapshots/concept_c_front.png)
+- **Concept C: Overhang Heatmap** (yaw 2.58, pitch -0.52, ortho=false): Verify 45-deg diamond wicker weave & 45-deg collar flare are 100% support-free. — `review/snapshots/concept_c_overhangs.png`
+  ![Concept C: Overhang Heatmap](snapshots/concept_c_overhangs.png)
 
 ### `dual_phone_cradle` (186.0 × 37.0 × 56.0 mm / 7.32 × 1.46 × 2.20 in)
 
