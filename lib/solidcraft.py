@@ -307,9 +307,11 @@ class Part:
         return "new"
 
     # -- features ----------------------------------------------------------
-    def prism(self, plane, offset, loops, dist, name, direction="positive", holes=(), extra=None):
+    def prism(self, plane, offset, loops, dist, name, direction="positive", holes=(), extra=None, body=None):
         """Extrude a closed outline, or a dict of named outlines. Each outline is its own sketch and
-        feature, so one lying inside another adds to it instead of cutting a hole in it."""
+        feature, so one lying inside another adds to it instead of cutting a hole in it. With body,
+        it makes a body of its own by that name, to be worked on (rounded, say) and then combined
+        with the part's."""
         if not isinstance(loops, dict):
             loops = {name: loops}
         for i, (nm, lp) in enumerate(loops.items()):
@@ -319,7 +321,10 @@ class Part:
             if i == 0:
                 for c, d in holes:
                     self._circle(c, d)
-            self._extrude(dist, self._op(), nm, direction, extra)
+            if body:
+                self._extrude(dist, "new", nm, direction, dict(extra or {}, body_name=body))
+            else:
+                self._extrude(dist, self._op(), nm, direction, extra)
 
     def disc(self, plane, offset, c, d, dist, name, direction="positive", hole=None, taper=None):
         name = self._name(name)
