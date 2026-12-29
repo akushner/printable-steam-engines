@@ -43,9 +43,9 @@ DUAL_SCREW_Z_HI = 42.0   # both HI & LO sit directly inside each bay's open 32 m
 DUAL_SCREW_Z_LO = 19.0
 
 # Samsung Galaxy Tab S11 (11") bare: 253.8 x 165.3 x 5.5 mm
-# Portrait orientation in case (~173 x 260 x 13 mm) held by bottom 1/3 (~60 mm tall)
-TAB_BAY_W = param("tab_bay_w", 178.0, "internal width for Samsung Galaxy Tab S11 (portrait in case; editable!)")
-TAB_BAY_D = param("tab_bay_d", 16.5, "internal depth for Tab S11 in protective folio/bumper case")
+# Portrait orientation in case (measured ~190 x 20 mm!) held by bottom 1/3 (~58 mm tall)
+TAB_BAY_W = param("tab_bay_w", 190.0, "internal width for Samsung Galaxy Tab S11 (portrait in case)")
+TAB_BAY_D = param("tab_bay_d", 20.0, "internal depth for Tab S11 in protective case")
 TAB_CRADLE_H = param("tab_cradle_h", 58.0, "bottom ~1/3 height for Tab S11")
 TAB_CORD_GAP_W = param("tab_cord_gap_w", 30.0, "front USB-C charging slot for Tab S11")
 TAB_W = float(TAB_BAY_W) + 2.0 * float(SIDE_WALL_T)

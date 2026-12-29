@@ -476,37 +476,90 @@ def _flared_u_gap_pts(bx, gap_w, z_sill, h, r_bot=5.0, r_top=8.0, arc_n=7):
     return _ensure_ccw(pts)
 
 
-def concept_d_nano_banana():
-    p = Part("concept_d_nano_banana", "Concept D: Nano Banana Sculpted Dual-Layer", "slate")
-    bw, bd = float(PHONE_BAY_W), float(PHONE_BAY_D)   # 86.0 x 17.5 mm per cased Pixel
-    bt = 5.5        # back mounting flange thickness against wooden nightstand
-    rear_d = 14.5   # slim rear slot (178 x 14.5 mm -> fits Samsung Galaxy Tab S11 portrait!)
-    mid_t = 4.0     # wall separating rear tablet slot and front twin phone bays
-    st = 4.5        # outer left/right cradle walls
-    div = 6.0       # center spine divider between Pixel 9 & Pixel 10 bays
-    ft = 4.4        # front sculptural dual-layer wall (1.8 mm recessed pocket + 2.6 mm inner wall)
-    fl = 6.0        # floor thickness (supports phones + recessed felt strip / cord channel)
+def _flared_open_gap_pts(bx, gap_w, h, r_top=8.0, arc_n=7):
+    """Full-height open front U-slot (down to Z = -1, NO sill blocking the phone bay!) with rounded top shoulders."""
+    x0 = bx - gap_w / 2.0
+    x1 = bx + gap_w / 2.0
+    pts = [(x1 + r_top, h + 3.0)]
+    for k in range(arc_n + 1):
+        a = 0.5 * math.pi + 0.5 * math.pi * (k / float(arc_n))
+        pts.append((x1 + r_top + r_top * math.cos(a), (h - r_top) + r_top * math.sin(a)))
+    pts.append((x1, -1.5))
+    pts.append((x0, -1.5))
+    for k in range(arc_n + 1):
+        a = 0.0 + 0.5 * math.pi * (k / float(arc_n))
+        pts.append(((x0 - r_top) + r_top * math.cos(a), (h - r_top) + r_top * math.sin(a)))
+    pts.append((x0 - r_top, h + 3.0))
+    return _ensure_ccw(pts)
 
-    w = 2.0 * bw + 2.0 * st + div               # 187.0 mm cradle body width
+
+def _cut_universal_funnel_pocket(p, cx, cy, z_bot, z_throat, z_top,
+                                 bore_d=7.2, cup_w=14.2, cup_d=10.0, tag="Cord"):
+    """Cut a universal gravity-capture USB-C connector funnel (works with ALL cable sizes 2.8-5.5 mm):
+      - Lower vertical clearance shaft (bore_d = 7.2 mm) -> any braided cable slides freely with zero drag
+      - Stadium-shaped upper connector cup (14.2 x 10.0 mm, R=4.5 -> matches USB-C plug shape!)
+      - 32-deg expanding funnel seat below cup -> captures EVERY USB-C plug body (10.2-13.5 mm wide)
+        cleanly by gravity with 100% support-free slopes!
+    """
+    r_cup = min(4.5, 0.45 * cup_d)  # 4.5 mm stadium radius -> 4.5/tan(32deg)=7.2 mm >> 4.5 mm cut depth!
+    upper_h = min(3.5, 0.42 * (z_top - z_throat))
+    taper_h = min(4.5, (z_top - z_throat) - upper_h)
+    # Lower clearance bore extending safely up into the funnel cone
+    p.hole("XY", z_bot - 0.5, (cx, cy), bore_d, (z_top - upper_h - z_bot) + 1.0, "%s cable shaft" % tag)
+    # Stadium upper cup (holds USB-C plug housing upright & stable)
+    p.cut("XY", z_top - upper_h,
+          geo.rect((cx - cup_w / 2.0, cy - cup_d / 2.0), (cx + cup_w / 2.0, cy + cup_d / 2.0), r_cup),
+          upper_h + 1.0, "%s upper connector cup" % tag)
+    # Smooth funnel seat narrowing from stadium cup down into the 7.2 mm cable shaft (100% support-free!)
+    p.cut("XY", z_top - upper_h + 0.1,
+          geo.rect((cx - cup_w / 2.0, cy - cup_d / 2.0), (cx + cup_w / 2.0, cy + cup_d / 2.0), r_cup),
+          taper_h, "%s funnel capture seat" % tag, "negative", extra={"taper": -32.0})
+
+
+def _build_nano_banana_concept(part_name, title, cord_style):
+    """Unified Nano Banana 3 sculpted dual-layer bedside holder updated for:
+      - Rear Samsung Galaxy Tab S11 portrait slot: 190.0 x 20.0 mm (with 36 mm open floor charging slot!)
+      - Front twin Pixel 9/10 Pro XL cased bays: 87.0 x 17.5 mm each + 16.0 mm finger-friendly center divider
+        (2 * 87 + 16 = 190.0 mm exact match to rear slot!)
+      - Clean flat printed floor (no felt pads) + 34.0 mm fully open floor pass-throughs so phones NEVER
+        rest on cords or connectors!
+      - Three distinct universal USB-C cord-handling mocks (`cord_style`):
+          * 'center_funnel' : Twin bed-grounded gravity-funnel dock centered on bridge (6.0 mm easy front slip-in)
+          * 'jhook_holsters': Twin 45-deg corbel side-entry J-Lock holsters flanking each gap (knock-proof!)
+          * 'outboard_sill' : Forward-offset sill balcony (+11.5 mm clear in front of phone) with slide-back slot
+    """
+    p = Part(part_name, title, "slate")
+
+    # Core verified dimensions (updated for 190 x 20 mm cased Samsung Galaxy Tab S11 in portrait!)
+    bw, bd = 87.0, float(PHONE_BAY_D)   # 87.0 x 17.5 mm per cased Pixel 9/10 Pro XL
+    div = 16.0                          # generous 16 mm finger gap between the two phones!
+    rear_w = 190.0                      # 2 * 87 + 16 = 190.0 mm exact internal width for cased Tab S11!
+    rear_d = 20.0                       # 20.0 mm internal depth for cased Tab S11!
+    bt = 5.5                            # back mounting flange thickness against wooden nightstand
+    mid_t = 4.0                         # dividing wall between rear Tab S11 slot & front phone bays
+    st = 4.5                            # outer left/right cradle walls
+    ft = 4.4                            # front sculpted two-layer wall
+    fl = 6.0                            # solid floor thickness (clean flat floor, no felt recess!)
+
+    w = rear_w + 2.0 * st                       # 199.0 mm body width (7.83 in)
     y_rear0 = bt                                # 5.5
-    y_rear1 = y_rear0 + rear_d                  # 20.0
-    y_ph0 = y_rear1 + mid_t                     # 24.0
-    y_ph1 = y_ph0 + bd                          # 41.5
-    d = y_ph1 + ft                              # 45.9 mm total cradle depth
-    h = 62.0                                    # cradle wall height (62 - 6 floor = 56 mm bottom-1/3 hold!)
-    flange_h_saddle = 69.5                      # back rail height between screw ears
-    flange_h_ear = 82.0                         # peak height of left/center/right screw ears
-    ear_ext = 9.5                               # sleek compact side ear extension (total flange 206 mm)
-    w_flange = w + 2.0 * ear_ext                # 206.0 mm total flange width
+    y_rear1 = y_rear0 + rear_d                  # 25.5
+    y_ph0 = y_rear1 + mid_t                     # 29.5
+    y_ph1 = y_ph0 + bd                          # 47.0
+    d = y_ph1 + ft                              # 51.4 mm total cradle depth (2.02 in)
+    h = 62.0                                    # 56.0 mm internal pocket height (~bottom 1/3 of phone)
+    flange_h_saddle = 69.5
+    flange_h_ear = 82.0
+    ear_ext = 9.5                               # compact side ears -> 218.0 mm total width (fits 256 mm bed!)
+    w_flange = w + 2.0 * ear_ext                # 218.0 mm (8.58 in)
 
-    gap_w = 32.0                                # wide U-shaped USB-C front access gap
-    z_sill = 11.0                               # low front sill holding built-in USB-C cord-park notch
-    bay_xs = (-0.5 * (bw + div), 0.5 * (bw + div))   # (-46.0, +46.0)
+    gap_w = 34.0                                # generous 34 mm (1.34 in) open charging bay gap!
+    z_sill = 14.0                               # sill height (only used by outboard_sill variant)
+    bay_xs = (-0.5 * (bw + div), 0.5 * (bw + div))   # (-51.5, +51.5 mm)
 
-    # 1. Sculpted back mounting flange (Y = 0..bt) with 3 rounded top ears + 2 lower outer side ears
-    #    Printed upright from Z = 0 -> zero overhangs anywhere on the flange!
-    fx = w_flange / 2.0     # 103.0 mm
-    bx_l_ear_in = w / 2.0 - 14.0  # 79.5 mm (where top-left/right ear transitions smoothly down to saddle)
+    # 1. Sculpted back mounting flange (Y = 0..bt) with 3 rounded upper ears + 2 compact lower side ears
+    fx = w_flange / 2.0         # 109.0 mm
+    bx_l_ear_in = w / 2.0 - 14.0
     flange_pts = [
         (-fx, 0.0),
         (fx, 0.0),
@@ -521,60 +574,51 @@ def concept_d_nano_banana():
         (-(bx_l_ear_in + 4.0), flange_h_ear),
         (-fx, flange_h_ear),
     ]
-    # Keep Z=0 bottom corners crisp/chamfered later, round upper sculpted transitions smoothly
     flange_radii = [0.0, 0.0, 6.5, 6.5, 7.0, 7.0, 7.5, 7.5, 7.0, 7.0, 6.5, 6.5]
     p.prism("XZ", 0.0, geo.rounded(flange_pts, flange_radii), bt, "Sculpted back mounting flange")
 
-    # 2. Main cradle body with generous concentric vertical outer corners (R_out = 9.0 mm)
-    #    Starts slightly inside back flange (Y = 2.0) to guarantee seamless solid union
+    # 2. Main cradle body with concentric vertical outer corners (R_out = 9.0 mm)
     p.prism("XY", 0.0, geo.rect((-w / 2.0, 2.0), (w / 2.0, d), [0.0, 0.0, 9.0, 9.0]),
-            h, "Main dual-phone + rear-tablet body")
+            h, "Main dual-phone + 190x20 rear Tab S11 body")
 
-    # 3. Slim continuous rear slot behind phone bays (178 x 14.5 mm — fits Samsung Galaxy Tab S11 portrait!)
-    p.cut("XY", fl, geo.rect((-w / 2.0 + st, y_rear0), (w / 2.0 - st, y_rear1), 3.0),
-          h - fl + 2.0, "Slim rear Tab S11 slot")
+    # 3. Rear Samsung Galaxy Tab S11 slot (190.0 x 20.0 mm internal!) + centered 36 mm open floor charging slot
+    p.cut("XY", fl, geo.rect((-rear_w / 2.0, y_rear0), (rear_w / 2.0, y_rear1), 3.0),
+          h - fl + 2.0, "Rear Tab S11 190x20 portrait slot")
+    p.cut("XY", -0.5, geo.rect((-18.0, y_rear0 + 2.0), (18.0, y_rear1 - 2.0), 3.0),
+          fl + 1.5, "Rear Tab S11 open floor USB-C slot")
 
-    # 4. Twin front Pixel 9/10 Pro XL pockets (concentric R_in = 4.6 mm = R_out - ft!)
+    # 4. Twin front Pixel 9/10 Pro XL pockets (87.0 x 17.5 mm) + 100% open floor charging pass-throughs!
+    #    Phones rest cleanly on 26.5 mm solid left/right floor ledges -> NEVER rest on cord or connector!
     for idx, bx in enumerate(bay_xs):
         tag = "Left" if idx == 0 else "Right"
         p.cut("XY", fl, geo.rect((bx - bw / 2.0, y_ph0), (bx + bw / 2.0, y_ph1), [2.5, 2.5, 4.6, 4.6]),
               h - fl + 2.0, "%s phone bay" % tag)
 
-        # Wide rounded U-shaped front gap with curved top shoulders (R=8) & rounded bottom sill (R=5)
-        u_pts = _flared_u_gap_pts(bx, gap_w, z_sill, h, r_bot=5.0, r_top=8.0)
-        p.cut("XZ", y_ph1 - 1.0, geo.rounded(u_pts, 0.0), ft + 2.5, "%s front U-shaped cord gap" % tag)
-
-        # Built-in center USB-C cord-park keyhole notch in the 11 mm low front sill:
-        # 5.0 mm vertical cable channel + flared 9.5 mm 45-deg saddle seat at z_sill so unplugged USB-C plug
-        # sits upright right inside the bay gap (just like the left bay in Nano Banana 3!)
-        notch_pts = [
-            (bx - 2.5, -1.0),
-            (bx + 2.5, -1.0),
-            (bx + 2.5, z_sill - 2.4),
-            (bx + 5.0, z_sill + 0.5),
-            (bx - 5.0, z_sill + 0.5),
-            (bx - 2.5, z_sill - 2.4),
-        ]
-        p.cut("XZ", y_ph1 - 1.5, geo.rounded(notch_pts, 0.0), ft + 3.0, "%s sill USB-C cord-park notch" % tag)
-
-        # Open floor pass-through directly under phone USB-C port connecting cleanly into the front sill notch
-        # (leaves generous 34 mm solid felt-pad floor shelves on both sides of the cable channel!)
-        p.cut("XY", -0.5, geo.rect((bx - 8.5, y_ph0 + 2.5), (bx + 8.5, y_ph1 + 1.0), 2.5),
-              fl + 1.5, "%s floor USB-C pass-through" % tag)
+        if cord_style == "outboard_sill":
+            # Low rounded sill at z=14 mm (actual cord capture sits +11.5 mm FORWARD of the phone bay!)
+            u_pts = _flared_u_gap_pts(bx, gap_w, z_sill, h, r_bot=5.0, r_top=8.0)
+            p.cut("XZ", y_ph1 - 1.0, geo.rounded(u_pts, 0.0), ft + 2.5, "%s front U-shaped cord gap" % tag)
+            # Open 34 mm floor slot right under the phone so plugged-in USB-C cord hangs 100% freely in open air!
+            p.cut("XY", -0.5, geo.rect((bx - gap_w / 2.0, y_ph0 + 1.5), (bx + gap_w / 2.0, y_ph1 + 0.5), 3.0),
+                  fl + 1.5, "%s open bay floor charging slot" % tag)
+        else:
+            # 100% open full-height front + floor U-slot (NO sill bar inside the bay at all!)
+            u_pts = _flared_open_gap_pts(bx, gap_w, h, r_top=8.0)
+            p.cut("XZ", y_ph1 - 1.0, geo.rounded(u_pts, 0.0), ft + 2.5, "%s full-open front charging gap" % tag)
+            p.cut("XY", -0.5, geo.rect((bx - gap_w / 2.0, y_ph0 + 1.5), (bx + gap_w / 2.0, d + 2.0), 0.0),
+                  fl + 1.5, "%s full-open floor charging slot" % tag)
 
     # 5. Signature TWO-LAYER sculpted front wing openwork (all 4 wings 100% mirror-symmetric!)
-    #    Each wing maps normalized (u in [0=spine .. 1=gap], v in [0=z_bot .. 1=z_top]):
-    #      - Upper-gap recessed 45-deg beveled pocket (100% support-free!) filled with dense
-    #        symmetric 45-deg-beveled honeycomb hex cells flanking every USB-C gap
-    #      - Slender (~3.2 mm) sculpted Art-Nouveau branching ribs framing airy through-cut
-    #        diagonal sweeping leaf & lower-spine arch windows (all diagonals >= 52 deg!)
+    #    Center bridge is now a generous 69.0 mm wide (x = -34.5 .. +34.5)!
     z_bot_w = 7.5
     z_top_w = 57.0
+    # When center_funnel dock sits on center spine (x = -18..+18, z = 0..26), keep center spine clear cleanly!
+    mid_spine_x = 12.0 if cord_style == "center_funnel" else 2.2
     wings = [
-        ("FarL", -w / 2.0 + 8.5, bay_xs[0] - gap_w / 2.0),   # spine=-85.0, gap=-62.0 (width 23.0)
-        ("MidL", -1.6, bay_xs[0] + gap_w / 2.0),             # spine=-1.6,  gap=-30.0 (width 28.4)
-        ("MidR", 1.6, bay_xs[1] - gap_w / 2.0),              # spine=+1.6,  gap=+30.0 (width 28.4)
-        ("FarR", w / 2.0 - 8.5, bay_xs[1] + gap_w / 2.0),    # spine=+85.0, gap=+62.0 (width 23.0)
+        ("FarL", -w / 2.0 + 8.5, bay_xs[0] - gap_w / 2.0),   # -91.0 -> -68.5 (width 22.5)
+        ("MidL", -mid_spine_x, bay_xs[0] + gap_w / 2.0),     # center spine -> -34.5
+        ("MidR", mid_spine_x, bay_xs[1] - gap_w / 2.0),      # center spine -> +34.5
+        ("FarR", w / 2.0 - 8.5, bay_xs[1] + gap_w / 2.0),    # +91.0 -> +68.5 (width 22.5)
     ]
 
     for wtag, x_sp, x_gp in wings:
@@ -584,23 +628,20 @@ def concept_d_nano_banana():
         def _uv(u, v, _xs=x_sp, _xg=x_gp):
             return (_xs + u * (_xg - _xs), z_bot_w + v * (z_top_w - z_bot_w))
 
-        # --- Layer A: Upper-gap recessed honeycomb pocket (1.35 mm deep, true 45-deg bevel = ZERO overhang!) ---
+        # Layer A: Upper-gap recessed 45-deg beveled honeycomb pocket (ZERO red overhang!)
         hex_diag = _quad_bezier(_uv(0.92, 0.30), _uv(0.54, 0.58), _uv(0.16, 0.97), steps=7)
         hex_top_curve = _quad_bezier(_uv(0.68, 0.97), _uv(0.92, 0.97), _uv(0.92, 0.78), steps=5)
         hex_pocket_pts = _ensure_ccw(_dedup_poly(hex_top_curve + hex_diag))
         p.cut("XZ", d + 0.08, geo.rounded(hex_pocket_pts, 0.0), 1.40,
               "%s recessed honeycomb pocket" % wtag, "negative", extra={"taper": -45.0})
 
-        # Populate dense, 100% mirror-symmetric honeycomb hexagons strictly inside the recessed pocket!
-        # Using 1.15 mm deep cut with -45 deg taper -> every cell wall slopes at 45 deg = ZERO red overhang!
         r_hex = 1.85
-        dx_h = math.sqrt(3.0) * r_hex + 0.80   # ~4.00 mm horizontal pitch (~0.80 mm crisp hex rib)
-        dz_h = 1.5 * r_hex + 0.72              # ~3.50 mm row pitch
+        dx_h = math.sqrt(3.0) * r_hex + 0.80
+        dz_h = 1.5 * r_hex + 0.72
         hex_loops = []
         row = 0
         zc = z_bot_w + 0.32 * (z_top_w - z_bot_w)
         while zc < z_top_w - 1.2:
-            # Anchor grid symmetrically relative to gap edge (`x_gp`) so Left/Right wings match identically!
             s_off = 0.5 * dx_h if (row % 2 == 1) else 0.0
             s_dist = 2.6 + s_off
             while s_dist < w_span - 1.5:
@@ -619,24 +660,122 @@ def concept_d_nano_banana():
             p.cut("XZ", d - 1.28, hex_loops, 1.20,
                   "%s honeycomb cells" % wtag, "negative", extra={"taper": -45.0})
 
-        # --- Layer B: Airy swooping curved diagonal leaf cutout (THROUGH-CUT, slender ~3.2 mm ribs!) ---
+        # Layer B: Airy swooping diagonal leaf cutout (THROUGH-CUT!)
         leaf_top = _quad_bezier(_uv(0.06, 0.90), _uv(0.42, 0.52), _uv(0.88, 0.10), steps=7)
         leaf_bot = _quad_bezier(_uv(0.88, 0.10), _uv(0.54, 0.24), _uv(0.06, 0.58), steps=7)
         leaf_pts = _ensure_ccw(_dedup_poly(leaf_top[:-1] + leaf_bot[:-1]))
         p.cut("XZ", y_ph1 - 1.0, geo.rounded(leaf_pts, _poly_corner_radii(leaf_pts, 1.2)), ft + 2.5,
               "%s diagonal leaf window" % wtag)
 
-        # --- Layer C: Open lower-spine arched petal cutout (THROUGH-CUT, >=52 deg diagonal roof!) ---
+        # Layer C: Lower-spine arched petal cutout (THROUGH-CUT!)
+        # For jhook_holsters, keep the lower-gap attachment pad solid on MidL/MidR (already near spine, totally clear!)
         arch_curve = _quad_bezier(_uv(0.06, 0.45), _uv(0.36, 0.26), _uv(0.66, 0.02), steps=7)
         arch_pts = _ensure_ccw(_dedup_poly([_uv(0.06, 0.02)] + list(reversed(arch_curve))))
         p.cut("XZ", y_ph1 - 1.0, geo.rounded(arch_pts, _poly_corner_radii(arch_pts, 1.8)), ft + 2.5,
               "%s lower arch window" % wtag)
 
-    # 6. Five flush 45-deg countersunk #8 wood screw holes in the sculpted mounting ears
-    #    Top-outer screws sit snugly right above the outer walls (just like Nano Banana 3!);
-    #    Lower-outer screws sit cleanly in the bottom outer tabs with straight driver access!
-    x_screw_top = w / 2.0 + 1.5    # 95.0 mm (snug above outer wall, 8 mm clear of top ear edge!)
-    x_screw_bot = w / 2.0 + 4.8    # 98.3 mm (4.8 mm clear of body outer wall -> full #8 head clearance!)
+    # 6. CORD-HANDLING MECHANISM (3 distinct universal, non-crushing mocks!)
+    if cord_style == "center_funnel":
+        # OPTION 1: Twin Bed-Grounded Gravity-Funnel Cord Dock centered on the front spine (x = -20..+20)!
+        # - Grounded flat on Z = 0 -> 100% support-free!
+        # - Easy 6.0 mm front vertical slip-in grooves (any OEM to heavy braided USB-C cable!)
+        # - 14.5 x 10.0 mm 45-deg gravity-capture funnel cups capture EVERY USB-C connector head outside both bays!
+        dock_w = 40.0
+        dock_proj = 15.0
+        dock_h = 26.0
+        dock_pts = [
+            (-dock_w / 2.0, d - 1.5),
+            (dock_w / 2.0, d - 1.5),
+            (dock_w / 2.0 - 2.5, d + dock_proj),
+            (-dock_w / 2.0 + 2.5, d + dock_proj),
+        ]
+        p.prism("XY", 0.0, geo.rounded(dock_pts, 3.0), dock_h, "Center twin gravity-funnel cord dock")
+        # Subtle 45-deg chamfered front top lip
+        for sx, stag in ((-9.8, "Left cord"), (9.8, "Right cord")):
+            cy_f = d + 7.2
+            _cut_universal_funnel_pocket(p, sx, cy_f, 0.0, 16.5, dock_h,
+                                         bore_d=7.2, cup_w=14.2, cup_d=10.0, tag=stag)
+            # Easy 6.0 mm vertical slip-in front entry groove (flared slightly at front outer lips!)
+            groove_pts = [
+                (sx - 3.0, cy_f),
+                (sx + 3.0, cy_f),
+                (sx + 3.0, d + dock_proj - 1.5),
+                (sx + 4.4, d + dock_proj + 1.0),
+                (sx - 4.4, d + dock_proj + 1.0),
+                (sx - 3.0, d + dock_proj - 1.5),
+            ]
+            p.cut("XY", -0.5, geo.rounded(groove_pts, 0.0), dock_h + 1.5, "%s easy 6mm slip-in groove" % stag)
+
+    elif cord_style == "jhook_holsters":
+        # OPTION 2: Twin Outboard Side-Entry J-Lock Holsters on 45-deg swept corbels flanking each bay gap!
+        # - Solid front wall = KNOCK-PROOF in the dark (bumping dangling cable cannot pull plug out!)
+        # - Wide 6.2 mm SIDE-ENTRY slip-in groove facing each open bay gap -> slide cord sideways & drop!
+        # - 14.0 x 10.0 mm walled funnel cup captures EVERY USB-C plug by gravity!
+        # - Built on sleek 45-deg swept Art-Nouveau corbels (z = 10 -> 24 mm) -> 100% support-free!
+        h_proj = 15.0
+        z_corbel0 = 8.0
+        z_cup_bot = 23.0
+        z_cup_top = 37.0
+        holster_w = 18.0
+        for side_s, hx, stag in ((-1.0, -25.5, "Left J-Lock"), (1.0, 25.5, "Right J-Lock")):
+            # Swept 45-deg corbel + upright holster body lofted from YZ profile extruded across X!
+            corbel_yz = [
+                (d - 1.5, z_corbel0),
+                (d, z_corbel0),
+                (d + h_proj, z_cup_bot),
+                (d + h_proj, z_cup_top),
+                (d - 1.5, z_cup_top),
+            ]
+            p.prism("YZ", hx - holster_w / 2.0, geo.rounded(corbel_yz, [0.0, 0.0, 2.5, 1.5, 0.0]),
+                    holster_w, "%s corbel holster body" % stag)
+            cy_f = d + 7.2
+            _cut_universal_funnel_pocket(p, hx, cy_f, z_corbel0 - 1.0, z_cup_bot + 4.5, z_cup_top,
+                                         bore_d=7.2, cup_w=13.6, cup_d=9.8, tag=stag)
+            # 6.2 mm SIDE-ENTRY slip-in groove facing outward toward the adjacent open phone bay gap!
+            # (For Left J-Lock at x=-25.5, left bay gap is at x=-34.5 -> open on -X side!
+            #  For Right J-Lock at x=+25.5, right bay gap is at x=+34.5 -> open on +X side!)
+            x_open = hx + side_s * (holster_w / 2.0 + 1.5)
+            x_a, x_b = min(hx, x_open), max(hx, x_open)
+            p.cut("XY", z_corbel0 - 1.0,
+                  geo.rect((x_a, cy_f - 3.1), (x_b, cy_f + 3.1), 0.0),
+                  (z_cup_top - z_corbel0) + 2.5, "%s 6.2mm side-entry J-slot" % stag)
+
+    elif cord_style == "outboard_sill":
+        # OPTION 3: Forward-Offset Sill Funnel Balcony (+12.0 mm forward of the front face!)
+        # - Keeps the iconic Nano Banana 3 silhouette centered right in front of each phone bay
+        # - Parks unplugged USB-C connector 12 mm CLEAR IN FRONT of the phone pocket -> unplugged phone
+        #   drops straight into bay without EVER touching the parked plug!
+        # - Includes a 6.2 mm front-to-back transfer slot connecting directly into the open 34 mm bay floor
+        #   so you slip the cord forward to park or backward to charge without threading!
+        balc_w = 24.0
+        balc_proj = 13.5
+        for idx, bx in enumerate(bay_xs):
+            stag = "Left balcony" if idx == 0 else "Right balcony"
+            balc_pts = [
+                (bx - balc_w / 2.0, d - 1.5),
+                (bx + balc_w / 2.0, d - 1.5),
+                (bx + balc_w / 2.0 - 2.0, d + balc_proj),
+                (bx - balc_w / 2.0 + 2.0, d + balc_proj),
+            ]
+            p.prism("XY", 0.0, geo.rounded(balc_pts, 2.5), z_sill, "%s forward cord-park balcony" % stag)
+            cy_f = d + 6.8
+            _cut_universal_funnel_pocket(p, bx, cy_f, 0.0, 5.5, z_sill,
+                                         bore_d=7.2, cup_w=14.2, cup_d=9.8, tag=stag)
+            # Continuous 6.2 mm slip-in groove from front of balcony ALL THE WAY back into the open bay floor!
+            groove_pts = [
+                (bx - 3.1, y_ph1 - 1.5),
+                (bx + 3.1, y_ph1 - 1.5),
+                (bx + 3.1, d + balc_proj - 1.5),
+                (bx + 4.5, d + balc_proj + 1.0),
+                (bx - 4.5, d + balc_proj + 1.0),
+                (bx - 3.1, d + balc_proj - 1.5),
+            ]
+            p.cut("XY", -0.5, geo.rounded(groove_pts, 0.0), z_sill + 1.5,
+                  "%s 6.2mm slip-through groove" % stag)
+
+    # 7. Five flush 45-deg countersunk #8 wood screw holes in sculpted back ears
+    x_screw_top = w / 2.0 + 1.5
+    x_screw_bot = w / 2.0 + 4.8
     screw_pts = [
         (-x_screw_top, 74.5),
         (0.0, 74.5),
@@ -648,9 +787,7 @@ def concept_d_nano_banana():
     p.hole("XZ", bt + 0.1, screw_pts, WOOD_SCREW_HEAD, 0.5 * (WOOD_SCREW_HEAD - WOOD_SCREW_CLR),
            "Flange flush 45deg countersinks", "negative", taper=-45.0)
 
-    # 7. FDM Industrial-Design Edge Finishes:
-    #    - 1.0 mm 45-deg bottom build-plate chamfer on Z=0 back & base (zero elephant's foot!)
-    #    - 0.7 mm tactile top edge-break bevel along front wing top rails & internal divider
+    # 8. FDM Edge Finishes: 1.0 mm 45-deg bottom bed chamfer + 0.7 mm top touchpoint bevel
     try:
         p.raw("solid.chamfer", edges=[[0.0, 0.0, 0.0]], distance=1.0, name="Bottom 45deg bed chamfer")
     except Exception:
@@ -662,12 +799,37 @@ def concept_d_nano_banana():
     except Exception:
         pass
 
-    p.write((0.0, bt / 2.0, 0.0),
-            "Concept D: Nano Banana 3 inspired dual-layer honeycomb + organic ribs + rear Tab S11 slot + built-in sill cord park")
+    p.write((0.0, bt / 2.0, 0.0), title)
+
+
+def concept_d1_center_funnel():
+    _build_nano_banana_concept(
+        "concept_d1_center_funnel",
+        "Concept D1: Center Twin Gravity-Funnel Dock (190x20 S11, zero phone-on-cord)",
+        "center_funnel",
+    )
+
+
+def concept_d2_jhook_holsters():
+    _build_nano_banana_concept(
+        "concept_d2_jhook_holsters",
+        "Concept D2: Side-Entry J-Lock Holsters (190x20 S11, knock-proof capture)",
+        "jhook_holsters",
+    )
+
+
+def concept_d3_outboard_sill():
+    _build_nano_banana_concept(
+        "concept_d3_outboard_sill",
+        "Concept D3: Forward-Offset Sill Balcony (190x20 S11, parked clear in front)",
+        "outboard_sill",
+    )
 
 
 def build():
     concept_a_craftsman_slat()
     concept_b_organic_voronoi()
     concept_c_woven_wicker()
-    concept_d_nano_banana()
+    concept_d1_center_funnel()
+    concept_d2_jhook_holsters()
+    concept_d3_outboard_sill()

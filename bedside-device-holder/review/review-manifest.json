@@ -2,7 +2,7 @@
   "version": 1,
   "model_dir": "bedside-device-holder",
   "stl_dir": "bedside-device-holder/stl",
-  "updated_at": "2026-12-29T00:36:42.489299136+00:00",
+  "updated_at": "2026-12-29T01:19:52.283891234+00:00",
   "parts": {
     "concept_a_craftsman_slat": {
       "part_name": "concept_a_craftsman_slat",
@@ -166,78 +166,224 @@
       "agent_notes": [],
       "updated_at": "2026-12-29T00:25:20.393798186+00:00"
     },
-    "concept_d_nano_banana": {
-      "part_name": "concept_d_nano_banana",
-      "stl_path": "bedside-device-holder/stl/concept_d_nano_banana.stl",
+    "concept_d1_center_funnel": {
+      "part_name": "concept_d1_center_funnel",
+      "stl_path": "bedside-device-holder/stl/concept_d1_center_funnel.stl",
       "status": "pending",
-      "notes": "Concept D (Nano Banana 3 Sculpted Dual-Layer): front twin Pixel 9/10 Pro XL bays (86 x 17.5 mm, 56 mm bottom-1/3 hold) + slim rear Tab S11 slot (178 x 14.5 mm), sculpted 3-top + 2-lower flush #8 screw ears, wide 32 mm rounded U-gaps with built-in sill USB-C cord-park keyhole notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb hex relief. 100% support-free!",
+      "notes": "Cord Option D1 (Center Twin Gravity-Funnel Dock): 190x20 mm rear Tab S11 slot (+ 36 mm open floor slot), twin 87x17.5 mm Pixel bays (16 mm finger gap, flat floor, no felt), 100% open 34 mm front+floor bays so phones NEVER rest on cords, plus bed-grounded center twin 6.0 mm easy slip-in / 14.2x10 mm universal USB-C gravity funnels.",
       "bbox_mm": [
-        206.0,
-        45.9,
+        218.0,
+        66.4,
         82.0
       ],
-      "triangles": 147114,
+      "triangles": 184332,
       "bookmarks": [
         {
-          "label": "Concept D: Nano Banana 3 Hero Front-Left Iso",
-          "note": "Dual-layer front: proud organic branching ribs + recessed honeycomb hex pockets, sculpted 3-ear top flange + 2 lower side ears, slim rear Tab S11 slot, built-in sill USB-C cord park.",
+          "label": "concept_d1_center_funnel Hero Iso",
+          "note": "Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism.",
           "camera": {
-            "yaw": 2.55,
-            "pitch": 0.3,
-            "distance": 2.2,
+            "yaw": 2.8899996,
+            "pitch": 0.325,
+            "distance": 2.25,
             "pan": [
-              0.0,
-              0.0,
-              0.0
+              0.1495125,
+              0.113659926,
+              -0.20005843
             ],
             "ortho": false
           },
-          "screenshot": "review/snapshots/concept_d_front.png",
+          "screenshot": "review/snapshots/concept_d1_center_funnel_front.png",
           "annotations": [],
           "measurements": [],
-          "created_at": "2026-12-29T00:34:53.058868903+00:00"
+          "created_at": "2026-12-29T01:19:47.707043163+00:00"
         },
         {
-          "label": "Concept D: Front Center Detail",
-          "note": "Close-up of dual-layer recessed honeycomb relief, Art-Nouveau center arch, and sill USB-C cord-park keyhole notches.",
+          "label": "concept_d1_center_funnel Cord Mechanism Detail",
+          "note": "Close-up of universal 6mm slip-in groove + stadium gravity-capture funnel cup.",
           "camera": {
-            "yaw": 3.12,
-            "pitch": 0.14,
-            "distance": 1.75,
+            "yaw": 2.8949997,
+            "pitch": 0.365,
+            "distance": 1.65,
             "pan": [
-              0.0,
-              0.0,
-              0.0
+              0.1495125,
+              0.113659926,
+              -0.20005843
             ],
             "ortho": false
           },
-          "screenshot": "review/snapshots/concept_d_detail.png",
+          "screenshot": "review/snapshots/concept_d1_center_funnel_detail.png",
           "annotations": [],
           "measurements": [],
-          "created_at": "2026-12-29T00:34:56.062484484+00:00"
+          "created_at": "2026-12-29T01:19:48.248934266+00:00"
         },
         {
-          "label": "Concept D: Overhang Heatmap",
-          "note": "Verify 100% support-free FDM overhangs and flat Z=0 teal print bed.",
+          "label": "concept_d1_center_funnel Overhang Heatmap",
+          "note": "Verify 100% support-free overhangs and flat teal Z=0 bed.",
           "camera": {
-            "yaw": 2.55,
-            "pitch": -0.5,
-            "distance": 2.3,
+            "yaw": 2.4099996,
+            "pitch": -0.51,
+            "distance": 2.35,
             "pan": [
-              0.0,
-              0.0,
-              0.0
+              0.1495125,
+              0.113659926,
+              -0.20005843
             ],
             "ortho": false
           },
-          "screenshot": "review/snapshots/concept_d_overhangs.png",
+          "screenshot": "review/snapshots/concept_d1_center_funnel_overhangs.png",
           "annotations": [],
           "measurements": [],
-          "created_at": "2026-12-29T00:35:00.084180970+00:00"
+          "created_at": "2026-12-29T01:19:48.820978271+00:00"
         }
       ],
       "agent_notes": [],
-      "updated_at": "2026-12-29T00:36:42.489296653+00:00"
+      "updated_at": "2026-12-29T01:19:48.820982329+00:00"
+    },
+    "concept_d2_jhook_holsters": {
+      "part_name": "concept_d2_jhook_holsters",
+      "stl_path": "bedside-device-holder/stl/concept_d2_jhook_holsters.stl",
+      "status": "pending",
+      "notes": "Cord Option D2 (Twin Side-Entry J-Lock Holsters): Same 190x20 mm S11 + 100% open 34 mm phone bays, with two 45-deg corbel knock-proof holsters (solid front wall, 6.2 mm side-entry groove facing each bay gap, universal 13.6x9.8 mm stadium funnel cup).",
+      "bbox_mm": [
+        218.0,
+        66.4,
+        82.0
+      ],
+      "triangles": 173672,
+      "bookmarks": [
+        {
+          "label": "concept_d2_jhook_holsters Hero Iso",
+          "note": "Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism.",
+          "camera": {
+            "yaw": 2.7050002,
+            "pitch": 0.5349999,
+            "distance": 2.25,
+            "pan": [
+              0.1495125,
+              0.113659926,
+              -0.20005843
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d2_jhook_holsters_front.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T01:19:49.453199582+00:00"
+        },
+        {
+          "label": "concept_d2_jhook_holsters Cord Mechanism Detail",
+          "note": "Close-up of universal 6mm slip-in groove + stadium gravity-capture funnel cup.",
+          "camera": {
+            "yaw": 3.0900002,
+            "pitch": 0.6499999,
+            "distance": 1.65,
+            "pan": [
+              0.1495125,
+              0.113659926,
+              -0.20005843
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d2_jhook_holsters_detail.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T01:19:50.015096153+00:00"
+        },
+        {
+          "label": "concept_d2_jhook_holsters Overhang Heatmap",
+          "note": "Verify 100% support-free overhangs and flat teal Z=0 bed.",
+          "camera": {
+            "yaw": 2.57,
+            "pitch": -0.35500008,
+            "distance": 2.35,
+            "pan": [
+              0.1495125,
+              0.113659926,
+              -0.20005843
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d2_jhook_holsters_overhangs.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T01:19:50.575086277+00:00"
+        }
+      ],
+      "agent_notes": [],
+      "updated_at": "2026-12-29T01:19:50.575089235+00:00"
+    },
+    "concept_d3_outboard_sill": {
+      "part_name": "concept_d3_outboard_sill",
+      "stl_path": "bedside-device-holder/stl/concept_d3_outboard_sill.stl",
+      "status": "pending",
+      "notes": "Cord Option D3 (Forward-Offset Sill Balcony): Keeps the Nano Banana 3 low-sill rhythm right in front of each bay, pushed +12 mm forward of the phone pocket with a 6.2 mm front-to-back slide slot into the open 34 mm bay floor (unplugged phones drop in clear of the parked USB-C plug!).",
+      "bbox_mm": [
+        218.0,
+        64.9,
+        82.0
+      ],
+      "triangles": 181984,
+      "bookmarks": [
+        {
+          "label": "concept_d3_outboard_sill Hero Iso",
+          "note": "Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism.",
+          "camera": {
+            "yaw": 2.55,
+            "pitch": 0.29000002,
+            "distance": 2.25,
+            "pan": [
+              0.1495125,
+              0.113659926,
+              -0.20005843
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d3_outboard_sill_front.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T01:19:51.197455214+00:00"
+        },
+        {
+          "label": "concept_d3_outboard_sill Cord Mechanism Detail",
+          "note": "Close-up of universal 6mm slip-in groove + stadium gravity-capture funnel cup.",
+          "camera": {
+            "yaw": 3.0,
+            "pitch": 0.46499997,
+            "distance": 1.65,
+            "pan": [
+              0.1495125,
+              0.113659926,
+              -0.20005843
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d3_outboard_sill_detail.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T01:19:51.733518025+00:00"
+        },
+        {
+          "label": "concept_d3_outboard_sill Overhang Heatmap",
+          "note": "Verify 100% support-free overhangs and flat teal Z=0 bed.",
+          "camera": {
+            "yaw": 2.55,
+            "pitch": -0.5,
+            "distance": 2.35,
+            "pan": [
+              0.1495125,
+              0.113659926,
+              -0.20005843
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d3_outboard_sill_overhangs.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T01:19:52.283886997+00:00"
+        }
+      ],
+      "agent_notes": [],
+      "updated_at": "2026-12-29T01:19:52.283889975+00:00"
     },
     "cord_keeper_clip": {
       "part_name": "cord_keeper_clip",
@@ -1038,13 +1184,51 @@
   },
   "agenda": [
     {
-      "title": "Concept D: Nano Banana 3 \u2014 Dual-Layer Honeycomb, Organic Ribs & Rear Tab S11 Slot",
-      "part_name": "concept_d_nano_banana",
-      "talking_points": "SolidCraft CAD draft of the Nano Banana 3 render: twin 86 x 17.5 mm Pixel 9/10 Pro XL bays (56 mm bottom-1/3 hold) + continuous 178 x 14.5 mm rear slot for Tab S11, sculpted 3-top + 2-lower flush #8 wood-screw ears, 32 mm rounded U-gaps with built-in sill USB-C cord-park notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb relief. Press H to verify 100% support-free printability!",
+      "title": "Cord Option D1: Center Twin Gravity-Funnel Dock (190x20 S11, Zero Phone-on-Cord)",
+      "part_name": "concept_d1_center_funnel",
+      "talking_points": "Updated for 190 x 20 mm cased Tab S11 rear slot (+ 36 mm open rear floor slot), 87 x 17.5 mm Pixel bays (16 mm finger gap, flat floor, no felt), and 100% open 34 mm front+floor bays so phones NEVER rest on cords. Twin bed-grounded center funnels have easy 6.0 mm slip-in grooves + 14.2 x 10 mm stadium gravity-capture cups for ANY USB-C cable.",
       "camera": {
         "yaw": 2.55,
-        "pitch": 0.3,
-        "distance": 2.2,
+        "pitch": 0.34,
+        "distance": 2.25,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "annotations": [],
+      "measurements": [],
+      "slice_flip": false
+    },
+    {
+      "title": "Cord Option D2: Twin Outboard Side-Entry J-Lock Holsters (Knock-Proof!)",
+      "part_name": "concept_d2_jhook_holsters",
+      "talking_points": "Same 190 x 20 mm S11 + fully open 34 mm phone bays, with two 45-deg corbel side-entry J-Lock holsters flanking the gaps. Solid front walls prevent accidental bumps from popping cords loose; wide 6.2 mm side slots open straight toward each phone bay gap.",
+      "camera": {
+        "yaw": 2.55,
+        "pitch": 0.34,
+        "distance": 2.25,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "annotations": [],
+      "measurements": [],
+      "slice_flip": false
+    },
+    {
+      "title": "Cord Option D3: Forward-Offset Sill Funnel Balcony (Parks Clear in Front)",
+      "part_name": "concept_d3_outboard_sill",
+      "talking_points": "Keeps the Nano Banana 3 low-sill rhythm right in front of each phone bay, but pushes the universal 14.2 x 10 mm funnel cup +12 mm FORWARD of the phone bay so unplugged phones drop in completely clear of the parked plug, with a 6.2 mm front-to-back slide slot into the open 34 mm bay floor.",
+      "camera": {
+        "yaw": 2.55,
+        "pitch": 0.34,
+        "distance": 2.25,
         "pan": [
           0.0,
           0.0,
