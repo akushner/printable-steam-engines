@@ -1,24 +1,32 @@
 [
   {
-    "title": "Cord Option D1: Center Twin Gravity-Funnel Dock (190x20 S11, Zero Phone-on-Cord)",
-    "part_name": "concept_d1_center_funnel",
-    "talking_points": "Updated for 190 x 20 mm cased Tab S11 rear slot (+ 36 mm open rear floor slot), 87 x 17.5 mm Pixel bays (16 mm finger gap, flat floor, no felt), and 100% open 34 mm front+floor bays so phones NEVER rest on cords. Twin bed-grounded center funnels have easy 6.0 mm slip-in grooves + 14.2 x 10 mm stadium gravity-capture cups for ANY USB-C cable.",
-    "camera": { "yaw": 2.55, "pitch": 0.34, "distance": 2.25, "pan": [0.0, 0.0, 0.0], "ortho": false },
-    "annotations": [],
-    "measurements": []
-  },
-  {
-    "title": "Cord Option D2: Twin Outboard Side-Entry J-Lock Holsters (Knock-Proof!)",
-    "part_name": "concept_d2_jhook_holsters",
-    "talking_points": "Same 190 x 20 mm S11 + fully open 34 mm phone bays, with two 45-deg corbel side-entry J-Lock holsters flanking the gaps. Solid front walls prevent accidental bumps from popping cords loose; wide 6.2 mm side slots open straight toward each phone bay gap.",
-    "camera": { "yaw": 2.55, "pitch": 0.34, "distance": 2.25, "pan": [0.0, 0.0, 0.0], "ortho": false },
-    "annotations": [],
-    "measurements": []
-  },
-  {
-    "title": "Cord Option D3: Forward-Offset Sill Funnel Balcony (Parks Clear in Front)",
+    "title": "APPROVED Production Design (D3): Forward-Offset Sill Balcony + 190x20 S11",
     "part_name": "concept_d3_outboard_sill",
-    "talking_points": "Keeps the Nano Banana 3 low-sill rhythm right in front of each phone bay, but pushes the universal 14.2 x 10 mm funnel cup +12 mm FORWARD of the phone bay so unplugged phones drop in completely clear of the parked plug, with a 6.2 mm front-to-back slide slot into the open 34 mm bay floor.",
+    "talking_points": "Selected production design (218.0 x 64.9 x 82.0 mm, 100% support-free on Z=0). Rear 190x20 mm cased Tab S11 slot (+ 36 mm open floor slot), twin 87x17.5 mm Pixel 9/10 Pro XL bays (16 mm finger gap, flat floor, no felt, 34 mm open floor slots -> zero phone-on-cord), and +12 mm forward-offset sill balconies with chamfered 0.6 mm top lips, 6.2 mm slip-through grooves, and universal 14.2x10 mm stadium gravity-capture funnels.",
+    "camera": { "yaw": 2.55, "pitch": 0.34, "distance": 2.25, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "annotations": [],
+    "measurements": []
+  },
+  {
+    "title": "APPROVED Matching 5-Hole Bedstand Drill Template Jig (Concept D3)",
+    "part_name": "drill_template_jig",
+    "talking_points": "3.2 mm (1/8 in) pilot-drill & torpedo-level guide matching Concept D3's exact 5-screw sculpted back flange (202.0 mm top outer pitch, 208.6 mm bottom outer pitch, 64.0 mm vertical spacing).",
+    "preset": "top",
+    "annotations": [],
+    "measurements": []
+  },
+  {
+    "title": "Cord Option D1 (Archive): Center Twin Gravity-Funnel Dock",
+    "part_name": "concept_d1_center_funnel",
+    "talking_points": "Alternative cord-handling mock: bed-grounded center twin gravity-funnel dock.",
+    "camera": { "yaw": 2.55, "pitch": 0.34, "distance": 2.25, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "annotations": [],
+    "measurements": []
+  },
+  {
+    "title": "Cord Option D2 (Archive): Twin Outboard Side-Entry J-Lock Holsters",
+    "part_name": "concept_d2_jhook_holsters",
+    "talking_points": "Alternative cord-handling mock: elevated 45-deg corbel knock-proof holsters with 6.2 mm side-entry grooves.",
     "camera": { "yaw": 2.55, "pitch": 0.34, "distance": 2.25, "pan": [0.0, 0.0, 0.0], "ortho": false },
     "annotations": [],
     "measurements": []
