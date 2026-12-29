@@ -1,5 +1,13 @@
 [
   {
+    "title": "Concept D: Nano Banana 3 — Dual-Layer Honeycomb, Organic Ribs & Rear Tab S11 Slot",
+    "part_name": "concept_d_nano_banana",
+    "talking_points": "SolidCraft CAD draft of the Nano Banana 3 render: twin 86 x 17.5 mm Pixel 9/10 Pro XL bays (56 mm bottom-1/3 hold) + continuous 178 x 14.5 mm rear slot for Tab S11, sculpted 3-top + 2-lower flush #8 wood-screw ears, 32 mm rounded U-gaps with built-in sill USB-C cord-park notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb relief. Press H to verify 100% support-free printability!",
+    "camera": { "yaw": 2.55, "pitch": 0.30, "distance": 2.20, "pan": [0.0, 0.0, 0.0], "ortho": false },
+    "annotations": [],
+    "measurements": []
+  },
+  {
     "title": "Concept A: Craftsman Mission Slat — Arts & Crafts Joinery",
     "part_name": "concept_a_craftsman_slat",
     "talking_points": "Inspired by Gustav Stickley & Greene & Greene furniture (Principles of Design): proud stepped stiles with 45-deg beveled caps, cloud-lift cord-gap shoulders, open Mission lancet spindles, concentric R=7.5/3.5 corners, 1.0mm bottom 45-deg chamfer & 0.6mm top touchpoint bevel. Press H to check zero red overhangs!",

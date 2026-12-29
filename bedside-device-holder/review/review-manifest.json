@@ -2,7 +2,7 @@
   "version": 1,
   "model_dir": "bedside-device-holder",
   "stl_dir": "bedside-device-holder/stl",
-  "updated_at": "2026-12-29T00:27:03.066636505+00:00",
+  "updated_at": "2026-12-29T00:36:42.489299136+00:00",
   "parts": {
     "concept_a_craftsman_slat": {
       "part_name": "concept_a_craftsman_slat",
@@ -165,6 +165,79 @@
       ],
       "agent_notes": [],
       "updated_at": "2026-12-29T00:25:20.393798186+00:00"
+    },
+    "concept_d_nano_banana": {
+      "part_name": "concept_d_nano_banana",
+      "stl_path": "bedside-device-holder/stl/concept_d_nano_banana.stl",
+      "status": "pending",
+      "notes": "Concept D (Nano Banana 3 Sculpted Dual-Layer): front twin Pixel 9/10 Pro XL bays (86 x 17.5 mm, 56 mm bottom-1/3 hold) + slim rear Tab S11 slot (178 x 14.5 mm), sculpted 3-top + 2-lower flush #8 screw ears, wide 32 mm rounded U-gaps with built-in sill USB-C cord-park keyhole notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb hex relief. 100% support-free!",
+      "bbox_mm": [
+        206.0,
+        45.9,
+        82.0
+      ],
+      "triangles": 147114,
+      "bookmarks": [
+        {
+          "label": "Concept D: Nano Banana 3 Hero Front-Left Iso",
+          "note": "Dual-layer front: proud organic branching ribs + recessed honeycomb hex pockets, sculpted 3-ear top flange + 2 lower side ears, slim rear Tab S11 slot, built-in sill USB-C cord park.",
+          "camera": {
+            "yaw": 2.55,
+            "pitch": 0.3,
+            "distance": 2.2,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d_front.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T00:34:53.058868903+00:00"
+        },
+        {
+          "label": "Concept D: Front Center Detail",
+          "note": "Close-up of dual-layer recessed honeycomb relief, Art-Nouveau center arch, and sill USB-C cord-park keyhole notches.",
+          "camera": {
+            "yaw": 3.12,
+            "pitch": 0.14,
+            "distance": 1.75,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d_detail.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T00:34:56.062484484+00:00"
+        },
+        {
+          "label": "Concept D: Overhang Heatmap",
+          "note": "Verify 100% support-free FDM overhangs and flat Z=0 teal print bed.",
+          "camera": {
+            "yaw": 2.55,
+            "pitch": -0.5,
+            "distance": 2.3,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": false
+          },
+          "screenshot": "review/snapshots/concept_d_overhangs.png",
+          "annotations": [],
+          "measurements": [],
+          "created_at": "2026-12-29T00:35:00.084180970+00:00"
+        }
+      ],
+      "agent_notes": [],
+      "updated_at": "2026-12-29T00:36:42.489296653+00:00"
     },
     "cord_keeper_clip": {
       "part_name": "cord_keeper_clip",
@@ -964,6 +1037,25 @@
     }
   },
   "agenda": [
+    {
+      "title": "Concept D: Nano Banana 3 \u2014 Dual-Layer Honeycomb, Organic Ribs & Rear Tab S11 Slot",
+      "part_name": "concept_d_nano_banana",
+      "talking_points": "SolidCraft CAD draft of the Nano Banana 3 render: twin 86 x 17.5 mm Pixel 9/10 Pro XL bays (56 mm bottom-1/3 hold) + continuous 178 x 14.5 mm rear slot for Tab S11, sculpted 3-top + 2-lower flush #8 wood-screw ears, 32 mm rounded U-gaps with built-in sill USB-C cord-park notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb relief. Press H to verify 100% support-free printability!",
+      "camera": {
+        "yaw": 2.55,
+        "pitch": 0.3,
+        "distance": 2.2,
+        "pan": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ortho": false
+      },
+      "annotations": [],
+      "measurements": [],
+      "slice_flip": false
+    },
     {
       "title": "Concept A: Craftsman Mission Slat \u2014 Arts & Crafts Joinery",
       "part_name": "concept_a_craftsman_slat",

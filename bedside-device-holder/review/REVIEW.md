@@ -1,19 +1,20 @@
 # Part Review Manifest
 
 - **Model:** `bedside-device-holder`
-- **Updated:** `2026-12-29T00:27:03.066636505+00:00`
-- **Summary:** 7 total | 2 approved | 0 needs fix | 5 pending
+- **Updated:** `2026-12-29T00:36:42.489299136+00:00`
+- **Summary:** 8 total | 2 approved | 0 needs fix | 6 pending
 
 ## Walkthrough Agenda
 
-1. **Concept A: Craftsman Mission Slat — Arts & Crafts Joinery** (`concept_a_craftsman_slat`) — Inspired by Gustav Stickley & Greene & Greene furniture (Principles of Design): proud stepped stiles with 45-deg beveled caps, cloud-lift cord-gap shoulders, open Mission lancet spindles, concentric R=7.5/3.5 corners, 1.0mm bottom 45-deg chamfer & 0.6mm top touchpoint bevel. Press H to check zero red overhangs!
-2. **Concept B: Organic Biomorphic Bone-Lattice — Red-Pic Inspired** (`concept_b_organic_voronoi`) — Inspired by the red generative bone-lattice photo: flowing double-wave top rim silhouette, staggered 45-deg-safe organic cellular perforations across front, sides, and back (>40% lighter visually), concentric R=9.5/5.5 corners, 1.2mm bottom 45-deg chamfer, 34mm USB-C throats.
-3. **Concept C: Woven Wicker Lattice — 45-Deg Basketweave & Rolled Rim** (`concept_c_woven_wicker`) — Inspired by woven rattan basketry & Japanese Kumiko: 45-deg self-supporting diagonal diamond weave across front wings and side walls framed by a proud 45-deg rolled & beveled top rim collar, concentric R=8/4 curves, 1.2mm bottom chamfer. Press H to verify 100% support-free 45-deg geometry!
-4. **Baseline Dual Phone Cradle v2 — Front 32mm Cord Gaps & Built-In Cord Park** (`dual_phone_cradle`) — Clean utilitarian v2 reference for comparing proportions: 86 x 17.5 mm internal bays, 56mm bottom-1/3 hold (2/3 of Pixel 9/10 Pro XL visible), 32mm USB-C gaps, 4 flush #8 wood screws, bed-grounded dual cord-park cleat.
-5. **Dual Phone Cradle v2 — Underside Bed Footprint (No Bottom Fillet)** (`dual_phone_cradle`) — Turn on Overhangs (H) to verify crisp teal Z=0 bed footprint with zero bottom fillets and zero flat red overhangs.
-6. **Dual Phone Cradle v2 — Cross-Section Through Left Pixel Bay** (`dual_phone_cradle`) — Inspect 6.0 mm back wall, 17.5 mm (0.689 in) pocket depth, 4.0 mm front wall, and 5.0 mm floor thickness.
-7. **Samsung Galaxy Tab S11 (11") Modular Dock — Confirm Case Size & Orientation** (`tablet_cradle_s11`) — Currently sized for portrait (178 x 16.5 mm, bottom 58mm held). Confirm whether you want portrait or 260mm landscape, and which aesthetic style (A, B, or C) to apply to it!
-8. **Standalone Cord Keeper Clip & Bedstand Drill Template Jig** (`drill_template_jig`) — 3.2mm pilot template matches all concepts' exact 91 x 23 mm #8 wood-screw layout for easy bedside leveling and drilling.
+1. **Concept D: Nano Banana 3 — Dual-Layer Honeycomb, Organic Ribs & Rear Tab S11 Slot** (`concept_d_nano_banana`) — SolidCraft CAD draft of the Nano Banana 3 render: twin 86 x 17.5 mm Pixel 9/10 Pro XL bays (56 mm bottom-1/3 hold) + continuous 178 x 14.5 mm rear slot for Tab S11, sculpted 3-top + 2-lower flush #8 wood-screw ears, 32 mm rounded U-gaps with built-in sill USB-C cord-park notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb relief. Press H to verify 100% support-free printability!
+2. **Concept A: Craftsman Mission Slat — Arts & Crafts Joinery** (`concept_a_craftsman_slat`) — Inspired by Gustav Stickley & Greene & Greene furniture (Principles of Design): proud stepped stiles with 45-deg beveled caps, cloud-lift cord-gap shoulders, open Mission lancet spindles, concentric R=7.5/3.5 corners, 1.0mm bottom 45-deg chamfer & 0.6mm top touchpoint bevel. Press H to check zero red overhangs!
+3. **Concept B: Organic Biomorphic Bone-Lattice — Red-Pic Inspired** (`concept_b_organic_voronoi`) — Inspired by the red generative bone-lattice photo: flowing double-wave top rim silhouette, staggered 45-deg-safe organic cellular perforations across front, sides, and back (>40% lighter visually), concentric R=9.5/5.5 corners, 1.2mm bottom 45-deg chamfer, 34mm USB-C throats.
+4. **Concept C: Woven Wicker Lattice — 45-Deg Basketweave & Rolled Rim** (`concept_c_woven_wicker`) — Inspired by woven rattan basketry & Japanese Kumiko: 45-deg self-supporting diagonal diamond weave across front wings and side walls framed by a proud 45-deg rolled & beveled top rim collar, concentric R=8/4 curves, 1.2mm bottom chamfer. Press H to verify 100% support-free 45-deg geometry!
+5. **Baseline Dual Phone Cradle v2 — Front 32mm Cord Gaps & Built-In Cord Park** (`dual_phone_cradle`) — Clean utilitarian v2 reference for comparing proportions: 86 x 17.5 mm internal bays, 56mm bottom-1/3 hold (2/3 of Pixel 9/10 Pro XL visible), 32mm USB-C gaps, 4 flush #8 wood screws, bed-grounded dual cord-park cleat.
+6. **Dual Phone Cradle v2 — Underside Bed Footprint (No Bottom Fillet)** (`dual_phone_cradle`) — Turn on Overhangs (H) to verify crisp teal Z=0 bed footprint with zero bottom fillets and zero flat red overhangs.
+7. **Dual Phone Cradle v2 — Cross-Section Through Left Pixel Bay** (`dual_phone_cradle`) — Inspect 6.0 mm back wall, 17.5 mm (0.689 in) pocket depth, 4.0 mm front wall, and 5.0 mm floor thickness.
+8. **Samsung Galaxy Tab S11 (11") Modular Dock — Confirm Case Size & Orientation** (`tablet_cradle_s11`) — Currently sized for portrait (178 x 16.5 mm, bottom 58mm held). Confirm whether you want portrait or 260mm landscape, and which aesthetic style (A, B, or C) to apply to it!
+9. **Standalone Cord Keeper Clip & Bedstand Drill Template Jig** (`drill_template_jig`) — 3.2mm pilot template matches all concepts' exact 91 x 23 mm #8 wood-screw layout for easy bedside leveling and drilling.
 
 ## Pending Review
 
@@ -46,6 +47,18 @@ Concept C (Woven Wicker / Rattan Basketry & Kumiko): 45-deg self-supporting diag
   ![Concept C: Woven Wicker Lattice (Front Iso)](snapshots/concept_c_front.png)
 - **Concept C: Overhang Heatmap** (yaw 2.58, pitch -0.52, ortho=false): Verify 45-deg diamond wicker weave & 45-deg collar flare are 100% support-free. — `review/snapshots/concept_c_overhangs.png`
   ![Concept C: Overhang Heatmap](snapshots/concept_c_overhangs.png)
+
+### `concept_d_nano_banana` (206.0 × 45.9 × 82.0 mm / 8.11 × 1.81 × 3.23 in)
+
+Concept D (Nano Banana 3 Sculpted Dual-Layer): front twin Pixel 9/10 Pro XL bays (86 x 17.5 mm, 56 mm bottom-1/3 hold) + slim rear Tab S11 slot (178 x 14.5 mm), sculpted 3-top + 2-lower flush #8 screw ears, wide 32 mm rounded U-gaps with built-in sill USB-C cord-park keyhole notches, and two-layer proud Art-Nouveau branching ribs over 45-deg beveled recessed honeycomb hex relief. 100% support-free!
+
+**View Bookmarks:**
+- **Concept D: Nano Banana 3 Hero Front-Left Iso** (yaw 2.55, pitch 0.30, ortho=false): Dual-layer front: proud organic branching ribs + recessed honeycomb hex pockets, sculpted 3-ear top flange + 2 lower side ears, slim rear Tab S11 slot, built-in sill USB-C cord park. — `review/snapshots/concept_d_front.png`
+  ![Concept D: Nano Banana 3 Hero Front-Left Iso](snapshots/concept_d_front.png)
+- **Concept D: Front Center Detail** (yaw 3.12, pitch 0.14, ortho=false): Close-up of dual-layer recessed honeycomb relief, Art-Nouveau center arch, and sill USB-C cord-park keyhole notches. — `review/snapshots/concept_d_detail.png`
+  ![Concept D: Front Center Detail](snapshots/concept_d_detail.png)
+- **Concept D: Overhang Heatmap** (yaw 2.55, pitch -0.50, ortho=false): Verify 100% support-free FDM overhangs and flat Z=0 teal print bed. — `review/snapshots/concept_d_overhangs.png`
+  ![Concept D: Overhang Heatmap](snapshots/concept_d_overhangs.png)
 
 ### `dual_phone_cradle` (186.0 × 37.0 × 56.0 mm / 7.32 × 1.46 × 2.20 in)
 
