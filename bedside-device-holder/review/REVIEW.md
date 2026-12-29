@@ -1,8 +1,8 @@
 # Part Review Manifest
 
 - **Model:** `bedside-device-holder`
-- **Updated:** `2026-12-29T01:19:52.283891234+00:00`
-- **Summary:** 11 total | 2 approved | 0 needs fix | 9 pending
+- **Updated:** `2026-12-29T04:23:13.236693600+00:00`
+- **Summary:** 10 total | 3 approved | 0 needs fix | 7 pending
 
 ## Walkthrough Agenda
 
@@ -52,6 +52,8 @@ Concept C (Woven Wicker / Rattan Basketry & Kumiko): 45-deg self-supporting diag
 
 ### `concept_d1_center_funnel` (218.0 × 66.4 × 82.0 mm / 8.58 × 2.61 × 3.23 in)
 
+Cord Option D1 (Center Twin Gravity-Funnel Dock): 190x20 mm rear Tab S11 slot (+ 36 mm open floor slot), twin 87x17.5 mm Pixel bays (16 mm finger gap, flat floor, no felt), 100% open 34 mm front+floor bays so phones NEVER rest on cords, plus bed-grounded center twin 6.0 mm easy slip-in / 14.2x10 mm universal USB-C gravity funnels.
+
 **View Bookmarks:**
 - **concept_d1_center_funnel Hero Iso** (yaw 2.89, pitch 0.32, ortho=false): Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism. — `review/snapshots/concept_d1_center_funnel_front.png`
   ![concept_d1_center_funnel Hero Iso](snapshots/concept_d1_center_funnel_front.png)
@@ -62,6 +64,8 @@ Concept C (Woven Wicker / Rattan Basketry & Kumiko): 45-deg self-supporting diag
 
 ### `concept_d2_jhook_holsters` (218.0 × 66.4 × 82.0 mm / 8.58 × 2.61 × 3.23 in)
 
+Cord Option D2 (Twin Side-Entry J-Lock Holsters): Same 190x20 mm S11 + 100% open 34 mm phone bays, with two 45-deg corbel knock-proof holsters (solid front wall, 6.2 mm side-entry groove facing each bay gap, universal 13.6x9.8 mm stadium funnel cup).
+
 **View Bookmarks:**
 - **concept_d2_jhook_holsters Hero Iso** (yaw 2.71, pitch 0.53, ortho=false): Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism. — `review/snapshots/concept_d2_jhook_holsters_front.png`
   ![concept_d2_jhook_holsters Hero Iso](snapshots/concept_d2_jhook_holsters_front.png)
@@ -69,16 +73,6 @@ Concept C (Woven Wicker / Rattan Basketry & Kumiko): 45-deg self-supporting diag
   ![concept_d2_jhook_holsters Cord Mechanism Detail](snapshots/concept_d2_jhook_holsters_detail.png)
 - **concept_d2_jhook_holsters Overhang Heatmap** (yaw 2.57, pitch -0.36, ortho=false): Verify 100% support-free overhangs and flat teal Z=0 bed. — `review/snapshots/concept_d2_jhook_holsters_overhangs.png`
   ![concept_d2_jhook_holsters Overhang Heatmap](snapshots/concept_d2_jhook_holsters_overhangs.png)
-
-### `concept_d3_outboard_sill` (218.0 × 64.9 × 82.0 mm / 8.58 × 2.56 × 3.23 in)
-
-**View Bookmarks:**
-- **concept_d3_outboard_sill Hero Iso** (yaw 2.55, pitch 0.29, ortho=false): Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism. — `review/snapshots/concept_d3_outboard_sill_front.png`
-  ![concept_d3_outboard_sill Hero Iso](snapshots/concept_d3_outboard_sill_front.png)
-- **concept_d3_outboard_sill Cord Mechanism Detail** (yaw 3.00, pitch 0.46, ortho=false): Close-up of universal 6mm slip-in groove + stadium gravity-capture funnel cup. — `review/snapshots/concept_d3_outboard_sill_detail.png`
-  ![concept_d3_outboard_sill Cord Mechanism Detail](snapshots/concept_d3_outboard_sill_detail.png)
-- **concept_d3_outboard_sill Overhang Heatmap** (yaw 2.55, pitch -0.50, ortho=false): Verify 100% support-free overhangs and flat teal Z=0 bed. — `review/snapshots/concept_d3_outboard_sill_overhangs.png`
-  ![concept_d3_outboard_sill Overhang Heatmap](snapshots/concept_d3_outboard_sill_overhangs.png)
 
 ### `dual_phone_cradle` (186.0 × 37.0 × 56.0 mm / 7.32 × 1.46 × 2.20 in)
 
@@ -131,6 +125,18 @@ Designed for Samsung Galaxy Tab S11 (bare 253.8 x 165.3 x 5.5 mm). Currently par
 
 ## Approved
 
+### `concept_d3_outboard_sill` (218.0 × 64.9 × 82.0 mm / 8.58 × 2.56 × 3.23 in)
+
+SELECTED PRODUCTION DESIGN (Concept D3): 218.0 x 64.9 x 82.0 mm. Rear 190x20 mm cased Samsung Galaxy Tab S11 slot (+ 36 mm open floor slot), front twin 87x17.5 mm cased Pixel 9/10 Pro XL bays (16 mm finger gap, flat printed floor, no felt pads, 34 mm open floor slots -> zero phone-on-cord), +12 mm forward-offset sill balconies with chamfered top lips, 6.2 mm slip-through grooves, and universal 14.2x10 mm stadium gravity-capture funnels. 100% support-free on Z=0.
+
+**View Bookmarks:**
+- **concept_d3_outboard_sill Hero Iso** (yaw 2.55, pitch 0.29, ortho=false): Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism. — `review/snapshots/concept_d3_outboard_sill_front.png`
+  ![concept_d3_outboard_sill Hero Iso](snapshots/concept_d3_outboard_sill_front.png)
+- **concept_d3_outboard_sill Cord Mechanism Detail** (yaw 3.00, pitch 0.46, ortho=false): Close-up of universal 6mm slip-in groove + stadium gravity-capture funnel cup. — `review/snapshots/concept_d3_outboard_sill_detail.png`
+  ![concept_d3_outboard_sill Cord Mechanism Detail](snapshots/concept_d3_outboard_sill_detail.png)
+- **concept_d3_outboard_sill Overhang Heatmap** (yaw 2.55, pitch -0.50, ortho=false): Verify 100% support-free overhangs and flat teal Z=0 bed. — `review/snapshots/concept_d3_outboard_sill_overhangs.png`
+  ![concept_d3_outboard_sill Overhang Heatmap](snapshots/concept_d3_outboard_sill_overhangs.png)
+
 ### `cord_keeper_clip` (44.0 × 16.0 × 14.0 mm / 1.73 × 0.63 × 0.55 in)
 
 Clean 100% support-free standalone dual USB-C cord cleat (44 x 16 x 14 mm). Note: dual_phone_cradle v2 now also integrates a built-in dual cord park cleat on the center front face!
@@ -141,9 +147,9 @@ Clean 100% support-free standalone dual USB-C cord cleat (44 x 16 x 14 mm). Note
   - Ruler: Clip Width: 44.00 mm (1.732") (from (-22.0, 8.0, 0.0) to (22.0, 8.0, 0.0) mm)
   ![Standalone Dual Cord Keeper](snapshots/cord_clip_iso.png)
 
-### `drill_template_jig` (186.0 × 56.0 × 3.2 mm / 7.32 × 2.20 × 0.13 in)
+### `drill_template_jig` (218.0 × 82.0 × 3.2 mm / 8.58 × 3.23 × 0.13 in)
 
-Matches dual_phone_cradle v2 exact 4-hole mounting pattern (91.0 mm horizontal x 23.0 mm vertical spacing).
+Updated 5-hole sculpted drill template jig (218.0 x 82.0 x 3.2 mm) matching Concept D3's exact 3-top + 2-lower #8 wood-screw layout (202.0 mm top pitch, 208.6 mm bottom pitch, 64.0 mm vertical spacing).
 
 **View Bookmarks:**
 - **Bedstand Drill Template Jig** (yaw 0.00, pitch 1.57, ortho=true): Hold against wooden bedstand side, level, and pilot-drill all 4 #8 wood screw holes. — `review/snapshots/drill_jig_top.png`
@@ -151,4 +157,8 @@ Matches dual_phone_cradle v2 exact 4-hole mounting pattern (91.0 mm horizontal x
   - Ruler: Screw Pitch X: 91.00 mm (3.583") (from (-45.5, -11.5, 3.2) to (45.5, -11.5, 3.2) mm)
   - Ruler: Screw Pitch Z: 23.00 mm (0.906") (from (-45.5, -11.5, 3.2) to (-45.5, 11.5, 3.2) mm)
   ![Bedstand Drill Template Jig](snapshots/drill_jig_top.png)
+- **Concept D3 5-Hole Drill Template Jig** (yaw 0.00, pitch 1.57, ortho=true): Exact 5-screw sculpted template matching Concept D3 (3.2 mm / 1/8 in pilot holes). — `review/snapshots/drill_jig_d3_top.png`
+  - Ruler: Top Pitch: 202.00 mm (7.953") (from (-101.0, 74.5, 3.2) to (101.0, 74.5, 3.2) mm)
+  - Ruler: Vert Pitch: 64.00 mm (2.520") (from (-101.0, 74.5, 3.2) to (-101.0, 10.5, 3.2) mm)
+  ![Concept D3 5-Hole Drill Template Jig](snapshots/drill_jig_d3_top.png)
 

@@ -772,6 +772,14 @@ def _build_nano_banana_concept(part_name, title, cord_style):
             ]
             p.cut("XY", -0.5, geo.rounded(groove_pts, 0.0), z_sill + 1.5,
                   "%s 6.2mm slip-through groove" % stag)
+            # Subtle 0.6 mm tactile chamfer along the top outer edges of the balcony prongs
+            try:
+                p.raw("solid.chamfer",
+                      edges=[[bx - balc_w / 2.0 + 4.0, d + balc_proj, z_sill],
+                             [bx + balc_w / 2.0 - 4.0, d + balc_proj, z_sill]],
+                      distance=0.6, name="%s top lip bevel" % stag)
+            except Exception:
+                pass
 
     # 7. Five flush 45-deg countersunk #8 wood screw holes in sculpted back ears
     x_screw_top = w / 2.0 + 1.5

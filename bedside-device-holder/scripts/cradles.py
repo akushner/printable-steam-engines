@@ -116,20 +116,55 @@ def cord_keeper_clip():
 
 
 def drill_template_jig():
-    """Compact bedside pilot-drill & leveling template matching dual_phone_cradle v2's exact 4-screw pattern."""
-    p = Part("drill_template_jig", "Bedstand drill template jig", "warm_grey")
-    w = float(DUAL_W)
-    bw = float(PHONE_BAY_W)
-    div = float(DIVIDER_T)
-    bay_xs = (-0.5 * (bw + div), 0.5 * (bw + div))
-    jig_h = float(CRADLE_H)
+    """Bedside pilot-drill & leveling template matching Concept D3's exact 5-screw sculpted back flange!
+    - Dimensions: 218.0 x 82.0 x 3.2 mm (flat on Z=0, prints in ~20 min)
+    - 5 x 3.2 mm (1/8") pilot-drill guide holes matching Concept D3's 3 upper + 2 lower #8 wood screws:
+        * Top row (Y = 74.5 mm): X = -101.0, 0.0, +101.0 mm (202.0 mm outer pitch)
+        * Bottom row (Y = 10.5 mm): X = -104.3, +104.3 mm (208.6 mm outer pitch, 64.0 mm vertical spacing)
+    - Straight bottom edge for a torpedo level + twin lightening windows for fast printing & pencil alignment."""
+    p = Part("drill_template_jig", "Bedstand 5-hole drill template jig (Concept D3)", "warm_grey")
+    w = 199.0                   # Concept D3 body width (190 mm rear Tab S11 + 2 * 4.5 mm side walls)
+    ear_ext = 9.5
+    w_flange = w + 2.0 * ear_ext   # 218.0 mm
+    fx = w_flange / 2.0            # 109.0 mm
+    flange_h_saddle = 69.5
+    flange_h_ear = 82.0
+    bx_l_ear_in = w / 2.0 - 14.0
     jig_t = 3.2
-    p.prism("XY", 0.0, geo.rect((-w / 2.0, 0.0), (w / 2.0, jig_h), 3.0), jig_t, "Template plate")
-    # Lightening cutouts between the left/right screw columns so it prints fast & shows pencil marks
-    p.cut("XY", -0.5, geo.rect((-26.0, 10.0), (26.0, jig_h - 10.0), 3.0), jig_t + 1.0, "Center window")
-    pts = [(bx, z) for bx in bay_xs for z in (DUAL_SCREW_Z_LO, DUAL_SCREW_Z_HI)]
-    p.hole("XY", -0.5, pts, 3.2, jig_t + 1.0, "Pilot drill guides")
-    p.write((60.0, 6.0, 0.0), "flat on Z=0; 3.2 mm thick bedside screw alignment jig matching v2")
+
+    flange_pts = [
+        (-fx, 0.0),
+        (fx, 0.0),
+        (fx, flange_h_ear),
+        (bx_l_ear_in + 4.0, flange_h_ear),
+        (bx_l_ear_in - 9.0, flange_h_saddle),
+        (17.0, flange_h_saddle),
+        (9.5, flange_h_ear),
+        (-9.5, flange_h_ear),
+        (-17.0, flange_h_saddle),
+        (-(bx_l_ear_in - 9.0), flange_h_saddle),
+        (-(bx_l_ear_in + 4.0), flange_h_ear),
+        (-fx, flange_h_ear),
+    ]
+    flange_radii = [2.0, 2.0, 6.5, 6.5, 7.0, 7.0, 7.5, 7.5, 7.0, 7.0, 6.5, 6.5]
+    p.prism("XY", 0.0, geo.rounded(flange_pts, flange_radii), jig_t, "Sculpted D3 template plate")
+
+    # Twin generous lightening windows (saves filament & lets you check pencil/stud marks cleanly!)
+    p.cut("XY", -0.5, geo.rect((-82.0, 12.0), (-14.0, 56.0), 5.0), jig_t + 1.0, "Left lightening window")
+    p.cut("XY", -0.5, geo.rect((14.0, 12.0), (82.0, 56.0), 5.0), jig_t + 1.0, "Right lightening window")
+
+    # Exact 5 x 3.2 mm (1/8") pilot drill guides matching Concept D3's #8 wood screw flange
+    x_screw_top = w / 2.0 + 1.5    # 101.0 mm
+    x_screw_bot = w / 2.0 + 4.8    # 104.3 mm
+    pts = [
+        (-x_screw_top, 74.5),
+        (0.0, 74.5),
+        (x_screw_top, 74.5),
+        (-x_screw_bot, 10.5),
+        (x_screw_bot, 10.5),
+    ]
+    p.hole("XY", -0.5, pts, 3.2, jig_t + 1.0, "5x 3.2mm pilot drill guides")
+    p.write((0.0, 4.0, 0.0), "flat on Z=0; 3.2 mm thick 5-hole bedside drill template matching Concept D3")
 
 
 def build():

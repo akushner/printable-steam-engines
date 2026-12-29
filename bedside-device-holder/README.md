@@ -2,7 +2,21 @@
 
 3D-printable, 100% support-free bedside organizer designed to screw cleanly into the side of a wooden bedstand. Built with SolidCraft (`scripts/`) and iterated interactively using `part-reviewer`'s live CLI/IPC remote control, 3D mm/inch rulers, 45° overhang heatmap, and Hot-Reload Before/After Ghost Diff!
 
-## Aesthetic Design Concepts (`stl/concept_*.stl`)
+## Selected Production Design — Concept D3 (`concept_d3_outboard_sill.stl` + `drill_template_jig.stl`)
+
+- **Main Organizer:** `stl/concept_d3_outboard_sill.stl` (`218.0 × 64.9 × 82.0 mm` / `8.58 × 2.56 × 3.23 in`)
+  - **Rear Slot:** `190.0 × 20.0 mm` portrait bay for **Samsung Galaxy Tab S11** in its case (+ `36 mm` open floor USB-C pass-through).
+  - **Front Twin Bays:** `87.0 × 17.5 mm` each for **Pixel 9 Pro XL + Pixel 10 Pro XL** in overmolded cases (`16.0 mm` finger-separation spine, `56 mm` bottom-1/3 hold, clean flat printed floors, no felt pads, `34 mm` open floor pass-throughs so phones never rest on cords).
+  - **Cord Handling:** `+12 mm` forward-offset sill balconies with `0.6 mm` chamfered top rims, `6.2 mm` front-to-back slip-through grooves (fits thin OEM to heavy braided USB-C cables), and `14.2 × 10.0 mm` stadium gravity-capture funnels parked completely clear in front of the phone drop-in path.
+- **Matching Drill Template:** `stl/drill_template_jig.stl` (`218.0 × 82.0 × 3.2 mm`) — exact 5-hole (`3.2 mm` / `1/8"`) pilot-drill & torpedo-level guide matching Concept D3's 3-top + 2-lower `#8` wood-screw flange (`202.0 mm` top pitch, `208.6 mm` bottom pitch, `64.0 mm` vertical spacing).
+
+### Recommended Print & Mounting Settings (Bambu A1 / P1S / X1C)
+- **Orientation:** Flat on `Z = 0` (fits comfortably along X on a `256 × 256 mm` build plate).
+- **Supports:** **None (`0%`)** — verified 100% support-free on the 45° overhang heatmap.
+- **Slicer Settings:** `0.20 mm` layer height, **3–4 walls**, **15% gyroid** infill, PLA+ / Matte PLA / PETG (matte navy/slate PLA matches the Nano Banana 3 aesthetic).
+- **Hardware:** `5 × #8 × 1"` flathead countersunk wood screws + `1/8"` (`3.2 mm`) pilot drill bit (using `drill_template_jig.stl`).
+
+## All Aesthetic Design Concepts (`stl/concept_*.stl`)
 
 All three concepts share the exact same functional fit (`86.0 × 17.5 mm` dual Pixel 9/10 Pro XL cased bays, `56 mm` bottom-1/3 cradle so 2/3 of each phone stays visible, `32–34 mm` wide vertical front USB-C cord gaps, 4 flush `#8 × 1"` wood screws, and bed-grounded dual cord-park cleat), while applying FDM industrial design best practices (45° bottom chamfers, concentric vertical fillets `R_inner = R_outer - wall`, crisp top touchpoint chamfers, and 100% support-free openwork):
 

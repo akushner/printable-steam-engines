@@ -2,7 +2,7 @@
   "version": 1,
   "model_dir": "bedside-device-holder",
   "stl_dir": "bedside-device-holder/stl",
-  "updated_at": "2026-12-29T01:19:52.283891234+00:00",
+  "updated_at": "2026-12-29T04:23:13.236693600+00:00",
   "parts": {
     "concept_a_craftsman_slat": {
       "part_name": "concept_a_craftsman_slat",
@@ -315,14 +315,14 @@
     "concept_d3_outboard_sill": {
       "part_name": "concept_d3_outboard_sill",
       "stl_path": "bedside-device-holder/stl/concept_d3_outboard_sill.stl",
-      "status": "pending",
-      "notes": "Cord Option D3 (Forward-Offset Sill Balcony): Keeps the Nano Banana 3 low-sill rhythm right in front of each bay, pushed +12 mm forward of the phone pocket with a 6.2 mm front-to-back slide slot into the open 34 mm bay floor (unplugged phones drop in clear of the parked USB-C plug!).",
+      "status": "approved",
+      "notes": "SELECTED PRODUCTION DESIGN (Concept D3): 218.0 x 64.9 x 82.0 mm. Rear 190x20 mm cased Samsung Galaxy Tab S11 slot (+ 36 mm open floor slot), front twin 87x17.5 mm cased Pixel 9/10 Pro XL bays (16 mm finger gap, flat printed floor, no felt pads, 34 mm open floor slots -> zero phone-on-cord), +12 mm forward-offset sill balconies with chamfered top lips, 6.2 mm slip-through grooves, and universal 14.2x10 mm stadium gravity-capture funnels. 100% support-free on Z=0.",
       "bbox_mm": [
         218.0,
         64.9,
         82.0
       ],
-      "triangles": 181984,
+      "triangles": 184774,
       "bookmarks": [
         {
           "label": "concept_d3_outboard_sill Hero Iso",
@@ -383,7 +383,7 @@
         }
       ],
       "agent_notes": [],
-      "updated_at": "2026-12-29T01:19:52.283889975+00:00"
+      "updated_at": "2026-12-29T04:23:11.495282475+00:00"
     },
     "cord_keeper_clip": {
       "part_name": "cord_keeper_clip",
@@ -482,13 +482,13 @@
       "part_name": "drill_template_jig",
       "stl_path": "bedside-device-holder/stl/drill_template_jig.stl",
       "status": "approved",
-      "notes": "Matches dual_phone_cradle v2 exact 4-hole mounting pattern (91.0 mm horizontal x 23.0 mm vertical spacing).",
+      "notes": "Updated 5-hole sculpted drill template jig (218.0 x 82.0 x 3.2 mm) matching Concept D3's exact 3-top + 2-lower #8 wood-screw layout (202.0 mm top pitch, 208.6 mm bottom pitch, 64.0 mm vertical spacing).",
       "bbox_mm": [
-        186.0,
-        56.0,
+        218.0,
+        82.0,
         3.2
       ],
-      "triangles": 13184,
+      "triangles": 20634,
       "bookmarks": [
         {
           "label": "Bedstand Drill Template Jig",
@@ -591,10 +591,80 @@
             }
           ],
           "created_at": "2026-12-28T23:53:59.432248894+00:00"
+        },
+        {
+          "label": "Concept D3 5-Hole Drill Template Jig",
+          "note": "Exact 5-screw sculpted template matching Concept D3 (3.2 mm / 1/8 in pilot holes).",
+          "camera": {
+            "yaw": 0.0,
+            "pitch": 1.565,
+            "distance": 1.6,
+            "pan": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ortho": true
+          },
+          "screenshot": "review/snapshots/drill_jig_d3_top.png",
+          "annotations": [],
+          "measurements": [
+            {
+              "id": 21,
+              "start_norm": [
+                -0.92660546,
+                0.6648276,
+                0.014678898
+              ],
+              "end_norm": [
+                0.92660546,
+                0.6648276,
+                0.014678898
+              ],
+              "start_mm": [
+                -101.0,
+                74.5,
+                3.2
+              ],
+              "end_mm": [
+                101.0,
+                74.5,
+                3.2
+              ],
+              "label": "Top Pitch",
+              "color": "yellow"
+            },
+            {
+              "id": 22,
+              "start_norm": [
+                -0.92660546,
+                0.6648276,
+                0.014678898
+              ],
+              "end_norm": [
+                -0.92660546,
+                0.07767164,
+                0.014678898
+              ],
+              "start_mm": [
+                -101.0,
+                74.5,
+                3.2
+              ],
+              "end_mm": [
+                -101.0,
+                10.5,
+                3.2
+              ],
+              "label": "Vert Pitch",
+              "color": "blue"
+            }
+          ],
+          "created_at": "2026-12-29T04:23:13.236690489+00:00"
         }
       ],
       "agent_notes": [],
-      "updated_at": "2026-12-28T23:54:00.432789116+00:00"
+      "updated_at": "2026-12-29T04:23:13.236692664+00:00"
     },
     "dual_phone_cradle": {
       "part_name": "dual_phone_cradle",
