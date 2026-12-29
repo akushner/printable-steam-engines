@@ -4,27 +4,30 @@
 
 ## Selected Production Design — Concept D3 (`concept_d3_outboard_sill.stl` + `drill_template_jig.stl`)
 
-- **Main Organizer:** `stl/concept_d3_outboard_sill.stl` (`218.0 × 64.9 × 82.0 mm` / `8.58 × 2.56 × 3.23 in`)
+Revised after the user's `part-reviewer` marks on the earlier 218 mm version (no side wings, `#6` screws, slimmer mounting flange, tablet-pocket screw access, larger organic fillets — see `review/REVIEW.md` agent reply):
+
+- **Main Organizer:** `stl/concept_d3_outboard_sill.stl` (`199.0 × 63.6 × 76.0 mm` / `7.83 × 2.50 × 2.99 in`)
   - **Rear Slot:** `190.0 × 20.0 mm` portrait bay for **Samsung Galaxy Tab S11** in its case (+ `36 mm` open floor USB-C pass-through).
   - **Front Twin Bays:** `87.0 × 17.5 mm` each for **Pixel 9 Pro XL + Pixel 10 Pro XL** in overmolded cases (`16.0 mm` finger-separation spine, `56 mm` bottom-1/3 hold, clean flat printed floors, no felt pads, `34 mm` open floor pass-throughs so phones never rest on cords).
-  - **Cord Handling:** `+12 mm` forward-offset sill balconies with `0.6 mm` chamfered top rims, `6.2 mm` front-to-back slip-through grooves (fits thin OEM to heavy braided USB-C cables), and `14.2 × 10.0 mm` stadium gravity-capture funnels parked completely clear in front of the phone drop-in path.
-- **Matching Drill Template:** `stl/drill_template_jig.stl` (`218.0 × 82.0 × 3.2 mm`) — exact 5-hole (`3.2 mm` / `1/8"`) pilot-drill & torpedo-level guide matching Concept D3's 3-top + 2-lower `#8` wood-screw flange (`202.0 mm` top pitch, `208.6 mm` bottom pitch, `64.0 mm` vertical spacing).
+  - **Cord Handling:** `+12 mm` forward-offset sill balconies with `1.8 mm` filleted top lips, `6.2 mm` front-to-back slip-through grooves (fits thin OEM to heavy braided USB-C cables), and `14.2 × 10.0 mm` stadium gravity-capture funnels parked completely clear in front of the phone drop-in path.
+  - **Mounting:** slim `4.2 mm` back flange with no side wings (flush with the `199 mm` body), a flat un-filleted rear mating face, and 5 flush `#6` wood screws: 3 on small top ears (`X = -88, 0, +88 mm`, `Z = 68 mm`) plus 2 lower inboard screws (`X = ±84 mm`, `Z = 14 mm`) reached straight through new `14 × 18 mm` diamond access openings in the tablet pocket's front wall.
+- **Matching Drill Template:** `stl/drill_template_jig.stl` (`199.0 × 76.0 × 3.2 mm`) — exact 5-hole (`2.8 mm` / `7/64"`) pilot-drill & torpedo-level guide matching Concept D3's 3-top + 2-lower `#6` wood-screw flange (`176.0 mm` top pitch, `168.0 mm` bottom pitch, `54.0 mm` vertical spacing).
 
 ### Recommended Print & Mounting Settings (Bambu A1 / P1S / X1C)
 - **Orientation:** Flat on `Z = 0` (fits comfortably along X on a `256 × 256 mm` build plate).
 - **Supports:** **None (`0%`)** — verified 100% support-free on the 45° overhang heatmap.
 - **Slicer Settings:** `0.20 mm` layer height, **3–4 walls**, **15% gyroid** infill, PLA+ / Matte PLA / PETG (matte navy/slate PLA matches the Nano Banana 3 aesthetic).
-- **Hardware:** `5 × #8 × 1"` flathead countersunk wood screws + `1/8"` (`3.2 mm`) pilot drill bit (using `drill_template_jig.stl`).
+- **Hardware:** `5 × #6 × 1"` flathead countersunk wood screws + `7/64"` (`2.8 mm`) pilot drill bit (using `drill_template_jig.stl`).
 
 ## All Aesthetic Design Concepts (`stl/concept_*.stl`)
 
-All three concepts share the exact same functional fit (`86.0 × 17.5 mm` dual Pixel 9/10 Pro XL cased bays, `56 mm` bottom-1/3 cradle so 2/3 of each phone stays visible, `32–34 mm` wide vertical front USB-C cord gaps, 4 flush `#8 × 1"` wood screws, and bed-grounded dual cord-park cleat), while applying FDM industrial design best practices (45° bottom chamfers, concentric vertical fillets `R_inner = R_outer - wall`, crisp top touchpoint chamfers, and 100% support-free openwork):
+All three concepts share the exact same functional fit (`86.0 × 17.5 mm` dual Pixel 9/10 Pro XL cased bays, `56 mm` bottom-1/3 cradle so 2/3 of each phone stays visible, `32–34 mm` wide vertical front USB-C cord gaps, 4 flush `#6 × 1"` wood screws, and bed-grounded dual cord-park cleat), while applying FDM industrial design best practices (45° bottom chamfers, concentric vertical fillets `R_inner = R_outer - wall`, crisp top touchpoint chamfers, and 100% support-free openwork):
 
 | Part | Dimensions | Aesthetic Direction |
 | --- | --- | --- |
-| `concept_d1_center_funnel.stl` | `218.0 × 66.4 × 82.0 mm` (`8.58 × 2.61 × 3.23 in`) | **Nano Banana 3 + Cord Option D1 (Center Twin Gravity-Funnel Dock):** Rear `190 × 20 mm` cased Tab S11 slot (+ open `36 mm` floor slot), twin `87 × 17.5 mm` Pixel bays (`16 mm` finger gap, flat floor, no felt) with 100% open `34 mm` front+floor charging bays (zero phone-on-cord!), plus bed-grounded center twin `6.0 mm` slip-in / `14.2 × 10 mm` universal USB-C gravity funnels. |
-| `concept_d2_jhook_holsters.stl` | `218.0 × 66.4 × 82.0 mm` (`8.58 × 2.61 × 3.23 in`) | **Nano Banana 3 + Cord Option D2 (Side-Entry J-Lock Holsters):** Same `190 × 20 mm` S11 + open phone bays, with two 45°-corbel knock-proof holsters (solid front wall, `6.2 mm` side-entry groove facing each bay gap, universal stadium funnel cup). |
-| `concept_d3_outboard_sill.stl` | `218.0 × 64.9 × 82.0 mm` (`8.58 × 2.56 × 3.23 in`) | **Nano Banana 3 + Cord Option D3 (Forward-Offset Sill Balcony):** Keeps the low-sill look in front of each bay, pushed `+12 mm` forward of the phone pocket with a `6.2 mm` front-to-back slide slot into the open `34 mm` bay floor (unplugged phone never touches parked plug!). |
+| `concept_d1_center_funnel.stl` | `199.0 × 65.1 × 76.0 mm` (`7.83 × 2.56 × 2.99 in`) | **Nano Banana 3 + Cord Option D1 (Center Twin Gravity-Funnel Dock):** Rear `190 × 20 mm` cased Tab S11 slot (+ open `36 mm` floor slot), twin `87 × 17.5 mm` Pixel bays (`16 mm` finger gap, flat floor, no felt) with 100% open `34 mm` front+floor charging bays (zero phone-on-cord!), plus bed-grounded center twin `6.0 mm` slip-in / `14.2 × 10 mm` universal USB-C gravity funnels. |
+| `concept_d2_jhook_holsters.stl` | `199.0 × 65.1 × 76.0 mm` (`7.83 × 2.56 × 2.99 in`) | **Nano Banana 3 + Cord Option D2 (Side-Entry J-Lock Holsters):** Same `190 × 20 mm` S11 + open phone bays, with two 45°-corbel knock-proof holsters (solid front wall, `6.2 mm` side-entry groove facing each bay gap, universal stadium funnel cup). |
+| `concept_d3_outboard_sill.stl` | `199.0 × 63.6 × 76.0 mm` (`7.83 × 2.50 × 2.99 in`) | **Nano Banana 3 + Cord Option D3 (Forward-Offset Sill Balcony):** Keeps the low-sill look in front of each bay, pushed `+12 mm` forward of the phone pocket with a `6.2 mm` front-to-back slide slot into the open `34 mm` bay floor (unplugged phone never touches parked plug!). |
 | `concept_a_craftsman_slat.stl` | `188.0 × 37.5 × 59.0 mm` (`7.40 × 1.48 × 2.32 in`) | **Arts & Crafts / Mission Joinery** (*Principles of Design: Furniture, Pottery, & Metalwork*): proud stepped end & center stiles with 45° pyramid caps, Greene & Greene cloud-lift cord-gap shoulders, open lancet spindle gallery, `1.0 mm` 45° bed chamfer & `0.6 mm` top edge bevel. |
 | `concept_b_organic_voronoi.stl` | `186.5 × 36.5 × 58.0 mm` (`7.34 × 1.44 × 2.28 in`) | **Biomorphic Bone-Lattice** (red generative lattice inspired): flowing cosine double-wave top rim, staggered 45°-safe organic cellular perforations across front, sides, and back (>40% lighter visually), concentric `R=9.5/5.5 mm` corners, `1.2 mm` bottom chamfer. |
 | `concept_c_woven_wicker.stl` | `189.7 × 36.5 × 56.0 mm` (`7.47 × 1.44 × 2.20 in`) | **Woven Wicker / Rattan Basketry & Kumiko**: 45° self-supporting diagonal diamond weave across front wings and side walls framed by a proud 45° rolled & beveled top rim collar, concentric `R=8/4 mm` basket curves, `1.2 mm` bottom chamfer. |
@@ -34,9 +37,9 @@ All three concepts share the exact same functional fit (`86.0 × 17.5 mm` dual P
 | Part | Dimensions | Purpose |
 | --- | --- | --- |
 | `dual_phone_cradle.stl` | `186.0 × 37.0 × 56.0 mm` (`7.32 × 1.46 × 2.20 in`) | Clean utilitarian v2 reference cradle for **Pixel 9 Pro XL + Pixel 10 Pro XL** in overmolded cases. |
-| `tablet_cradle_s11.stl` | `187.0 × 26.5 × 58.0 mm` (`7.36 × 1.04 × 2.28 in`) | Modular bedside cradle for **Samsung Galaxy Tab S11 (11")** (currently parameterized for portrait `178 × 16.5 mm`; edit `tab_bay_w` / `tab_bay_d` in `scripts/layout.py` once measured in its case, and we'll apply your winning aesthetic style A/B/C to it!). |
+| `tablet_cradle_s11.stl` | `199.0 × 30.0 × 58.0 mm` (`7.83 × 1.18 × 2.28 in`) | Modular bedside cradle for **Samsung Galaxy Tab S11 (11")** (currently parameterized for portrait `190 × 20 mm`; edit `tab_bay_w` / `tab_bay_d` in `scripts/layout.py` once measured in its case, and we'll apply your winning aesthetic style A/B/C to it!). |
 | `cord_keeper_clip.stl` | `44.0 × 16.0 × 14.0 mm` (`1.73 × 0.63 × 0.55 in`) | Optional standalone snap-in dual USB-C cable park cleat. |
-| `drill_template_jig.stl` | `186.0 × 56.0 × 3.2 mm` (`7.32 × 2.20 × 0.13 in`) | Flat bedside pilot-drill & leveling jig matching the exact `91.0 × 23.0 mm` 4-screw mounting pattern shared across all concepts. |
+| `drill_template_jig.stl` | `199.0 × 76.0 × 3.2 mm` (`7.83 × 2.99 × 0.13 in`) | Flat bedside pilot-drill & leveling jig matching Concept D3's exact 5-screw `#6` mounting pattern (see production section above). |
 
 ## Open the Interactive Review Walkthrough
 

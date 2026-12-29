@@ -70,3 +70,5 @@ Launch the stdio MCP bridge for AI agents:
 ```bash
 ./part-reviewer/target/release/part-reviewer --mcp /path/to/model
 ```
+
+Headless fix loop (no GUI needed): `list_open_fixes` returns saved marks flattened for triage (persistent `id`, screenshot badge index, author, note, anchor in STL mm and relative to the STL bbox min, without freehand point lists), and `update_saved_annotation` updates a saved mark by that `id` directly in the manifest — use it to set `resolved: true` after a fix is built. `add_agent_reply` can also replace a part's `notes` and set its `status` in the same save, and `REVIEW.md` prints both the persistent id and the view badge index for every mark.

@@ -4,7 +4,7 @@ All three share the same verified ergonomic core:
   - Holds both Pixel 9 Pro XL & Pixel 10 Pro XL in overmolded cases (86 x 17.5 mm internal bays)
   - Bottom ~1/3 hold (~56 mm max height) so 2/3 of each phone stays visible & easy to grab
   - Wide 32-34 mm vertical front USB-C cord gap + 30 mm open floor pass-through per bay
-  - 4 x #8 flathead wood screws straight behind the open front gaps (45-deg flush countersinks)
+  - 4 x #6 flathead wood screws straight behind the open front gaps (45-deg flush countersinks)
   - Integrated bed-grounded dual USB-C cord-park cleat
   - FDM Best Practices applied throughout:
       * 1.2 mm 45-deg bottom build-plate chamfer (zero elephant's foot, crisp shadow line)
@@ -56,7 +56,7 @@ def _apply_base_chamfer(p, w, d, c=1.2, name="Bottom 45deg bed chamfer"):
 
 
 def _add_mount_screws_and_cleat(p, bay_xs, bt, d, cleat_w=28.0, cleat_h=16.0):
-    """4 x #8 flush 45-deg wood screws inside open cord gaps + bed-grounded dual USB-C cord-park cleat."""
+    """4 x #6 flush 45-deg wood screws inside open cord gaps + bed-grounded dual USB-C cord-park cleat."""
     screw_pts = [(bx, z) for bx in bay_xs for z in (DUAL_SCREW_Z_LO, DUAL_SCREW_Z_HI)]
     p.hole("XZ", -0.5, screw_pts, WOOD_SCREW_CLR, bt + 1.5, "Wood screw bores")
     p.hole("XZ", bt + 0.1, screw_pts, WOOD_SCREW_HEAD, 0.5 * (WOOD_SCREW_HEAD - WOOD_SCREW_CLR),
@@ -349,8 +349,9 @@ def concept_c_woven_wicker():
 # Faithfully drafts the Nano Banana 3 bedside organizer concept in SolidCraft:
 #   - Front twin Pixel 9/10 Pro XL cased bays (86 x 17.5 mm, bottom 1/3 hold = 56 mm)
 #   - Continuous slim rear slot behind the phone bays (178 x 14.5 mm — fits Tab S11!)
-#   - Sculpted upper mounting flange with 3 rounded top screw ears (left/center/right)
-#     + 2 lower outer side ears (5 flush #8 wood screws total, 100% unobstructed access!)
+#   - Slim upper mounting flange with 3 small rounded top screw ears (left/center/right)
+#     + 2 lower inboard screws reached through tablet-pocket access holes (5 flush #6
+#     wood screws total, no side wings beyond the 199 mm body width!)
 #   - Wide 32 mm rounded U-shaped front USB-C gaps descending to an 11 mm low sill
 #     with a built-in center keyhole USB-C cord-park notch per bay (holds unplugged
 #     USB-C plug upright right inside each bay's front gap, zero protruding cleat!)
@@ -535,7 +536,8 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     div = 16.0                          # generous 16 mm finger gap between the two phones!
     rear_w = 190.0                      # 2 * 87 + 16 = 190.0 mm exact internal width for cased Tab S11!
     rear_d = 20.0                       # 20.0 mm internal depth for cased Tab S11!
-    bt = 5.5                            # back mounting flange thickness against wooden nightstand
+    bt = 4.2                            # slim back mounting flange for #6 screws (was 5.5 for #8;
+                                        # review marks 1/2/4: no side wings, less obtrusive bar)
     mid_t = 4.0                         # dividing wall between rear Tab S11 slot & front phone bays
     st = 4.5                            # outer left/right cradle walls
     ft = 4.4                            # front sculpted two-layer wall
@@ -548,50 +550,67 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     y_ph1 = y_ph0 + bd                          # 47.0
     d = y_ph1 + ft                              # 51.4 mm total cradle depth (2.02 in)
     h = 62.0                                    # 56.0 mm internal pocket height (~bottom 1/3 of phone)
-    flange_h_saddle = 69.5
-    flange_h_ear = 82.0
-    ear_ext = 9.5                               # compact side ears -> 218.0 mm total width (fits 256 mm bed!)
-    w_flange = w + 2.0 * ear_ext                # 218.0 mm (8.58 in)
+    flange_h_saddle = 64.5                      # low saddle, only 2.5 mm proud of the body (was 69.5)
+    flange_h_ear = 76.0                         # small #6 screw ears (was 82.0 for #8)
+    ear_ext = 0.0                               # NO side wings (review marks 1/2): flange = body width
+    w_flange = w + 2.0 * ear_ext                # 199.0 mm (7.83 in), down from 218.0 mm
 
     gap_w = 34.0                                # generous 34 mm (1.34 in) open charging bay gap!
     z_sill = 14.0                               # sill height (only used by outboard_sill variant)
     bay_xs = (-0.5 * (bw + div), 0.5 * (bw + div))   # (-51.5, +51.5 mm)
 
-    # 1. Sculpted back mounting flange (Y = 0..bt) with 3 rounded upper ears + 2 compact lower side ears
-    fx = w_flange / 2.0         # 109.0 mm
-    bx_l_ear_in = w / 2.0 - 14.0
+    # 1. Slim back mounting flange (Y = 0..bt, rear Y=0 stays a flat mating face with
+    #    NO fillet/chamfer on it, review mark 6) with 3 small rounded #6 ears on top and
+    #    no side wings: the outline never leaves the 199 mm body width (marks 1/2/4).
+    #    Top #6 screws sit at (+/-88, 68) and (0, 68); see step 7.
+    fx = w_flange / 2.0         # 99.5 mm = body half width
     flange_pts = [
         (-fx, 0.0),
         (fx, 0.0),
         (fx, flange_h_ear),
-        (bx_l_ear_in + 4.0, flange_h_ear),
-        (bx_l_ear_in - 9.0, flange_h_saddle),
-        (17.0, flange_h_saddle),
-        (9.5, flange_h_ear),
-        (-9.5, flange_h_ear),
-        (-17.0, flange_h_saddle),
-        (-(bx_l_ear_in - 9.0), flange_h_saddle),
-        (-(bx_l_ear_in + 4.0), flange_h_ear),
+        (80.0, flange_h_ear),
+        (72.0, flange_h_saddle),
+        (20.0, flange_h_saddle),
+        (11.0, flange_h_ear),
+        (-11.0, flange_h_ear),
+        (-20.0, flange_h_saddle),
+        (-72.0, flange_h_saddle),
+        (-80.0, flange_h_ear),
         (-fx, flange_h_ear),
     ]
-    flange_radii = [0.0, 0.0, 6.5, 6.5, 7.0, 7.0, 7.5, 7.5, 7.0, 7.0, 6.5, 6.5]
-    p.prism("XZ", 0.0, geo.rounded(flange_pts, flange_radii), bt, "Sculpted back mounting flange")
+    # Larger, softer ear/saddle radii for a more organic front silhouette (marks 5/6);
+    # bottom corners stay sharp so the Z=0 print face and Y=0 mating face stay flat.
+    flange_radii = [0.0, 0.0, 8.0, 6.0, 6.0, 6.0, 8.0, 8.0, 6.0, 6.0, 6.0, 8.0]
+    p.prism("XZ", 0.0, geo.rounded(flange_pts, flange_radii), bt, "Slim back mounting flange")
+    # Round ONLY the front-face edges of the flange (Y = bt picks, never Y = 0; the
+    # tangent chain stays on that front perimeter), so the rear mating face keeps
+    # its sharp flat edge (mark 6).
+    try:
+        p.raw("solid.fillet",
+              edges=[[0.0, bt, flange_h_ear], [88.0, bt, flange_h_ear], [-88.0, bt, flange_h_ear]],
+              radius=1.5, name="Flange ear front-face fillets")
+    except Exception:
+        pass
 
-    # 2. Main cradle body with concentric vertical outer corners (R_out = 9.0 mm)
-    p.prism("XY", 0.0, geo.rect((-w / 2.0, 2.0), (w / 2.0, d), [0.0, 0.0, 9.0, 9.0]),
+    # 2. Main cradle body with concentric vertical outer corners (R_out = 12.0 mm, was 9.0;
+    #    review marks 5/7/8: larger fillets, more organic. Rear corners stay square where
+    #    the body is buried in the flange, so nothing rounds the mating side.)
+    p.prism("XY", 0.0, geo.rect((-w / 2.0, 2.0), (w / 2.0, d), [0.0, 0.0, 12.0, 12.0]),
             h, "Main dual-phone + 190x20 rear Tab S11 body")
 
     # 3. Rear Samsung Galaxy Tab S11 slot (190.0 x 20.0 mm internal!) + centered 36 mm open floor charging slot
-    p.cut("XY", fl, geo.rect((-rear_w / 2.0, y_rear0), (rear_w / 2.0, y_rear1), 3.0),
+    p.cut("XY", fl, geo.rect((-rear_w / 2.0, y_rear0), (rear_w / 2.0, y_rear1), 4.5),
           h - fl + 2.0, "Rear Tab S11 190x20 portrait slot")
-    p.cut("XY", -0.5, geo.rect((-18.0, y_rear0 + 2.0), (18.0, y_rear1 - 2.0), 3.0),
+    p.cut("XY", -0.5, geo.rect((-18.0, y_rear0 + 2.0), (18.0, y_rear1 - 2.0), 4.0),
           fl + 1.5, "Rear Tab S11 open floor USB-C slot")
 
     # 4. Twin front Pixel 9/10 Pro XL pockets (87.0 x 17.5 mm) + 100% open floor charging pass-throughs!
     #    Phones rest cleanly on 26.5 mm solid left/right floor ledges -> NEVER rest on cord or connector!
     for idx, bx in enumerate(bay_xs):
         tag = "Left" if idx == 0 else "Right"
-        p.cut("XY", fl, geo.rect((bx - bw / 2.0, y_ph0), (bx + bw / 2.0, y_ph1), [2.5, 2.5, 4.6, 4.6]),
+        # Concentric with the new R12 outer corners: front inner radius 7.5 = 12 - ft (approx),
+        # so the front wall stays a uniform thickness around the curve (marks 5/7/8).
+        p.cut("XY", fl, geo.rect((bx - bw / 2.0, y_ph0), (bx + bw / 2.0, y_ph1), [3.5, 3.5, 7.5, 7.5]),
               h - fl + 2.0, "%s phone bay" % tag)
 
         if cord_style == "outboard_sill":
@@ -607,6 +626,21 @@ def _build_nano_banana_concept(part_name, title, cord_style):
             p.cut("XZ", y_ph1 - 1.0, geo.rounded(u_pts, 0.0), ft + 2.5, "%s full-open front charging gap" % tag)
             p.cut("XY", -0.5, geo.rect((bx - gap_w / 2.0, y_ph0 + 1.5), (bx + gap_w / 2.0, d + 2.0), 0.0),
                   fl + 1.5, "%s full-open floor charging slot" % tag)
+
+    # 4b. Lower #6 screw access through the tablet pocket (review mark 3, id=1318 at
+    #     design (-83.6, 45.8, 12.5)): the lower screws moved inboard to (+/-84, 14) when
+    #     the side wings came off, so a straight driver path now runs phone bay ->
+    #     this access opening in the tablet pocket's front wall (the mid wall) -> rear
+    #     Tab slot -> the recessed (countersunk) #6 screw in the back flange. The
+    #     opening is a 14 x 18 mm diamond (45-deg peaked roof, the project's own
+    #     support-free hole idiom) instead of a round 12 mm hole, whose roof would
+    #     sag in print: at the screw axis it still passes an 8.4 mm #6 head and a
+    #     driver shaft with room to spare, and it is hidden behind the tablet /
+    #     phones once mounted.
+    for lx, ltag in ((-84.0, "Left"), (84.0, "Right")):
+        diamond = [(lx - 7.0, 15.0), (lx, 24.0), (lx + 7.0, 15.0), (lx, 6.0)]
+        p.cut("XZ", y_rear1 - 0.5, geo.rounded(diamond, 1.0), mid_t + 1.5,
+              "%s tablet-pocket screw access hole" % ltag)
 
     # 5. Signature TWO-LAYER sculpted front wing openwork (all 4 wings 100% mirror-symmetric!)
     #    Center bridge is now a generous 69.0 mm wide (x = -34.5 .. +34.5)!
@@ -757,7 +791,8 @@ def _build_nano_banana_concept(part_name, title, cord_style):
                 (bx + balc_w / 2.0 - 2.0, d + balc_proj),
                 (bx - balc_w / 2.0 + 2.0, d + balc_proj),
             ]
-            p.prism("XY", 0.0, geo.rounded(balc_pts, 2.5), z_sill, "%s forward cord-park balcony" % stag)
+            # Softer balcony plan radius (2.5 -> 4.0) for a more organic feel (marks 7/8).
+            p.prism("XY", 0.0, geo.rounded(balc_pts, 4.0), z_sill, "%s forward cord-park balcony" % stag)
             cy_f = d + 6.8
             _cut_universal_funnel_pocket(p, bx, cy_f, 0.0, 5.5, z_sill,
                                          bore_d=7.2, cup_w=14.2, cup_d=9.8, tag=stag)
@@ -772,38 +807,47 @@ def _build_nano_banana_concept(part_name, title, cord_style):
             ]
             p.cut("XY", -0.5, geo.rounded(groove_pts, 0.0), z_sill + 1.5,
                   "%s 6.2mm slip-through groove" % stag)
-            # Subtle 0.6 mm tactile chamfer along the top outer edges of the balcony prongs
+            # Rounded top lip on the balcony prongs (was a 0.6 mm chamfer): a real
+            # 1.8 mm fillet on the front top edge either side of the groove, so the
+            # part the fingers touch feels organic (marks 7/8 at the balconies).
             try:
-                p.raw("solid.chamfer",
-                      edges=[[bx - balc_w / 2.0 + 4.0, d + balc_proj, z_sill],
-                             [bx + balc_w / 2.0 - 4.0, d + balc_proj, z_sill]],
-                      distance=0.6, name="%s top lip bevel" % stag)
+                p.raw("solid.fillet",
+                      edges=[[bx - 6.5, d + balc_proj, z_sill],
+                             [bx + 6.5, d + balc_proj, z_sill]],
+                      radius=1.8, name="%s top lip fillet" % stag, tangent_chain=False)
             except Exception:
                 pass
 
-    # 7. Five flush 45-deg countersunk #8 wood screw holes in sculpted back ears
-    x_screw_top = w / 2.0 + 1.5
-    x_screw_bot = w / 2.0 + 4.8
+    # 7. Five flush 45-deg countersunk #6 wood screw holes (review mark 4: #6, not
+    #    #12+; layout.WOOD_SCREW_* now sizes them). All five sit inside the 199 mm
+    #    body width now that the wings are gone (marks 1/2): three on the small top
+    #    ears (open to a driver above the 62 mm body) and two lower screws inboard
+    #    at (+/-84, 14), reached through the tablet-pocket access holes in step 4b.
     screw_pts = [
-        (-x_screw_top, 74.5),
-        (0.0, 74.5),
-        (x_screw_top, 74.5),
-        (-x_screw_bot, 10.5),
-        (x_screw_bot, 10.5),
+        (-88.0, 68.0),
+        (0.0, 68.0),
+        (88.0, 68.0),
+        (-84.0, 14.0),
+        (84.0, 14.0),
     ]
-    p.hole("XZ", -0.5, screw_pts, WOOD_SCREW_CLR, bt + 1.5, "Flange #8 wood screw bores")
+    p.hole("XZ", -0.5, screw_pts, WOOD_SCREW_CLR, bt + 1.5, "Flange #6 wood screw bores")
     p.hole("XZ", bt + 0.1, screw_pts, WOOD_SCREW_HEAD, 0.5 * (WOOD_SCREW_HEAD - WOOD_SCREW_CLR),
-           "Flange flush 45deg countersinks", "negative", taper=-45.0)
+           "Flange flush 45deg #6 countersinks", "negative", taper=-45.0)
 
-    # 8. FDM Edge Finishes: 1.0 mm 45-deg bottom bed chamfer + 0.7 mm top touchpoint bevel
+    # 8. FDM Edge Finishes: keep the Z=0 bed face and the Y=0 mating face flat and
+    #    sharp (marks 5/6 + the standing no-bottom-fillet rule), and soften only the
+    #    front/top touch edges.
     try:
         p.raw("solid.chamfer", edges=[[0.0, 0.0, 0.0]], distance=1.0, name="Bottom 45deg bed chamfer")
     except Exception:
         pass
+    # A native fillet cannot end where the front top edge runs tangentially into the
+    # R12 corner arcs, so the top rim gets a larger 1.4 mm 45-deg chamfer instead
+    # (support-free, and the real fillets live on the flange, balconies and corners).
     try:
         p.raw("solid.chamfer",
-              edges=[[0.0, d, h], [-w / 2.0 + 16.0, d, h], [w / 2.0 - 16.0, d, h]],
-              distance=0.7, name="Top front touchpoint bevel")
+              edges=[[-84.0, d, h], [0.0, d, h], [84.0, d, h]],
+              distance=1.4, name="Top front touchpoint chamfer", tangent_chain=False)
     except Exception:
         pass
 

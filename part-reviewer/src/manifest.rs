@@ -91,6 +91,32 @@ pub struct AgendaItem {
     pub measurements: Vec<Measurement3D>,
 }
 
+/// One unresolved (or resolved) saved annotation, flattened for agent triage.
+/// This is the headless extraction shape: it carries the persistent annotation
+/// `id` (the same id `update_saved_annotation` / `update-annotation` need), the
+/// 1-based view index shown as the screenshot badge, and the anchor both in raw
+/// STL mm and relative to the part's bounding-box minimum, without the heavy
+/// freehand point lists that bloat the raw manifest.
+#[derive(Debug, Clone, Serialize)]
+pub struct OpenAnnotation {
+    pub part_name: String,
+    pub status: ReviewStatus,
+    pub bookmark_label: String,
+    pub screenshot: Option<String>,
+    /// 1-based index inside the bookmark, matching the badge burned into the screenshot.
+    pub view_index: usize,
+    /// Persistent annotation id, stable across saves and the key for updates.
+    pub id: u64,
+    pub author: String,
+    pub color: String,
+    pub shape: String,
+    pub note: String,
+    pub resolved: bool,
+    pub anchor_mm: Option<[f32; 3]>,
+    /// Anchor relative to the STL bounding-box minimum, when that minimum is known.
+    pub anchor_rel_bbox_min_mm: Option<[f32; 3]>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PartReview {
     pub part_name: String,
@@ -98,6 +124,11 @@ pub struct PartReview {
     pub status: ReviewStatus,
     pub notes: String,
     pub bbox_mm: [f32; 3],
+    /// STL bounding-box minimum in mm, when a loaded mesh has provided it.
+    /// `anchor_mm` values are in STL file coordinates, so this is what an agent
+    /// needs to map a mark back into a part-local frame. Older manifests omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bbox_min_mm: Option<[f32; 3]>,
     pub triangles: usize,
     pub bookmarks: Vec<ViewBookmark>,
     #[serde(default)]
@@ -249,6 +280,12 @@ impl ReviewManifest {
                     out.push_str(p.notes.trim());
                     out.push('\n');
                 }
+                if let Some(mn) = p.bbox_min_mm {
+                    out.push_str(&format!(
+                        "\nSTL bbox min: ({:.1}, {:.1}, {:.1}) mm (mark anchors are in STL mm; subtract this to get part-local mm)\n",
+                        mn[0], mn[1], mn[2]
+                    ));
+                }
                 if !p.bookmarks.is_empty() {
                     out.push_str("\n**View Bookmarks:**\n");
                     for bm in &p.bookmarks {
@@ -267,28 +304,28 @@ impl ReviewManifest {
                                     .anchor_mm
                                     .map(|p| format!(" @ ({:.1}, {:.1}, {:.1}) mm", p[0], p[1], p[2]))
                                     .unwrap_or_default();
-                                let who = if ann.author.is_empty() || ann.author == "user" {
-                                    ""
-                                } else {
-                                    " [AI]"
-                                };
-                                let res = if ann.resolved { " [RESOLVED]" } else { "" };
+                                // The screenshot badge is the 1-based view index, but agents
+                                // update marks by their persistent id, so print both. Without
+                                // the id a "Mark #1" in this file cannot be resolved headlessly.
+                                let res = if ann.resolved { " [RESOLVED]" } else { " [OPEN]" };
                                 if ann.note.trim().is_empty() {
                                     out.push_str(&format!(
-                                        "  - Mark #{}{}{} ({} {}{})\n",
+                                        "  - Mark id={} (view #{}){} [{}] ({} {}{})\n",
+                                        ann.id,
                                         i + 1,
-                                        who,
                                         res,
+                                        ann.author,
                                         ann.color.name(),
                                         ann.kind.shape_name(),
                                         loc
                                     ));
                                 } else {
                                     out.push_str(&format!(
-                                        "  - Mark #{}{}{} ({} {}{}): {}\n",
+                                        "  - Mark id={} (view #{}){} [{}] ({} {}{}): {}\n",
+                                        ann.id,
                                         i + 1,
-                                        who,
                                         res,
+                                        ann.author,
                                         ann.color.name(),
                                         ann.kind.shape_name(),
                                         loc,
@@ -328,6 +365,123 @@ impl ReviewManifest {
         }
         out
     }
+
+    /// Flatten saved bookmark annotations for agent triage, without freehand point lists.
+    /// With `only_unresolved`, resolved marks are dropped. `author` filters loosely
+    /// (`"user"`, `"ai"`, ...); `part_name` restricts to one part.
+    pub fn open_annotations(
+        &self,
+        part_name: Option<&str>,
+        author: Option<&str>,
+        only_unresolved: bool,
+    ) -> Vec<OpenAnnotation> {
+        let mut out = Vec::new();
+        for p in self.parts.values() {
+            if let Some(want) = part_name {
+                if p.part_name != want {
+                    continue;
+                }
+            }
+            for bm in &p.bookmarks {
+                for (i, ann) in bm.annotations.iter().enumerate() {
+                    if only_unresolved && ann.resolved {
+                        continue;
+                    }
+                    if let Some(want) = author {
+                        if !ann.author.eq_ignore_ascii_case(want) {
+                            continue;
+                        }
+                    }
+                    let rel = match (ann.anchor_mm, p.bbox_min_mm) {
+                        (Some(a), Some(mn)) => Some([a[0] - mn[0], a[1] - mn[1], a[2] - mn[2]]),
+                        _ => None,
+                    };
+                    out.push(OpenAnnotation {
+                        part_name: p.part_name.clone(),
+                        status: p.status,
+                        bookmark_label: bm.label.clone(),
+                        screenshot: bm.screenshot.clone(),
+                        view_index: i + 1,
+                        id: ann.id,
+                        author: ann.author.clone(),
+                        color: ann.color.name().to_string(),
+                        shape: ann.kind.shape_name().to_string(),
+                        note: ann.note.clone(),
+                        resolved: ann.resolved,
+                        anchor_mm: ann.anchor_mm,
+                        anchor_rel_bbox_min_mm: rel,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// Update a saved bookmark annotation by persistent id, in the manifest itself.
+    /// This is the headless counterpart of the live-GUI update: it works with no
+    /// window running, which is how an agent closes a fix after rebuilding a part.
+    /// The same id can legitimately appear in more than one bookmark when a view
+    /// was captured twice, so every match is updated and the count is returned.
+    pub fn update_saved_annotation(
+        &mut self,
+        id: u64,
+        note: Option<String>,
+        color: Option<crate::markup::MarkupColor>,
+        resolved: Option<bool>,
+    ) -> Result<usize, String> {
+        let mut matched = 0usize;
+        for p in self.parts.values_mut() {
+            let mut touched = false;
+            for bm in &mut p.bookmarks {
+                for ann in &mut bm.annotations {
+                    if ann.id == id {
+                        if let Some(n) = &note {
+                            ann.note = n.clone();
+                        }
+                        if let Some(c) = color {
+                            ann.color = c;
+                        }
+                        if let Some(r) = resolved {
+                            ann.resolved = r;
+                        }
+                        matched += 1;
+                        touched = true;
+                    }
+                }
+            }
+            if touched {
+                p.updated_at = Utc::now().to_rfc3339();
+            }
+        }
+        if matched == 0 {
+            Err(format!(
+                "saved annotation id {id} not found in any bookmark (live-only marks must be captured first)"
+            ))
+        } else {
+            Ok(matched)
+        }
+    }
+}
+
+/// Next `stem_NN.png` snapshot index for a part: one past the highest index any
+/// bookmark still references, so a capture never reuses (and overwrites) a file
+/// that a surviving bookmark points at after another bookmark was deleted.
+pub fn next_snapshot_index(bookmarks: &[ViewBookmark], stem: &str) -> usize {
+    let prefix = format!("{stem}_");
+    let mut max_seen = 0usize;
+    for bm in bookmarks {
+        if let Some(s) = bm.screenshot.as_deref() {
+            let file = s.rsplit('/').next().unwrap_or(s);
+            if let Some(rest) = file.strip_prefix(&prefix) {
+                if let Some(num) = rest.strip_suffix(".png") {
+                    if let Ok(n) = num.parse::<usize>() {
+                        max_seen = max_seen.max(n);
+                    }
+                }
+            }
+        }
+    }
+    max_seen + 1
 }
 
 /// Resolve a user-provided directory into (model_dir, stl_dir).
@@ -405,4 +559,85 @@ pub fn discover_model_folders(root: &Path) -> Vec<PathBuf> {
     }
     found.sort();
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::markup::{MarkupColor, MarkupKind};
+
+    fn manifest_with_user_mark() -> ReviewManifest {
+        let mut m = ReviewManifest::new(Path::new("model"), Path::new("model/stl"));
+        let ann = Annotation {
+            id: 641,
+            color: MarkupColor::Red,
+            kind: MarkupKind::Ellipse3D {
+                center: [0.0; 3],
+                axis_u: [0.1, 0.0, 0.0],
+                axis_v: [0.0, 0.1, 0.0],
+            },
+            stroke_width: 3.8,
+            note: "remove the wings".to_string(),
+            author: "user".to_string(),
+            resolved: false,
+            anchor_mm: Some([103.0, -15.0, 40.0]),
+        };
+        m.parts.insert(
+            "widget".to_string(),
+            PartReview {
+                part_name: "widget".to_string(),
+                status: ReviewStatus::NeedsFix,
+                bbox_mm: [218.0, 64.9, 82.0],
+                bbox_min_mm: Some([-109.0, -22.0, 0.0]),
+                bookmarks: vec![ViewBookmark {
+                    label: "Annotated view 5".to_string(),
+                    note: String::new(),
+                    camera: CameraState::default(),
+                    screenshot: Some("review/snapshots/widget_05.png".to_string()),
+                    annotations: vec![ann],
+                    measurements: vec![],
+                    created_at: "2026-01-01T00:00:00+00:00".to_string(),
+                }],
+                ..Default::default()
+            },
+        );
+        m
+    }
+
+    #[test]
+    fn markdown_prints_persistent_id_and_open_state() {
+        let md = manifest_with_user_mark().to_markdown();
+        assert!(md.contains("id=641"), "markdown must expose the persistent id:\n{md}");
+        assert!(md.contains("(view #1)"));
+        assert!(md.contains("[OPEN]"));
+        assert!(md.contains("[user]"));
+    }
+
+    #[test]
+    fn open_annotations_flattens_without_geometry_and_maps_anchor() {
+        let m = manifest_with_user_mark();
+        let open = m.open_annotations(None, Some("user"), true);
+        assert_eq!(open.len(), 1);
+        assert_eq!(open[0].id, 641);
+        assert_eq!(open[0].view_index, 1);
+        assert_eq!(open[0].anchor_rel_bbox_min_mm, Some([212.0, 7.0, 40.0]));
+        // AI-authored marks are filtered out by the author filter.
+        assert!(m.open_annotations(None, Some("ai"), true).is_empty());
+    }
+
+    #[test]
+    fn update_saved_annotation_resolves_by_id_and_reports_misses() {
+        let mut m = manifest_with_user_mark();
+        assert_eq!(m.update_saved_annotation(641, None, None, Some(true)), Ok(1));
+        assert!(m.open_annotations(None, None, true).is_empty());
+        assert!(m.update_saved_annotation(9999, None, None, Some(true)).is_err());
+    }
+
+    #[test]
+    fn next_snapshot_index_never_reuses_a_referenced_name() {
+        let m = manifest_with_user_mark();
+        let bms = &m.parts["widget"].bookmarks;
+        assert_eq!(next_snapshot_index(bms, "widget"), 6);
+        assert_eq!(next_snapshot_index(&[], "widget"), 1);
+    }
 }

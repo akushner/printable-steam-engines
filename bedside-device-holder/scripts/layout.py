@@ -36,9 +36,11 @@ BAY_PITCH_X = float(PHONE_BAY_W) + float(DIVIDER_T)
 DUAL_W = 2.0 * float(PHONE_BAY_W) + 2.0 * float(SIDE_WALL_T) + float(DIVIDER_T)
 DUAL_D = float(BACK_WALL_T) + float(PHONE_BAY_D) + float(FRONT_WALL_T)
 
-# #8 x 1" flathead wood screws into wooden bedstand (shank 4.2 mm -> 4.6 mm clearance, head 9.0 mm)
-WOOD_SCREW_CLR = 4.6
-WOOD_SCREW_HEAD = 9.2
+# #6 x 1" flathead wood screws into wooden bedstand (per user review: #6, not #8/#12;
+# shank 3.5 mm -> 3.9 mm clearance, flat head up to ~8.4 mm -> 8.4 mm countersink)
+WOOD_SCREW_CLR = 3.9
+WOOD_SCREW_HEAD = 8.4
+WOOD_SCREW_PILOT = 2.8  # 7/64 in pilot for #6 in bedstand wood (drill template guides)
 DUAL_SCREW_Z_HI = 42.0   # both HI & LO sit directly inside each bay's open 32 mm front gap -> 100% straight screwdriver access!
 DUAL_SCREW_Z_LO = 19.0
 

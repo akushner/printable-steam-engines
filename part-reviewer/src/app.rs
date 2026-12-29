@@ -1,7 +1,7 @@
 use crate::ipc::{IpcRequest, IpcResponse, IpcServer};
 use crate::manifest::{
-    discover_model_folders, list_stl_files, resolve_model_dirs, AgentNote, CameraState,
-    FocusCommand, PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
+    discover_model_folders, list_stl_files, next_snapshot_index, resolve_model_dirs, AgentNote,
+    CameraState, FocusCommand, PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
 };
 use crate::markup::{
     apply_annotation_drag, build_arrow_3d, build_arrow_from_mm, build_circle_from_mm,
@@ -380,6 +380,7 @@ impl PartReviewerApp {
             Ok(mesh) => {
                 if let Some(entry) = self.manifest.parts.get_mut(&stem) {
                     entry.bbox_mm = mesh.bbox_mm;
+                    entry.bbox_min_mm = Some(mesh.bbox_bounds_mm().0);
                     entry.triangles = mesh.triangles;
                     entry.stl_path = path.to_string_lossy().into_owned();
                 }
@@ -417,6 +418,7 @@ impl PartReviewerApp {
         }
         if let Some(entry) = self.manifest.parts.get_mut(&stem) {
             entry.bbox_mm = new_mesh.bbox_mm;
+            entry.bbox_min_mm = Some(new_mesh.bbox_bounds_mm().0);
             entry.triangles = new_mesh.triangles;
             entry.stl_path = path.to_string_lossy().into_owned();
         }
@@ -1085,12 +1087,22 @@ impl PartReviewerApp {
             }
             return;
         };
-        let count = self
+        // One past the highest snapshot index a surviving bookmark references, and
+        // past any file already on disk: reusing a name would silently overwrite a
+        // screenshot another bookmark still points at (seen after bookmark deletes).
+        let mut count = self
             .manifest
             .parts
             .get(&stem)
-            .map(|p| p.bookmarks.len() + 1)
+            .map(|p| next_snapshot_index(&p.bookmarks, &stem))
             .unwrap_or(1);
+        while self
+            .model_dir
+            .join(format!("review/snapshots/{stem}_{count:02}.png"))
+            .exists()
+        {
+            count += 1;
+        }
         let has_marks = !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
         let label = override_label
             .filter(|s| !s.trim().is_empty())
@@ -1854,7 +1866,9 @@ impl eframe::App for PartReviewerApp {
                                 let is_sel = self.selected_annotation == Some(i);
                                 ui.horizontal(|ui| {
                                     let who = if ann.author == "ai" { "AI" } else { "U" };
-                                    let tag = format!("#{} {who}", i + 1);
+                                    // View index matches the screenshot badge; the persistent
+                                    // id is what CLI/MCP updates use, so show both.
+                                    let tag = format!("#{} id:{} {who}", i + 1, ann.id);
                                     let tag_btn = egui::Button::new(
                                         egui::RichText::new(tag)
                                             .color(ann.color.text_on_swatch())
@@ -2025,20 +2039,24 @@ impl eframe::App for PartReviewerApp {
                                         let who = if ann.author == "ai" { "[AI] " } else { "" };
                                         let summary = if ann.note.trim().is_empty() {
                                             format!(
-                                                "#{} {}{} {}",
+                                                "#{} id={} {}{} {}{}",
                                                 mi + 1,
-                                                who,
-                                                ann.color.name(),
-                                                ann.kind.shape_name()
-                                            )
-                                        } else {
-                                            format!(
-                                                "#{} {}{} {}: {}",
-                                                mi + 1,
+                                                ann.id,
                                                 who,
                                                 ann.color.name(),
                                                 ann.kind.shape_name(),
-                                                ann.note.trim()
+                                                if ann.resolved { " [RESOLVED]" } else { "" }
+                                            )
+                                        } else {
+                                            format!(
+                                                "#{} id={} {}{} {}: {}{}",
+                                                mi + 1,
+                                                ann.id,
+                                                who,
+                                                ann.color.name(),
+                                                ann.kind.shape_name(),
+                                                ann.note.trim(),
+                                                if ann.resolved { " [RESOLVED]" } else { "" }
                                             )
                                         };
                                         ui.colored_label(
@@ -2084,10 +2102,29 @@ impl eframe::App for PartReviewerApp {
                     self.annotations_unsaved = false;
                 }
                 if let Some(idx) = delete_bm {
-                    if let Some(entry) = self.manifest.parts.get_mut(&stem) {
-                        if idx < entry.bookmarks.len() {
-                            entry.bookmarks.remove(idx);
-                            self.dirty_manifest = true;
+                    let removed_shot = self
+                        .manifest
+                        .parts
+                        .get_mut(&stem)
+                        .and_then(|entry| {
+                            if idx < entry.bookmarks.len() {
+                                self.dirty_manifest = true;
+                                entry.bookmarks.remove(idx).screenshot
+                            } else {
+                                None
+                            }
+                        });
+                    // Remove the snapshot file too, unless another bookmark still
+                    // references it, so deleted views do not leave orphan PNGs that
+                    // later captures could be confused with.
+                    if let Some(shot) = removed_shot {
+                        let still_used = self.manifest.parts.values().any(|p| {
+                            p.bookmarks
+                                .iter()
+                                .any(|b| b.screenshot.as_deref() == Some(shot.as_str()))
+                        });
+                        if !still_used && shot.starts_with("review/snapshots/") {
+                            let _ = std::fs::remove_file(self.model_dir.join(&shot));
                         }
                     }
                 }

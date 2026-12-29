@@ -12,7 +12,7 @@ def dual_phone_cradle():
     - 100% support-free upright on Z = 0 (no fillet on bottom bed face for maximum bed adhesion!)
     - Bottom 1/3 cradle (56 mm tall) leaves top 2/3 of each phone visible & easy to grab.
     - Widened 32 mm (1.26 in) front vertical USB-C cord gap + 30 mm floor pass-through per bay.
-    - 4 x #8 flathead wood-screw holes aligned straight behind the open 32 mm gaps with 45-deg flush countersinks.
+    - 4 x #6 flathead wood-screw holes aligned straight behind the open 32 mm gaps with 45-deg flush countersinks.
     - Support-free 45-deg swept center dual USB-C cord-park cleat resting on Z = 0 (zero red overhangs!)."""
     p = Part("dual_phone_cradle", "Dual phone cradle (Pixel 9/10 Pro XL)", "slate")
     w = float(DUAL_W)
@@ -47,7 +47,7 @@ def dual_phone_cradle():
         p.cut("XY", -0.5, geo.rect((bx - fslot / 2.0, bt + 2.0), (bx + fslot / 2.0, d + 1.0), 0.0),
               fl + 1.5, "%s floor cord slot" % tag)
 
-    # 4 x #8 flathead wood-screw holes aligned straight inside the open 32 mm front gaps (zero driver occlusion!)
+    # 4 x #6 flathead wood-screw holes aligned straight inside the open 32 mm front gaps (zero driver occlusion!)
     # Self-supporting 45-deg countersink cones keep screw heads flush behind the phone cases!
     screw_pts = [(bx, z) for bx in bay_xs for z in (DUAL_SCREW_Z_LO, DUAL_SCREW_Z_HI)]
     p.hole("XZ", -0.5, screw_pts, WOOD_SCREW_CLR, bt + 1.5, "Wood screw bores")
@@ -108,7 +108,7 @@ def cord_keeper_clip():
         p.hole("XY", -0.5, (sx, d - 5.5), CABLE_BORE_D, h + 1.0, "Cable bore")
         p.cut("XY", -0.5, geo.rect((sx - CABLE_SLOT_NECK / 2.0, d - 5.5),
                                    (sx + CABLE_SLOT_NECK / 2.0, d + 1.0), 0.0), h + 1.0, "Cable entry slot")
-    # Center #8 countersunk wood screw hole
+    # Center #6 countersunk wood screw hole
     p.hole("XZ", -0.5, (0.0, h / 2.0), WOOD_SCREW_CLR, d + 1.0, "Mount screw bore")
     p.hole("XZ", d + 0.1, (0.0, h / 2.0), WOOD_SCREW_HEAD, 0.5 * (WOOD_SCREW_HEAD - WOOD_SCREW_CLR),
            "Mount countersink", "negative", taper=-45.0)
@@ -116,55 +116,52 @@ def cord_keeper_clip():
 
 
 def drill_template_jig():
-    """Bedside pilot-drill & leveling template matching Concept D3's exact 5-screw sculpted back flange!
-    - Dimensions: 218.0 x 82.0 x 3.2 mm (flat on Z=0, prints in ~20 min)
-    - 5 x 3.2 mm (1/8") pilot-drill guide holes matching Concept D3's 3 upper + 2 lower #8 wood screws:
-        * Top row (Y = 74.5 mm): X = -101.0, 0.0, +101.0 mm (202.0 mm outer pitch)
-        * Bottom row (Y = 10.5 mm): X = -104.3, +104.3 mm (208.6 mm outer pitch, 64.0 mm vertical spacing)
+    """Bedside pilot-drill & leveling template matching Concept D3's exact 5-screw slim back flange!
+    - Dimensions: 199.0 x 76.0 x 3.2 mm (flat on Z=0, prints in ~20 min; no side wings)
+    - 5 x 2.8 mm (7/64") pilot-drill guide holes matching Concept D3's 3 upper + 2 lower #6 wood screws:
+        * Top row (Y = 68.0 mm): X = -88.0, 0.0, +88.0 mm (176.0 mm outer pitch)
+        * Bottom row (Y = 14.0 mm): X = -84.0, +84.0 mm (168.0 mm outer pitch, 54.0 mm vertical spacing)
     - Straight bottom edge for a torpedo level + twin lightening windows for fast printing & pencil alignment."""
     p = Part("drill_template_jig", "Bedstand 5-hole drill template jig (Concept D3)", "warm_grey")
     w = 199.0                   # Concept D3 body width (190 mm rear Tab S11 + 2 * 4.5 mm side walls)
-    ear_ext = 9.5
-    w_flange = w + 2.0 * ear_ext   # 218.0 mm
-    fx = w_flange / 2.0            # 109.0 mm
-    flange_h_saddle = 69.5
-    flange_h_ear = 82.0
-    bx_l_ear_in = w / 2.0 - 14.0
+    w_flange = w                # 199.0 mm, no ear extension beyond the body
+    fx = w_flange / 2.0         # 99.5 mm
+    flange_h_saddle = 64.5
+    flange_h_ear = 76.0
     jig_t = 3.2
 
     flange_pts = [
         (-fx, 0.0),
         (fx, 0.0),
         (fx, flange_h_ear),
-        (bx_l_ear_in + 4.0, flange_h_ear),
-        (bx_l_ear_in - 9.0, flange_h_saddle),
-        (17.0, flange_h_saddle),
-        (9.5, flange_h_ear),
-        (-9.5, flange_h_ear),
-        (-17.0, flange_h_saddle),
-        (-(bx_l_ear_in - 9.0), flange_h_saddle),
-        (-(bx_l_ear_in + 4.0), flange_h_ear),
+        (80.0, flange_h_ear),
+        (72.0, flange_h_saddle),
+        (20.0, flange_h_saddle),
+        (11.0, flange_h_ear),
+        (-11.0, flange_h_ear),
+        (-20.0, flange_h_saddle),
+        (-72.0, flange_h_saddle),
+        (-80.0, flange_h_ear),
         (-fx, flange_h_ear),
     ]
-    flange_radii = [2.0, 2.0, 6.5, 6.5, 7.0, 7.0, 7.5, 7.5, 7.0, 7.0, 6.5, 6.5]
-    p.prism("XY", 0.0, geo.rounded(flange_pts, flange_radii), jig_t, "Sculpted D3 template plate")
+    flange_radii = [2.0, 2.0, 8.0, 6.0, 6.0, 6.0, 8.0, 8.0, 6.0, 6.0, 6.0, 8.0]
+    p.prism("XY", 0.0, geo.rounded(flange_pts, flange_radii), jig_t, "Slim D3 template plate")
 
     # Twin generous lightening windows (saves filament & lets you check pencil/stud marks cleanly!)
-    p.cut("XY", -0.5, geo.rect((-82.0, 12.0), (-14.0, 56.0), 5.0), jig_t + 1.0, "Left lightening window")
-    p.cut("XY", -0.5, geo.rect((14.0, 12.0), (82.0, 56.0), 5.0), jig_t + 1.0, "Right lightening window")
+    # Kept clear of the inboard lower pilots at (+/-84, 14): >=4.5 mm wall on every side.
+    p.cut("XY", -0.5, geo.rect((-78.0, 20.0), (-14.0, 56.0), 5.0), jig_t + 1.0, "Left lightening window")
+    p.cut("XY", -0.5, geo.rect((14.0, 20.0), (78.0, 56.0), 5.0), jig_t + 1.0, "Right lightening window")
 
-    # Exact 5 x 3.2 mm (1/8") pilot drill guides matching Concept D3's #8 wood screw flange
-    x_screw_top = w / 2.0 + 1.5    # 101.0 mm
-    x_screw_bot = w / 2.0 + 4.8    # 104.3 mm
+    # Exact 5 x 2.8 mm pilot drill guides matching Concept D3's #6 wood screw flange
     pts = [
-        (-x_screw_top, 74.5),
-        (0.0, 74.5),
-        (x_screw_top, 74.5),
-        (-x_screw_bot, 10.5),
-        (x_screw_bot, 10.5),
+        (-88.0, 68.0),
+        (0.0, 68.0),
+        (88.0, 68.0),
+        (-84.0, 14.0),
+        (84.0, 14.0),
     ]
-    p.hole("XY", -0.5, pts, 3.2, jig_t + 1.0, "5x 3.2mm pilot drill guides")
-    p.write((0.0, 4.0, 0.0), "flat on Z=0; 3.2 mm thick 5-hole bedside drill template matching Concept D3")
+    p.hole("XY", -0.5, pts, WOOD_SCREW_PILOT, jig_t + 1.0, "5x 2.8mm #6 pilot drill guides")
+    p.write((0.0, 4.0, 0.0), "flat on Z=0; 3.2 mm thick 5-hole #6 bedside drill template matching Concept D3")
 
 
 def build():
