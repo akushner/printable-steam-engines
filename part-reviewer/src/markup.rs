@@ -2,7 +2,7 @@ use crate::manifest::CameraState;
 use crate::mesh::LoadedMesh;
 use eframe::egui;
 use glam::{Mat4, Vec3, Vec4};
-use image::{Rgba, RgbaImage};
+use image::RgbaImage;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -219,6 +219,271 @@ impl MarkupColor {
     }
 }
 
+/// The normalised-coordinate frame of a loaded mesh: `norm = (mm - center_mm) * scale`.
+/// Mark shapes and camera pans are stored in these normalised units, so they only mean
+/// something together with the frame of the STL they were drawn on. Saving the frame
+/// with a bookmark lets a mark be turned back into real millimetres (and re-placed on a
+/// rebuilt STL of a different size) long after that STL has changed.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct MeshFrame {
+    pub center_mm: [f32; 3],
+    pub scale: f32,
+    /// STL bounding-box size at capture time, when known (gives the bbox minimum).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bbox_mm: Option<[f32; 3]>,
+}
+
+impl MeshFrame {
+    pub fn of(mesh: &LoadedMesh) -> Self {
+        Self {
+            center_mm: mesh.center_mm.to_array(),
+            scale: mesh.scale,
+            bbox_mm: Some(mesh.bbox_mm),
+        }
+    }
+
+    /// The frame `LoadedMesh::load_stl` gives an STL with this bounding box.
+    pub fn from_bbox(bbox_mm: [f32; 3], bbox_min_mm: [f32; 3]) -> Option<Self> {
+        let max_extent = bbox_mm[0].max(bbox_mm[1]).max(bbox_mm[2]);
+        if !(max_extent > 1e-3) {
+            return None;
+        }
+        Some(Self {
+            center_mm: [
+                bbox_min_mm[0] + 0.5 * bbox_mm[0],
+                bbox_min_mm[1] + 0.5 * bbox_mm[1],
+                bbox_min_mm[2] + 0.5 * bbox_mm[2],
+            ],
+            scale: 2.0 / max_extent,
+            bbox_mm: Some(bbox_mm),
+        })
+    }
+
+    pub fn to_mm(&self, p: [f32; 3]) -> [f32; 3] {
+        let s = self.scale.max(1e-9);
+        [
+            p[0] / s + self.center_mm[0],
+            p[1] / s + self.center_mm[1],
+            p[2] / s + self.center_mm[2],
+        ]
+    }
+
+    pub fn from_mm(&self, mm: [f32; 3]) -> [f32; 3] {
+        [
+            (mm[0] - self.center_mm[0]) * self.scale,
+            (mm[1] - self.center_mm[1]) * self.scale,
+            (mm[2] - self.center_mm[2]) * self.scale,
+        ]
+    }
+
+    pub fn bbox_min_mm(&self) -> Option<[f32; 3]> {
+        self.bbox_mm.map(|b| {
+            [
+                self.center_mm[0] - 0.5 * b[0],
+                self.center_mm[1] - 0.5 * b[1],
+                self.center_mm[2] - 0.5 * b[2],
+            ]
+        })
+    }
+
+    /// Same placement and scale (the optional bbox size is not compared).
+    pub fn same_as(&self, other: &MeshFrame) -> bool {
+        let dc = (0..3)
+            .map(|i| (self.center_mm[i] - other.center_mm[i]).abs())
+            .fold(0.0_f32, f32::max);
+        dc < 2e-3 && (self.scale - other.scale).abs() <= 1e-5 * self.scale.abs().max(1e-9)
+    }
+
+    /// Work a frame out from marks that carry both normalised and mm positions (a mark's
+    /// anchor, a ruler's ends): the two that lie furthest apart fix the scale, and either
+    /// fixes the centre. Used for bookmarks saved before frames were stored, when the
+    /// part's STL has since been rebuilt and its stored bbox no longer matches.
+    pub fn solve_from_pairs(pairs: &[([f32; 3], [f32; 3])]) -> Option<Self> {
+        let mut best: Option<(f32, usize, usize)> = None;
+        for i in 0..pairs.len() {
+            for j in (i + 1)..pairs.len() {
+                let d = (Vec3::from_array(pairs[i].1) - Vec3::from_array(pairs[j].1)).length();
+                if best.map(|b| d > b.0).unwrap_or(true) {
+                    best = Some((d, i, j));
+                }
+            }
+        }
+        let (d_mm, i, j) = best?;
+        let d_norm = (Vec3::from_array(pairs[i].0) - Vec3::from_array(pairs[j].0)).length();
+        if d_mm < 2.0 || d_norm < 1e-4 {
+            return None;
+        }
+        let scale = d_norm / d_mm;
+        let c = Vec3::from_array(pairs[i].1) - Vec3::from_array(pairs[i].0) / scale;
+        Some(Self {
+            center_mm: c.to_array(),
+            scale,
+            bbox_mm: None,
+        })
+    }
+}
+
+fn fmt_pt(p: [f32; 3]) -> String {
+    format!("({:.1}, {:.1}, {:.1})", p[0], p[1], p[2])
+}
+
+/// A mark's shape in real STL millimetres, for an agent that has to find the feature in
+/// CAD: the circle that was drawn, the arrow's tail and tip (the tip is the thing pointed
+/// at), or a highlight stroke's extent and a short path along it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "shape", rename_all = "snake_case")]
+pub enum GeometryMm {
+    Circle {
+        center: [f32; 3],
+        radius_mm: f32,
+        /// Axis of the plane the circle lies in (unit, largest component positive).
+        /// It says which way the marked face is turned, not which side is outside.
+        normal: [f32; 3],
+    },
+    Arrow {
+        from: [f32; 3],
+        to: [f32; 3],
+    },
+    Highlight {
+        bbox_min: [f32; 3],
+        bbox_max: [f32; 3],
+        length_mm: f32,
+        start: [f32; 3],
+        end: [f32; 3],
+        path: Vec<[f32; 3]>,
+    },
+}
+
+impl GeometryMm {
+    /// The same shape measured from `origin` (the STL bbox minimum gives part-local mm).
+    pub fn relative_to(&self, origin: [f32; 3]) -> Self {
+        let sub = |p: [f32; 3]| [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
+        match self {
+            GeometryMm::Circle {
+                center,
+                radius_mm,
+                normal,
+            } => GeometryMm::Circle {
+                center: sub(*center),
+                radius_mm: *radius_mm,
+                normal: *normal,
+            },
+            GeometryMm::Arrow { from, to } => GeometryMm::Arrow {
+                from: sub(*from),
+                to: sub(*to),
+            },
+            GeometryMm::Highlight {
+                bbox_min,
+                bbox_max,
+                length_mm,
+                start,
+                end,
+                path,
+            } => GeometryMm::Highlight {
+                bbox_min: sub(*bbox_min),
+                bbox_max: sub(*bbox_max),
+                length_mm: *length_mm,
+                start: sub(*start),
+                end: sub(*end),
+                path: path.iter().map(|p| sub(*p)).collect(),
+            },
+        }
+    }
+
+    /// One line a person or an agent can read, in mm.
+    pub fn summary(&self) -> String {
+        match self {
+            GeometryMm::Circle {
+                center,
+                radius_mm,
+                normal,
+            } => format!(
+                "circle centre {} r {:.1} mm, in the plane across axis ({:.2}, {:.2}, {:.2})",
+                fmt_pt(*center),
+                radius_mm,
+                normal[0],
+                normal[1],
+                normal[2]
+            ),
+            GeometryMm::Arrow { from, to } => {
+                format!("arrow tail {} -> tip {}", fmt_pt(*from), fmt_pt(*to))
+            }
+            GeometryMm::Highlight {
+                bbox_min,
+                bbox_max,
+                length_mm,
+                path,
+                ..
+            } => format!(
+                "highlight spans {} .. {}, {:.0} mm long, path {}",
+                fmt_pt(*bbox_min),
+                fmt_pt(*bbox_max),
+                length_mm,
+                path.iter().map(|p| fmt_pt(*p)).collect::<Vec<_>>().join(" ")
+            ),
+        }
+    }
+}
+
+/// Ramer-Douglas-Peucker on a 3D polyline: keep the points more than `eps` off the chord.
+fn rdp_keep(pts: &[Vec3], eps: f32, lo: usize, hi: usize, keep: &mut [bool]) {
+    if hi <= lo + 1 {
+        return;
+    }
+    let (a, b) = (pts[lo], pts[hi]);
+    let ab = b - a;
+    let len2 = ab.length_squared();
+    let mut far = (0.0_f32, lo);
+    for (k, p) in pts.iter().enumerate().take(hi).skip(lo + 1) {
+        let d = if len2 < 1e-12 {
+            p.distance(a)
+        } else {
+            let t = ((*p - a).dot(ab) / len2).clamp(0.0, 1.0);
+            p.distance(a + ab * t)
+        };
+        if d > far.0 {
+            far = (d, k);
+        }
+    }
+    if far.0 > eps {
+        keep[far.1] = true;
+        rdp_keep(pts, eps, lo, far.1, keep);
+        rdp_keep(pts, eps, far.1, hi, keep);
+    }
+}
+
+/// A stroke cut down to at most `max_pts` points that still follow its shape.
+pub fn simplify_path_mm(pts: &[[f32; 3]], max_pts: usize) -> Vec<[f32; 3]> {
+    let max_pts = max_pts.max(2);
+    if pts.len() <= max_pts {
+        return pts.to_vec();
+    }
+    let v: Vec<Vec3> = pts.iter().map(|p| Vec3::from_array(*p)).collect();
+    let mut eps = 0.4_f32;
+    for _ in 0..40 {
+        let mut keep = vec![false; v.len()];
+        keep[0] = true;
+        keep[v.len() - 1] = true;
+        rdp_keep(&v, eps, 0, v.len() - 1, &mut keep);
+        let out: Vec<[f32; 3]> = pts
+            .iter()
+            .zip(keep.iter())
+            .filter(|(_, k)| **k)
+            .map(|(p, _)| *p)
+            .collect();
+        if out.len() <= max_pts {
+            return out;
+        }
+        eps *= 1.5;
+    }
+    // Never reached in practice; fall back to even sampling.
+    (0..max_pts)
+        .map(|k| pts[k * (pts.len() - 1) / (max_pts - 1)])
+        .collect()
+}
+
+pub const HIGHLIGHT_PATH_POINTS: usize = 12;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkupTool {
     Orbit,
@@ -229,7 +494,7 @@ pub enum MarkupTool {
     Ruler,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "shape", rename_all = "snake_case")]
 pub enum MarkupKind {
     Ellipse3D {
@@ -286,6 +551,71 @@ impl MarkupKind {
             }
         }
     }
+
+    /// This shape in real STL millimetres, given the frame its normalised coordinates
+    /// were made in. The legacy 2D viewport shapes have no 3D position and give `None`.
+    pub fn geometry_mm(&self, frame: &MeshFrame) -> Option<GeometryMm> {
+        let inv = 1.0 / frame.scale.max(1e-9);
+        match self {
+            MarkupKind::Ellipse3D {
+                center,
+                axis_u,
+                axis_v,
+            } => {
+                let u = Vec3::from_array(*axis_u);
+                let v = Vec3::from_array(*axis_v);
+                // Which way round the two axes were stored depends on how the circle
+                // was made, so the sign of their cross product means nothing: give the
+                // plane's axis with its largest component positive.
+                let mut n = u.cross(v).normalize_or_zero();
+                let big = n.abs().max_element();
+                if (n.x.abs() == big && n.x < 0.0)
+                    || (n.y.abs() == big && n.y < 0.0)
+                    || (n.z.abs() == big && n.z < 0.0)
+                {
+                    n = -n;
+                }
+                Some(GeometryMm::Circle {
+                    center: frame.to_mm(*center),
+                    radius_mm: 0.5 * (u.length() + v.length()) * inv,
+                    normal: n.to_array(),
+                })
+            }
+            MarkupKind::Arrow3D { start, end } => Some(GeometryMm::Arrow {
+                from: frame.to_mm(*start),
+                to: frame.to_mm(*end),
+            }),
+            MarkupKind::Freehand3D { points } => {
+                if points.is_empty() {
+                    return None;
+                }
+                let mm: Vec<[f32; 3]> = points.iter().map(|p| frame.to_mm(*p)).collect();
+                let mut lo = [f32::INFINITY; 3];
+                let mut hi = [f32::NEG_INFINITY; 3];
+                for p in &mm {
+                    for k in 0..3 {
+                        lo[k] = lo[k].min(p[k]);
+                        hi[k] = hi[k].max(p[k]);
+                    }
+                }
+                let length_mm = mm
+                    .windows(2)
+                    .map(|w| (Vec3::from_array(w[1]) - Vec3::from_array(w[0])).length())
+                    .sum();
+                Some(GeometryMm::Highlight {
+                    bbox_min: lo,
+                    bbox_max: hi,
+                    length_mm,
+                    start: mm[0],
+                    end: mm[mm.len() - 1],
+                    path: simplify_path_mm(&mm, HIGHLIGHT_PATH_POINTS),
+                })
+            }
+            MarkupKind::Ellipse { .. } | MarkupKind::Freehand { .. } | MarkupKind::Arrow { .. } => {
+                None
+            }
+        }
+    }
 }
 
 fn default_stroke_width() -> f32 {
@@ -316,6 +646,13 @@ pub struct Annotation {
     pub resolved: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor_mm: Option<[f32; 3]>,
+    /// The drawn shape in STL mm (see `GeometryMm`), refreshed with `anchor_mm`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geometry_mm: Option<GeometryMm>,
+    /// How a resolved mark was fixed, written by whoever resolved it. Kept apart from
+    /// `note` so the reviewer's own words are never overwritten.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<String>,
 }
 
 impl Annotation {
@@ -329,6 +666,7 @@ impl Annotation {
             (Some(m), Some(w)) => Some(m.to_mm(w)),
             _ => None,
         };
+        let geometry_mm = mesh.and_then(|m| kind.geometry_mm(&MeshFrame::of(m)));
         Self {
             id: next_mark_id(),
             color,
@@ -338,23 +676,54 @@ impl Annotation {
             author: "user".to_string(),
             resolved: false,
             anchor_mm,
+            geometry_mm,
+            resolution: None,
         }
     }
 
     pub fn refresh_anchor_mm(&mut self, mesh: Option<&LoadedMesh>) {
         if let (Some(m), Some(w)) = (mesh, self.kind.world_anchor()) {
             self.anchor_mm = Some(m.to_mm(w));
+            self.geometry_mm = self.kind.geometry_mm(&MeshFrame::of(m));
         }
+    }
+
+    /// Fill in the mm anchor and geometry where they are missing (marks saved by older
+    /// builds), without disturbing values that are already there.
+    pub fn ensure_mm(&mut self, frame: &MeshFrame) {
+        if self.anchor_mm.is_none() {
+            if let Some(w) = self.kind.world_anchor() {
+                self.anchor_mm = Some(frame.to_mm(w.to_array()));
+            }
+        }
+        if self.geometry_mm.is_none() {
+            self.geometry_mm = self.kind.geometry_mm(frame);
+        }
+    }
+
+    /// Same mark with the same content: what a reviewer would call "nothing changed".
+    /// The derived mm fields are left out, since older saves do not carry them.
+    pub fn same_content(&self, other: &Annotation) -> bool {
+        self.id == other.id
+            && self.color == other.color
+            && self.kind == other.kind
+            && self.note == other.note
+            && self.author == other.author
+            && self.resolved == other.resolved
+            && self.resolution == other.resolution
+            && (self.stroke_width - other.stroke_width).abs() < 1e-4
     }
 
     /// Re-map a 3D annotation in real millimeters from `old_mesh`'s normalized frame to `new_mesh`'s frame
     /// so marks stay glued to the exact physical mm feature across STL hot-reloads even if bbox size changes!
     pub fn remap_between_meshes(&mut self, old_mesh: &LoadedMesh, new_mesh: &LoadedMesh) {
-        let remap_pt = |p: [f32; 3]| -> [f32; 3] {
-            let mm = old_mesh.to_mm(Vec3::from_array(p));
-            new_mesh.from_mm(mm).to_array()
-        };
-        let scale_ratio = new_mesh.scale / old_mesh.scale.max(1e-6);
+        self.remap_frames(&MeshFrame::of(old_mesh), &MeshFrame::of(new_mesh));
+    }
+
+    /// Move a mark from one normalised frame to another, keeping its place in real mm.
+    pub fn remap_frames(&mut self, old: &MeshFrame, new: &MeshFrame) {
+        let remap_pt = |p: [f32; 3]| -> [f32; 3] { new.from_mm(old.to_mm(p)) };
+        let scale_ratio = new.scale / old.scale.max(1e-6);
         match &mut self.kind {
             MarkupKind::Ellipse3D {
                 center,
@@ -376,12 +745,15 @@ impl Annotation {
             }
             _ => {}
         }
-        self.refresh_anchor_mm(Some(new_mesh));
+        if let Some(w) = self.kind.world_anchor() {
+            self.anchor_mm = Some(new.to_mm(w.to_array()));
+        }
+        self.geometry_mm = self.kind.geometry_mm(new);
     }
 }
 
 /// 3D point-to-point ruler measurement displaying both mm and decimal inches.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Measurement3D {
     #[serde(default = "next_mark_id")]
     pub id: u64,
@@ -471,6 +843,9 @@ impl Measurement3D {
 // ---------------------------------------------------------------------------
 
 pub const SURFACE_LIFT: f32 = 0.008;
+
+/// How strongly a resolved mark is drawn, in the viewport and in saved screenshots.
+pub const RESOLVED_OPACITY: f32 = 0.42;
 
 /// Construct an orthonormal basis `(u, v)` perpendicular to unit normal `n`.
 fn tangent_basis(n: Vec3) -> (Vec3, Vec3) {
@@ -1084,7 +1459,7 @@ pub fn paint_annotation_egui(
     };
 
     let (fg_alpha, halo_alpha) = if ann.resolved {
-        (110_u8, 80_u8)
+        ((255.0 * RESOLVED_OPACITY) as u8, 80_u8)
     } else if occluded && !selected {
         (125_u8, 95_u8)
     } else {
@@ -1343,6 +1718,7 @@ fn draw_filled_triangle(
     b: [f32; 2],
     c: [f32; 2],
     col: [u8; 3],
+    opacity: f32,
 ) {
     let min_x = a[0].min(b[0]).min(c[0]).floor().max(0.0) as i32;
     let max_x = a[0].max(b[0]).max(c[0]).ceil().min(img.width() as f32 - 1.0) as i32;
@@ -1364,7 +1740,7 @@ fn draw_filled_triangle(
             let w1 = edge(c, a, p) / area;
             let w2 = edge(a, b, p) / area;
             if w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0 {
-                img.put_pixel(x as u32, y as u32, Rgba([col[0], col[1], col[2], 255]));
+                blend_pixel(img, x, y, col, opacity);
             }
         }
     }
@@ -1455,12 +1831,95 @@ fn draw_bitmap_text(img: &mut RgbaImage, center: [f32; 2], text: &str, col: [u8;
     }
 }
 
+/// Burn one mark into the image at full strength; `idx` is its 0-based place in the list
+/// (the badge shows `idx + 1`).
+fn burn_annotation(
+    img: &mut RgbaImage,
+    idx: usize,
+    ann: &Annotation,
+    proj: &CameraProjection,
+    dpi_scale: f32,
+    px_scale: i32,
+) {
+    let w = img.width() as f32;
+    let h = img.height() as f32;
+    let halo_col = [12, 14, 18];
+    let Some(shape) = project_annotation(ann, proj) else {
+        return;
+    };
+    let col = ann.color.rgb();
+    let rad = (ann.stroke_width * 0.5 * dpi_scale).max(1.2);
+    let halo_rad = rad + 1.4 * dpi_scale;
+
+    let badge_norm = match shape {
+        ProjectedShape::Polyline { pts, badge } => {
+            let px_pts: Vec<[f32; 2]> = pts.iter().map(|p| [p[0] * w, p[1] * h]).collect();
+            for seg in px_pts.windows(2) {
+                draw_thick_segment(img, seg[0], seg[1], halo_rad, halo_col, 0.82);
+            }
+            for seg in px_pts.windows(2) {
+                draw_thick_segment(img, seg[0], seg[1], rad, col, 1.0);
+            }
+            badge
+        }
+        ProjectedShape::Arrow { start, end, badge } => {
+            let p0 = [start[0] * w, start[1] * h];
+            let p1 = [end[0] * w, end[1] * h];
+            let dx = p1[0] - p0[0];
+            let dy = p1[1] - p0[1];
+            let len = (dx * dx + dy * dy).sqrt();
+            if len > 2.0 {
+                let ux = dx / len;
+                let uy = dy / len;
+                let px = -uy;
+                let py = ux;
+                let head_len =
+                    (rad * 8.4).clamp(13.0 * dpi_scale, 28.0 * dpi_scale).min(len * 0.55);
+                let head_w = head_len * 0.48;
+                let left = [
+                    p1[0] - ux * head_len + px * head_w,
+                    p1[1] - uy * head_len + py * head_w,
+                ];
+                let right = [
+                    p1[0] - ux * head_len - px * head_w,
+                    p1[1] - uy * head_len - py * head_w,
+                ];
+                let shaft_end = [
+                    p1[0] - ux * (head_len * 0.65),
+                    p1[1] - uy * (head_len * 0.65),
+                ];
+
+                draw_thick_segment(img, p0, shaft_end, halo_rad, halo_col, 0.82);
+                draw_thick_segment(img, p1, left, 1.4 * dpi_scale, halo_col, 0.85);
+                draw_thick_segment(img, p1, right, 1.4 * dpi_scale, halo_col, 0.85);
+                draw_thick_segment(img, left, right, 1.4 * dpi_scale, halo_col, 0.85);
+                draw_filled_triangle(img, p1, left, right, col, 1.0);
+                draw_thick_segment(img, p0, shaft_end, rad, col, 1.0);
+            }
+            badge
+        }
+    };
+
+    let center = [badge_norm[0] * w, badge_norm[1] * h];
+    let badge_r = 10.5 * dpi_scale;
+    draw_filled_circle(img, center, badge_r + 1.8 * dpi_scale, halo_col, 0.88);
+    draw_filled_circle(img, center, badge_r, col, 1.0);
+    let text_col = match ann.color {
+        MarkupColor::Yellow => [24, 24, 28],
+        _ => [255, 255, 255],
+    };
+    draw_bitmap_text(img, center, &format!("{}", idx + 1), text_col, px_scale);
+}
+
 /// Composite all 3D annotations and 3D point-to-point rulers onto the captured RGBA viewport image.
+/// Resolved marks are burned in dimmed, or left out with `hide_resolved`; either way a
+/// mark keeps its badge number (its 1-based place in `annotations`).
 pub fn composite_overlays(
     img: &mut RgbaImage,
     annotations: &[Annotation],
     measurements: &[Measurement3D],
     proj: &CameraProjection,
+    hide_resolved: bool,
 ) {
     let w = img.width() as f32;
     let h = img.height() as f32;
@@ -1468,72 +1927,24 @@ pub fn composite_overlays(
     let halo_col = [12, 14, 18];
     let px_scale = (dpi_scale.round() as i32).clamp(1, 3);
 
-    for (idx, ann) in annotations.iter().enumerate() {
-        let Some(shape) = project_annotation(ann, proj) else {
-            continue;
-        };
-        let col = ann.color.rgb();
-        let rad = (ann.stroke_width * 0.5 * dpi_scale).max(1.2);
-        let halo_rad = rad + 1.4 * dpi_scale;
-
-        let badge_norm = match shape {
-            ProjectedShape::Polyline { pts, badge } => {
-                let px_pts: Vec<[f32; 2]> = pts.iter().map(|p| [p[0] * w, p[1] * h]).collect();
-                for seg in px_pts.windows(2) {
-                    draw_thick_segment(img, seg[0], seg[1], halo_rad, halo_col, 0.82);
+    // Resolved marks first, on a layer of their own that is then blended in as a whole:
+    // they recede evenly behind the open marks, which are drawn on top at full strength.
+    if !hide_resolved && annotations.iter().any(|a| a.resolved) {
+        let mut layer = img.clone();
+        for (idx, ann) in annotations.iter().enumerate().filter(|(_, a)| a.resolved) {
+            burn_annotation(&mut layer, idx, ann, proj, dpi_scale, px_scale);
+        }
+        let keep = 1.0 - RESOLVED_OPACITY;
+        for (dst, src) in img.pixels_mut().zip(layer.pixels()) {
+            if dst != src {
+                for c in 0..3 {
+                    dst[c] = (src[c] as f32 * RESOLVED_OPACITY + dst[c] as f32 * keep).round() as u8;
                 }
-                for seg in px_pts.windows(2) {
-                    draw_thick_segment(img, seg[0], seg[1], rad, col, 1.0);
-                }
-                badge
             }
-            ProjectedShape::Arrow { start, end, badge } => {
-                let p0 = [start[0] * w, start[1] * h];
-                let p1 = [end[0] * w, end[1] * h];
-                let dx = p1[0] - p0[0];
-                let dy = p1[1] - p0[1];
-                let len = (dx * dx + dy * dy).sqrt();
-                if len > 2.0 {
-                    let ux = dx / len;
-                    let uy = dy / len;
-                    let px = -uy;
-                    let py = ux;
-                    let head_len =
-                        (rad * 8.4).clamp(13.0 * dpi_scale, 28.0 * dpi_scale).min(len * 0.55);
-                    let head_w = head_len * 0.48;
-                    let left = [
-                        p1[0] - ux * head_len + px * head_w,
-                        p1[1] - uy * head_len + py * head_w,
-                    ];
-                    let right = [
-                        p1[0] - ux * head_len - px * head_w,
-                        p1[1] - uy * head_len - py * head_w,
-                    ];
-                    let shaft_end = [
-                        p1[0] - ux * (head_len * 0.65),
-                        p1[1] - uy * (head_len * 0.65),
-                    ];
-
-                    draw_thick_segment(img, p0, shaft_end, halo_rad, halo_col, 0.82);
-                    draw_thick_segment(img, p1, left, 1.4 * dpi_scale, halo_col, 0.85);
-                    draw_thick_segment(img, p1, right, 1.4 * dpi_scale, halo_col, 0.85);
-                    draw_thick_segment(img, left, right, 1.4 * dpi_scale, halo_col, 0.85);
-                    draw_filled_triangle(img, p1, left, right, col);
-                    draw_thick_segment(img, p0, shaft_end, rad, col, 1.0);
-                }
-                badge
-            }
-        };
-
-        let center = [badge_norm[0] * w, badge_norm[1] * h];
-        let badge_r = 10.5 * dpi_scale;
-        draw_filled_circle(img, center, badge_r + 1.8 * dpi_scale, halo_col, 0.88);
-        draw_filled_circle(img, center, badge_r, col, 1.0);
-        let text_col = match ann.color {
-            MarkupColor::Yellow => [24, 24, 28],
-            _ => [255, 255, 255],
-        };
-        draw_bitmap_text(img, center, &format!("{}", idx + 1), text_col, px_scale);
+        }
+    }
+    for (idx, ann) in annotations.iter().enumerate().filter(|(_, a)| !a.resolved) {
+        burn_annotation(img, idx, ann, proj, dpi_scale, px_scale);
     }
 
     // Burn 3D point-to-point rulers onto the saved PNG
@@ -1573,6 +1984,167 @@ pub fn composite_overlays(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::Rgba;
+
+    fn near(a: [f32; 3], b: [f32; 3], tol: f32) -> bool {
+        (0..3).all(|i| (a[i] - b[i]).abs() <= tol)
+    }
+
+    #[test]
+    fn geometry_mm_for_circle_arrow_and_highlight() {
+        // The test cube is 20 mm across, centred on the origin, at scale 0.05.
+        let mesh = LoadedMesh::unit_cube_for_test();
+        let frame = MeshFrame::of(&mesh);
+        assert_eq!(frame.bbox_min_mm(), Some([-10.0, -10.0, -10.0]));
+
+        let circle = build_circle_from_mm(
+            &mesh,
+            [2.0, -3.0, 10.0],
+            4.0,
+            Some([0.0, 0.0, 1.0]),
+            MarkupColor::Blue,
+            String::new(),
+            "ai".to_string(),
+        );
+        match circle.geometry_mm.as_ref().expect("circle geometry") {
+            GeometryMm::Circle { center, radius_mm, normal } => {
+                // Drawn lifted a hair off the face it sits on.
+                assert!(near(*center, [2.0, -3.0, 10.0], SURFACE_LIFT / mesh.scale + 1e-3), "{center:?}");
+                assert!((radius_mm - 4.0).abs() < 1e-3, "{radius_mm}");
+                assert!(near(*normal, [0.0, 0.0, 1.0], 1e-3), "{normal:?}");
+            }
+            other => panic!("expected a circle, got {other:?}"),
+        }
+
+        let arrow = Annotation::new(
+            MarkupColor::Orange,
+            MarkupKind::Arrow3D { start: [0.0, -0.9, -0.2], end: [0.25, -0.5, 0.1] },
+            3.8,
+            Some(&mesh),
+        );
+        assert_eq!(
+            arrow.geometry_mm,
+            Some(GeometryMm::Arrow { from: [0.0, -18.0, -4.0], to: [5.0, -10.0, 2.0] })
+        );
+        // The anchor of an arrow is its tip: the thing pointed at.
+        assert_eq!(arrow.anchor_mm, Some([5.0, -10.0, 2.0]));
+
+        // An L-shaped stroke of 41 points: 10 mm along X, then 10 mm up Z.
+        let mut pts: Vec<[f32; 3]> = (0..=20).map(|k| [k as f32 * 0.025, -0.5, 0.0]).collect();
+        pts.extend((1..=20).map(|k| [0.5, -0.5, k as f32 * 0.025]));
+        let stroke = Annotation::new(MarkupColor::Orange, MarkupKind::Freehand3D { points: pts }, 3.8, Some(&mesh));
+        match stroke.geometry_mm.as_ref().expect("highlight geometry") {
+            GeometryMm::Highlight { bbox_min, bbox_max, length_mm, start, end, path } => {
+                assert!(near(*bbox_min, [0.0, -10.0, 0.0], 1e-3));
+                assert!(near(*bbox_max, [10.0, -10.0, 10.0], 1e-3));
+                assert!((length_mm - 20.0).abs() < 1e-2, "{length_mm}");
+                assert!(near(*start, [0.0, -10.0, 0.0], 1e-3) && near(*end, [10.0, -10.0, 10.0], 1e-3));
+                assert!(path.len() <= HIGHLIGHT_PATH_POINTS, "{} points", path.len());
+                // The corner of the L is what a simplified path must keep.
+                assert_eq!(path.len(), 3, "{path:?}");
+                assert!(near(path[1], [10.0, -10.0, 0.0], 1e-3), "{path:?}");
+                let rel = stroke.geometry_mm.as_ref().unwrap().relative_to([-10.0, -10.0, -10.0]);
+                match rel {
+                    GeometryMm::Highlight { start, .. } => assert!(near(start, [10.0, 0.0, 10.0], 1e-3)),
+                    other => panic!("expected a highlight, got {other:?}"),
+                }
+            }
+            other => panic!("expected a highlight, got {other:?}"),
+        }
+        assert!(stroke.geometry_mm.as_ref().unwrap().summary().contains("20 mm long"));
+    }
+
+    #[test]
+    fn simplify_path_never_exceeds_the_point_budget() {
+        // A wiggly spiral of 300 points keeps its ends and fits the budget.
+        let pts: Vec<[f32; 3]> = (0..300)
+            .map(|k| {
+                let t = k as f32 * 0.07;
+                [t.cos() * (5.0 + t), t.sin() * (5.0 + t), (t * 3.0).sin() * 2.0]
+            })
+            .collect();
+        let out = simplify_path_mm(&pts, 12);
+        assert!(out.len() <= 12 && out.len() >= 2, "{}", out.len());
+        assert_eq!(out[0], pts[0]);
+        assert_eq!(out[out.len() - 1], pts[299]);
+        assert_eq!(simplify_path_mm(&pts[..5], 12).len(), 5);
+    }
+
+    #[test]
+    fn remap_frames_keeps_a_mark_on_the_same_mm_and_legacy_marks_gain_geometry() {
+        let old = MeshFrame::from_bbox([218.0, 66.0, 82.0], [-109.0, -22.0, 0.0]).unwrap();
+        let new = MeshFrame::from_bbox([199.0, 63.6, 76.0], [-99.5, -23.6, 0.0]).unwrap();
+        assert!(!old.same_as(&new) && old.same_as(&old));
+        let mut ann = Annotation {
+            id: 7,
+            color: MarkupColor::Red,
+            kind: MarkupKind::Arrow3D { start: old.from_mm([0.0, 30.0, -5.0]), end: old.from_mm([-83.6, 22.0, 12.5]) },
+            stroke_width: 3.8,
+            note: String::new(),
+            author: "user".to_string(),
+            resolved: false,
+            anchor_mm: None,
+            geometry_mm: None,
+            resolution: None,
+        };
+        // A mark saved before mm geometry existed is filled in from its frame.
+        ann.ensure_mm(&old);
+        assert!(near(ann.anchor_mm.unwrap(), [-83.6, 22.0, 12.5], 1e-3));
+        ann.remap_frames(&old, &new);
+        match ann.geometry_mm.as_ref().unwrap() {
+            GeometryMm::Arrow { from, to } => {
+                assert!(near(*from, [0.0, 30.0, -5.0], 1e-3), "{from:?}");
+                assert!(near(*to, [-83.6, 22.0, 12.5], 1e-3), "{to:?}");
+            }
+            other => panic!("expected an arrow, got {other:?}"),
+        }
+        match &ann.kind {
+            MarkupKind::Arrow3D { end, .. } => assert!(near(new.to_mm(*end), [-83.6, 22.0, 12.5], 1e-3)),
+            _ => unreachable!(),
+        }
+        // Two marks that carry both normalised and mm positions give the frame back.
+        let solved = MeshFrame::solve_from_pairs(&[
+            (old.from_mm([60.0, 40.0, 13.0]), [60.0, 40.0, 13.0]),
+            (old.from_mm([-58.0, 12.0, 18.5]), [-58.0, 12.0, 18.5]),
+        ])
+        .unwrap();
+        assert!((solved.scale - old.scale).abs() < 1e-6 && near(solved.center_mm, old.center_mm, 1e-2));
+        assert!(MeshFrame::solve_from_pairs(&[([0.0; 3], [1.0; 3])]).is_none());
+    }
+
+    #[test]
+    fn resolved_marks_are_burned_in_dimmed_or_left_out() {
+        let mesh = LoadedMesh::unit_cube_for_test();
+        let proj = CameraProjection::from_camera(CameraState::default(), 4.0 / 3.0);
+        let mut mark = build_circle_from_mm(
+            &mesh,
+            [0.0, 0.0, 10.0],
+            4.0,
+            Some([0.0, 0.0, 1.0]),
+            MarkupColor::Green,
+            String::new(),
+            "user".to_string(),
+        );
+        let bg = Rgba([28, 33, 41, 255]);
+        // Pixels in the mark's own full-strength green (the badge number stays white).
+        let strong = |img: &RgbaImage| {
+            img.pixels().filter(|p| p[1] > 170 && p[0] < 90 && p[2] < 130).count()
+        };
+        let mut open = RgbaImage::from_pixel(400, 300, bg);
+        composite_overlays(&mut open, &[mark.clone()], &[], &proj, false);
+        mark.resolved = true;
+        let mut dimmed = RgbaImage::from_pixel(400, 300, bg);
+        composite_overlays(&mut dimmed, &[mark.clone()], &[], &proj, false);
+        let mut hidden = RgbaImage::from_pixel(400, 300, bg);
+        composite_overlays(&mut hidden, &[mark], &[], &proj, true);
+        assert!(strong(&open) > 50, "open mark at full strength");
+        assert_eq!(strong(&dimmed), 0, "a resolved mark must not be at full strength");
+        assert!(
+            dimmed.pixels().filter(|p| p[1] > 70 && p[1] < 150 && p[0] < 60).count() > 50,
+            "a resolved mark is still drawn, dimmed"
+        );
+        assert!(hidden.pixels().all(|p| *p == bg), "hidden resolved mark leaves no pixels");
+    }
 
     #[test]
     fn annotations_3d_ruler_and_ai_mm_placement() {
@@ -1609,7 +2181,7 @@ mod tests {
         assert!(lbl.contains("20.00 mm") && lbl.contains("0.787\""));
 
         let mut img = RgbaImage::from_pixel(400, 300, Rgba([28, 33, 41, 255]));
-        composite_overlays(&mut img, &[ell], &[ruler], &proj1);
+        composite_overlays(&mut img, &[ell], &[ruler], &proj1, false);
         let has_green = img.pixels().any(|p| p[1] > 170 && p[0] < 90 && p[2] < 130);
         let has_yellow = img.pixels().any(|p| p[0] > 220 && p[1] > 180 && p[2] < 70);
         assert!(has_green, "expected green 3D ellipse pixels");

@@ -1,4 +1,5 @@
 mod app;
+mod headless;
 mod ipc;
 mod manifest;
 mod markup;
@@ -11,16 +12,30 @@ use std::path::PathBuf;
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
-    if args.iter().any(|a| a == "--help" || a == "-h")
-        && args.first().map(|s| s.as_str()) != Some("ctl")
-    {
+    let first = args.first().map(|s| s.as_str());
+    let headless_cmd = matches!(first, Some("fixes" | "resolve" | "reply"));
+
+    if args.iter().any(|a| a == "--help" || a == "-h") && first != Some("ctl") && !headless_cmd {
         println!(
             "part-reviewer — Interactive 3D STL part reviewer (egui + OpenGL), CLI remote & MCP bridge\n\n\
              USAGE:\n  \
                part-reviewer [MODEL_OR_STL_DIR]          Launch 3D GUI reviewer\n  \
                part-reviewer ctl <command> [args...]     Drive a running GUI (camera, slice, 3D marks, ruler, agenda, capture)\n  \
-               part-reviewer --mcp [MODEL_OR_STL_DIR]    Run stdio MCP JSON-RPC 2.0 server\n"
+               part-reviewer --mcp [MODEL_OR_STL_DIR]    Run stdio MCP JSON-RPC 2.0 server\n\n{}",
+            headless::usage()
         );
+        return Ok(());
+    }
+
+    // The fix loop without a window: read the reviewer's marks, close them, reply.
+    if headless_cmd {
+        match headless::run(first.unwrap_or(""), &args[1..]) {
+            Ok(out) => print!("{out}"),
+            Err(e) => {
+                eprintln!("part-reviewer {}: {e}", first.unwrap_or(""));
+                std::process::exit(1);
+            }
+        }
         return Ok(());
     }
 

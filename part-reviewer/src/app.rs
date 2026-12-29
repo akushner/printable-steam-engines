@@ -1,13 +1,13 @@
 use crate::ipc::{IpcRequest, IpcResponse, IpcServer};
 use crate::manifest::{
-    discover_model_folders, list_stl_files, next_snapshot_index, resolve_model_dirs, AgentNote,
-    CameraState, FocusCommand, PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
+    discover_model_folders, list_stl_files, next_snapshot_index, resolve_model_dirs, CameraState,
+    FocusCommand, PartReview, ReviewManifest, ReviewStatus, ViewBookmark,
 };
 use crate::markup::{
     apply_annotation_drag, build_arrow_3d, build_arrow_from_mm, build_circle_from_mm,
     build_ellipse_3d, build_freehand_3d, bump_mark_id_past, from_screen, hit_test_annotations,
     paint_annotation_egui, paint_measurement_egui, pick_surface_point, Annotation,
-    CameraProjection, DragHandle, MarkupColor, MarkupTool, Measurement3D,
+    CameraProjection, DragHandle, MarkupColor, MarkupTool, Measurement3D, MeshFrame,
 };
 use crate::mesh::LoadedMesh;
 use crate::renderer::{CaptureRequest, GlRenderer, RenderOptions, SliceAxis};
@@ -70,7 +70,13 @@ impl CameraAnim {
 struct PendingCaptureMeta {
     part_stem: String,
     label: String,
+    /// A label the reviewer (or an agent) actually gave, as opposed to "Annotated view N".
+    explicit_label: Option<String>,
     note: String,
+    /// The bookmark that already holds exactly this view, to be updated in place.
+    replace_idx: Option<usize>,
+    /// Frame of the mesh the view is captured on.
+    frame: Option<MeshFrame>,
     camera: CameraState,
     rel_path: String,
     full_path: PathBuf,
@@ -137,8 +143,17 @@ pub struct PartReviewerApp {
     bookmark_note: String,
     pending_bookmark_meta: Option<PendingCaptureMeta>,
 
+    /// Mark whose note box takes the keyboard next frame (set when a mark is drawn).
+    focus_note_id: Option<u64>,
+    /// Leave resolved marks out of the viewport and of captured screenshots.
+    hide_resolved: bool,
+
     status_toast: String,
     dirty_manifest: bool,
+    /// Signature of review-manifest.json as this window last read or wrote it; a
+    /// different one on disk means somebody else (an agent, the CLI) edited the file.
+    manifest_sig: Option<(SystemTime, u64)>,
+    last_manifest_poll: Instant,
     last_save: Instant,
     last_ipc_poll: Instant,
     last_cmd_ts: String,
@@ -289,8 +304,12 @@ impl PartReviewerApp {
             bookmark_label: String::new(),
             bookmark_note: String::new(),
             pending_bookmark_meta: None,
+            focus_note_id: None,
+            hide_resolved: false,
             status_toast: String::new(),
             dirty_manifest: false,
+            manifest_sig: None,
+            last_manifest_poll: Instant::now(),
             last_save: Instant::now(),
             last_ipc_poll: Instant::now(),
             last_cmd_ts: String::new(),
@@ -308,18 +327,43 @@ impl PartReviewerApp {
         self.stl_dir = stl_dir.clone();
         self.dir_input = model_dir.to_string_lossy().into_owned();
         self.part_list = list_stl_files(&stl_dir);
-        self.manifest = ReviewManifest::load_or_create(&model_dir, &stl_dir);
-        // Ensure mark ID generator stays strictly above any persisted IDs
-        for p in self.manifest.parts.values() {
-            for bm in &p.bookmarks {
-                for a in &bm.annotations {
-                    bump_mark_id_past(a.id);
-                }
-                for m in &bm.measurements {
-                    bump_mark_id_past(m.id);
-                }
+        let mut load_problem: Option<String> = None;
+        self.manifest = match ReviewManifest::load(&model_dir, &stl_dir) {
+            Ok(Some(m)) => m,
+            Ok(None) => ReviewManifest::new(&model_dir, &stl_dir),
+            Err(e) => {
+                // A manifest that cannot be read must not be lost to this window's next
+                // save: set it aside under another name and start a fresh review.
+                let path = ReviewManifest::manifest_path(&model_dir);
+                let aside = path.with_extension(format!(
+                    "unreadable-{}.json",
+                    Utc::now().format("%Y%m%d-%H%M%S")
+                ));
+                let kept = std::fs::copy(&path, &aside).is_ok();
+                load_problem = Some(if kept {
+                    format!("{e}; kept a copy as {}", aside.display())
+                } else {
+                    e
+                });
+                ReviewManifest::new(&model_dir, &stl_dir)
+            }
+        };
+        self.manifest_sig = file_sig(&ReviewManifest::manifest_path(&model_dir));
+        self.dirty_manifest = false;
+        // Views saved twice by an earlier build (same camera, same marks) collapse into
+        // one; the copies' screenshots go with them unless something still shows them.
+        let before: usize = self.manifest.parts.values().map(|p| p.bookmarks.len()).sum();
+        let orphans = self.manifest.dedupe_bookmarks();
+        let after: usize = self.manifest.parts.values().map(|p| p.bookmarks.len()).sum();
+        for shot in &orphans {
+            if shot.starts_with("review/snapshots/") {
+                let _ = std::fs::remove_file(model_dir.join(shot));
             }
         }
+        if after != before {
+            self.dirty_manifest = true;
+        }
+        self.bump_mark_ids();
         for (stem, path) in &self.part_list {
             self.manifest
                 .parts
@@ -346,12 +390,187 @@ impl PartReviewerApp {
             .as_ref()
             .map(|s| format!(" (IPC :{})", s.port))
             .unwrap_or_default();
+        let dedupe_note = if before != after {
+            format!("; merged {} duplicate saved view(s)", before - after)
+        } else {
+            String::new()
+        };
         self.status_toast = format!(
-            "Loaded {} STL parts from {}{}",
+            "Loaded {} STL parts from {}{}{}",
             self.part_list.len(),
             stl_dir.display(),
-            ipc_note
+            ipc_note,
+            dedupe_note
         );
+        if let Some(problem) = load_problem {
+            self.status_toast = format!("Could not read the saved review ({problem})");
+        }
+    }
+
+    /// Keep the mark id generator strictly above every id saved in the manifest.
+    fn bump_mark_ids(&self) {
+        for p in self.manifest.parts.values() {
+            for bm in &p.bookmarks {
+                for a in &bm.annotations {
+                    bump_mark_id_past(a.id);
+                }
+                for m in &bm.measurements {
+                    bump_mark_id_past(m.id);
+                }
+            }
+        }
+    }
+
+    fn selected_stem(&self) -> Option<String> {
+        self.part_list.get(self.selected_idx).map(|(s, _)| s.clone())
+    }
+
+    /// Is the view on screen (camera, marks, rulers) already saved as a bookmark of the
+    /// selected part? Then capturing again only refreshes that bookmark's screenshot.
+    fn saved_view_index(&self) -> Option<usize> {
+        let stem = self.selected_stem()?;
+        let entry = self.manifest.parts.get(&stem)?;
+        entry.bookmarks.iter().position(|b| {
+            b.same_view(&self.camera, &self.active_annotations, &self.active_measurements)
+        })
+    }
+
+    /// Pick up edits somebody else made to review-manifest.json (an agent resolving
+    /// marks or replying through the CLI or MCP while this window is open), so they
+    /// show up here and this window's next save cannot overwrite them.
+    ///
+    /// With nothing unsaved here the file simply replaces what is in memory. With
+    /// unsaved changes the file still wins, except for the selected part (and any part
+    /// changed here after the file last changed it), where the status, notes and saved
+    /// views being edited are kept, the agent replies of both are joined, and a mark
+    /// resolved in either stays resolved.
+    fn sync_external_manifest(&mut self) -> bool {
+        if self.model_dir.as_os_str().is_empty() {
+            return false;
+        }
+        let sig = file_sig(&ReviewManifest::manifest_path(&self.model_dir));
+        if sig.is_none() || sig == self.manifest_sig {
+            return false;
+        }
+        // A file that cannot be read yet (still being written) is tried again next poll.
+        let Ok(Some(mut merged)) = ReviewManifest::load(&self.model_dir, &self.stl_dir) else {
+            return false;
+        };
+        let cur = self.selected_stem();
+        if self.dirty_manifest {
+            // Unsaved edits here survive for the parts they were made on: the selected
+            // part, and any part changed here more recently than the file changed it.
+            let newer = |a: &str, b: &str| {
+                match (
+                    chrono::DateTime::parse_from_rfc3339(a),
+                    chrono::DateTime::parse_from_rfc3339(b),
+                ) {
+                    (Ok(x), Ok(y)) => x > y,
+                    _ => a > b,
+                }
+            };
+            let local_names: Vec<String> = self.manifest.parts.keys().cloned().collect();
+            for name in local_names {
+                let Some(local) = self.manifest.parts.get(&name) else {
+                    continue;
+                };
+                let keep_local = match merged.parts.get(&name) {
+                    Some(disk) => {
+                        cur.as_deref() == Some(name.as_str())
+                            || newer(&local.updated_at, &disk.updated_at)
+                    }
+                    None => true,
+                };
+                if !keep_local {
+                    continue;
+                }
+                let mut keep = local.clone();
+                if let Some(disk) = merged.parts.remove(&name) {
+                    for n in &disk.agent_notes {
+                        if !keep.agent_notes.contains(n) {
+                            keep.agent_notes.push(n.clone());
+                        }
+                    }
+                    keep.agent_notes.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+                    for bm in &mut keep.bookmarks {
+                        for a in &mut bm.annotations {
+                            let on_disk = disk
+                                .bookmarks
+                                .iter()
+                                .flat_map(|b| b.annotations.iter())
+                                .find(|x| x.id == a.id);
+                            if let Some(d) = on_disk {
+                                a.resolved |= d.resolved;
+                                if a.resolution.is_none() {
+                                    a.resolution = d.resolution.clone();
+                                }
+                            }
+                        }
+                    }
+                }
+                merged.parts.insert(name, keep);
+            }
+        }
+        for (stem, path) in &self.part_list {
+            merged.parts.entry(stem.clone()).or_insert_with(|| PartReview {
+                part_name: stem.clone(),
+                stl_path: path.to_string_lossy().into_owned(),
+                ..Default::default()
+            });
+        }
+        if let (Some(name), Some(mesh)) = (&cur, &self.current_mesh) {
+            if let Some(entry) = merged.parts.get_mut(name) {
+                entry.bbox_mm = mesh.bbox_mm;
+                entry.bbox_min_mm = Some(mesh.bbox_bounds_mm().0);
+                entry.triangles = mesh.triangles;
+            }
+        }
+        self.manifest = merged;
+        self.bump_mark_ids();
+        // Marks on screen follow their saved copies (resolved by an agent, say). Marks
+        // being edited here only ever gain a resolution, never lose the edit.
+        if let Some(entry) = cur.as_ref().and_then(|n| self.manifest.parts.get(n)) {
+            for a in &mut self.active_annotations {
+                let saved = entry
+                    .bookmarks
+                    .iter()
+                    .rev()
+                    .flat_map(|b| b.annotations.iter())
+                    .find(|x| x.id == a.id);
+                if let Some(sv) = saved {
+                    if self.annotations_unsaved {
+                        a.resolved |= sv.resolved;
+                        if a.resolution.is_none() {
+                            a.resolution = sv.resolution.clone();
+                        }
+                    } else {
+                        a.resolved = sv.resolved;
+                        a.resolution = sv.resolution.clone();
+                        a.note = sv.note.clone();
+                        a.color = sv.color;
+                    }
+                }
+            }
+        }
+        self.agenda_idx = if self.manifest.agenda.is_empty() {
+            None
+        } else {
+            Some(self.agenda_idx.unwrap_or(0).min(self.manifest.agenda.len() - 1))
+        };
+        self.manifest_sig = sig;
+        self.status_toast = format!(
+            "Review manifest reloaded (external edit) ({})",
+            chrono::Local::now().format("%H:%M:%S")
+        );
+        true
+    }
+
+    fn poll_manifest_external(&mut self) {
+        if self.last_manifest_poll.elapsed() < Duration::from_millis(500) {
+            return;
+        }
+        self.last_manifest_poll = Instant::now();
+        self.sync_external_manifest();
     }
 
     fn clear_active_overlays(&mut self) {
@@ -581,9 +800,12 @@ impl PartReviewerApp {
         if !self.dirty_manifest || self.model_dir.as_os_str().is_empty() {
             return;
         }
+        // Never write over an edit made outside this window: fold it in first.
+        self.sync_external_manifest();
         match self.manifest.save(&self.model_dir) {
             Ok(()) => {
                 self.dirty_manifest = false;
+                self.manifest_sig = file_sig(&ReviewManifest::manifest_path(&self.model_dir));
                 self.last_save = Instant::now();
                 self.status_toast = format!(
                     "Saved review-manifest.json & REVIEW.md ({})",
@@ -633,7 +855,10 @@ impl PartReviewerApp {
                 "ghost_prev": self.show_ghost_prev,
                 "has_prev_mesh": self.prev_mesh.is_some(),
                 "hot_reload_count": self.hot_reload_count,
+                "hide_resolved": self.hide_resolved,
             },
+            // Is the view on screen (camera, marks, rulers) already a saved bookmark?
+            "view_saved": self.saved_view_index().is_some(),
             "annotations": self.active_annotations,
             "measurements": self.active_measurements,
             "agenda_index": self.agenda_idx,
@@ -760,6 +985,7 @@ impl PartReviewerApp {
                 ortho,
                 overhangs,
                 ghost_prev,
+                hide_resolved,
             } => {
                 if let Some(w) = wireframe {
                     self.wireframe = w;
@@ -776,7 +1002,11 @@ impl PartReviewerApp {
                 if let Some(gp) = ghost_prev {
                     self.show_ghost_prev = gp;
                 }
+                if let Some(hr) = hide_resolved {
+                    self.hide_resolved = hr;
+                }
                 let _ = reply.send(IpcResponse::ok(json!({
+                    "hide_resolved": self.hide_resolved,
                     "wireframe": self.wireframe,
                     "grid": self.show_grid,
                     "ortho": self.camera.ortho,
@@ -974,6 +1204,7 @@ impl PartReviewerApp {
                 status,
                 note,
                 agent_reply,
+                author,
             } => {
                 let target_stem = part_name.or_else(|| {
                     self.part_list
@@ -984,26 +1215,74 @@ impl PartReviewerApp {
                     let _ = reply.send(IpcResponse::err("no part selected"));
                     return;
                 };
-                if let Some(entry) = self.manifest.parts.get_mut(&stem) {
+                if !self.manifest.parts.contains_key(&stem) {
+                    let _ = reply.send(IpcResponse::err(format!("part '{stem}' not found")));
+                    return;
+                }
+                if let Some(r) = agent_reply {
+                    let _ = self.manifest.add_agent_reply(
+                        &stem,
+                        &r,
+                        author.as_deref(),
+                        note.as_deref(),
+                        status,
+                    );
+                } else if let Some(entry) = self.manifest.parts.get_mut(&stem) {
                     if let Some(st) = status {
                         entry.status = st;
                     }
                     if let Some(n) = note {
                         entry.notes = n;
                     }
-                    if let Some(r) = agent_reply {
-                        entry.agent_notes.push(AgentNote {
-                            author: "Antigravity".to_string(),
-                            message: r,
-                            created_at: Utc::now().to_rfc3339(),
-                        });
-                    }
                     entry.updated_at = Utc::now().to_rfc3339();
-                    self.dirty_manifest = true;
-                    self.save_if_dirty();
-                    let _ = reply.send(IpcResponse::ok(json!({ "part_name": stem })));
-                } else {
-                    let _ = reply.send(IpcResponse::err(format!("part '{stem}' not found")));
+                }
+                self.dirty_manifest = true;
+                self.save_if_dirty();
+                let _ = reply.send(IpcResponse::ok(json!({ "part_name": stem })));
+            }
+            IpcRequest::ShowView {
+                part_name,
+                index,
+                label,
+            } => {
+                if let Some(name) = &part_name {
+                    if !self.select_part_by_name_immediate(name) {
+                        let _ = reply.send(IpcResponse::err(format!("part '{name}' not found")));
+                        return;
+                    }
+                }
+                let Some(stem) = self.selected_stem() else {
+                    let _ = reply.send(IpcResponse::err("no part selected"));
+                    return;
+                };
+                let views = self
+                    .manifest
+                    .parts
+                    .get(&stem)
+                    .map(|p| p.bookmarks.as_slice())
+                    .unwrap_or(&[]);
+                let idx = match (index, &label) {
+                    (Some(i), _) => Some(i).filter(|i| *i < views.len()),
+                    (None, Some(l)) => views.iter().position(|b| &b.label == l),
+                    (None, None) => views.len().checked_sub(1),
+                };
+                match idx {
+                    Some(i) => {
+                        self.restore_bookmark(&stem, i);
+                        // An agent asking for a view wants it now, not mid-animation.
+                        if let Some(anim) = self.camera_anim.take() {
+                            self.camera = anim.to;
+                        }
+                        let _ = reply.send(IpcResponse::ok(self.live_state_json()));
+                    }
+                    None => {
+                        let labels: Vec<&str> = views.iter().map(|b| b.label.as_str()).collect();
+                        let _ = reply.send(IpcResponse::err(format!(
+                            "no such saved view on '{stem}' (it has {}: {})",
+                            labels.len(),
+                            labels.join(", ")
+                        )));
+                    }
                 }
             }
             IpcRequest::ReloadPart => {
@@ -1063,6 +1342,51 @@ impl PartReviewerApp {
         }
     }
 
+    /// Show a saved view: its camera, marks and rulers. A view saved on an STL that has
+    /// since been rebuilt to another size is moved from the frame it was saved in to
+    /// the current mesh, so every mark stays on the same millimetre of the part.
+    fn restore_bookmark(&mut self, stem: &str, idx: usize) {
+        let Some(bm) = self
+            .manifest
+            .parts
+            .get(stem)
+            .and_then(|p| p.bookmarks.get(idx))
+            .cloned()
+        else {
+            return;
+        };
+        let mut cam = bm.camera;
+        let mut anns = bm.annotations;
+        let mut meas = bm.measurements;
+        let mut moved = false;
+        if let Some(mesh) = &self.current_mesh {
+            let now = MeshFrame::of(mesh);
+            if let Some(saved) = bm.frame.filter(|f| !f.same_as(&now)) {
+                for a in &mut anns {
+                    a.remap_frames(&saved, &now);
+                }
+                cam.pan = now.from_mm(saved.to_mm(cam.pan));
+                cam.distance = (cam.distance * now.scale / saved.scale.max(1e-9)).clamp(0.4, 12.0);
+                moved = true;
+            }
+            // Rulers carry their ends in mm, so they can always be placed exactly.
+            for m in &mut meas {
+                m.resync_to_mesh(mesh);
+            }
+        }
+        self.set_camera_target(cam, false);
+        self.active_annotations = anns;
+        self.active_measurements = meas;
+        self.selected_annotation = None;
+        self.annotations_unsaved = false;
+        if moved {
+            self.status_toast = format!(
+                "Showing '{}' re-placed in mm on the rebuilt STL (it was saved on a different size)",
+                bm.label
+            );
+        }
+    }
+
     fn step_part(&mut self, delta: isize) {
         if self.part_list.is_empty() {
             return;
@@ -1087,6 +1411,28 @@ impl PartReviewerApp {
             }
             return;
         };
+        // Marks saved by older builds get their mm anchor and geometry now, so every
+        // saved mark can be found in CAD without the STL it was drawn on.
+        let frame = self.current_mesh.as_ref().map(MeshFrame::of);
+        if let Some(f) = &frame {
+            for a in &mut self.active_annotations {
+                a.ensure_mm(f);
+            }
+        }
+        // A view that is already saved exactly as it is on screen is updated in place
+        // (same bookmark, same screenshot file): a second click must not add a copy.
+        let replace_idx = if save_bookmark && override_out.is_none() {
+            self.saved_view_index()
+        } else {
+            None
+        };
+        let replace_shot = replace_idx.and_then(|i| {
+            self.manifest
+                .parts
+                .get(&stem)
+                .and_then(|p| p.bookmarks.get(i))
+                .and_then(|b| b.screenshot.clone())
+        });
         // One past the highest snapshot index a surviving bookmark references, and
         // past any file already on disk: reusing a name would silently overwrite a
         // screenshot another bookmark still points at (seen after bookmark deletes).
@@ -1104,17 +1450,25 @@ impl PartReviewerApp {
             count += 1;
         }
         let has_marks = !self.active_annotations.is_empty() || !self.active_measurements.is_empty();
-        let label = override_label
+        let explicit_label = override_label
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| {
-                if !self.bookmark_label.trim().is_empty() {
-                    self.bookmark_label.trim().to_string()
-                } else if has_marks {
-                    format!("Annotated view {count}")
-                } else {
-                    format!("View {count}")
-                }
+            .or_else(|| {
+                Some(self.bookmark_label.trim().to_string()).filter(|s| !s.is_empty())
             });
+        let existing_label = replace_idx.and_then(|i| {
+            self.manifest
+                .parts
+                .get(&stem)
+                .and_then(|p| p.bookmarks.get(i))
+                .map(|b| b.label.clone())
+        });
+        let label = explicit_label.clone().or(existing_label).unwrap_or_else(|| {
+            if has_marks {
+                format!("Annotated view {count}")
+            } else {
+                format!("View {count}")
+            }
+        });
         let note = override_note.unwrap_or_else(|| self.bookmark_note.trim().to_string());
         let (rel, full) = if let Some(custom) = override_out {
             let rel_str = custom
@@ -1123,7 +1477,8 @@ impl PartReviewerApp {
                 .unwrap_or_else(|_| custom.to_string_lossy().into_owned());
             (rel_str, custom)
         } else {
-            let rel_str = format!("review/snapshots/{stem}_{count:02}.png");
+            let rel_str =
+                replace_shot.unwrap_or_else(|| format!("review/snapshots/{stem}_{count:02}.png"));
             let full_p = self.model_dir.join(&rel_str);
             (rel_str, full_p)
         };
@@ -1135,13 +1490,17 @@ impl PartReviewerApp {
                     path: full.clone(),
                     annotations: annotations.clone(),
                     measurements: measurements.clone(),
+                    hide_resolved: self.hide_resolved,
                 });
             }
         }
         self.pending_bookmark_meta = Some(PendingCaptureMeta {
             part_stem: stem,
             label,
+            explicit_label,
             note,
+            replace_idx,
+            frame,
             camera: self.camera,
             rel_path: rel,
             full_path: full,
@@ -1165,9 +1524,25 @@ impl PartReviewerApp {
             if let Some(meta) = self.pending_bookmark_meta.take() {
                 let mark_count = meta.annotations.len();
                 let ruler_count = meta.measurements.len();
+                // Still the same bookmark it was when the capture was asked for?
+                let replace_idx = meta.replace_idx.filter(|&i| {
+                    meta.save_bookmark
+                        && self
+                            .manifest
+                            .parts
+                            .get(&meta.part_stem)
+                            .and_then(|p| p.bookmarks.get(i))
+                            .map(|b| b.same_view(&meta.camera, &meta.annotations, &meta.measurements))
+                            .unwrap_or(false)
+                });
                 let (shot, ipc_res) = match res {
                     Ok(_) => {
-                        self.status_toast = if mark_count + ruler_count > 0 {
+                        self.status_toast = if replace_idx.is_some() {
+                            format!(
+                                "This view was already saved: refreshed its screenshot -> {}",
+                                meta.rel_path
+                            )
+                        } else if mark_count + ruler_count > 0 {
                             format!(
                                 "Saved annotated view ({mark_count} mark{}, {ruler_count} ruler{}) -> {}",
                                 if mark_count == 1 { "" } else { "s" },
@@ -1186,6 +1561,7 @@ impl PartReviewerApp {
                                 "path": meta.full_path,
                                 "annotations": meta.annotations.len(),
                                 "measurements": meta.measurements.len(),
+                                "updated_existing_bookmark": replace_idx.is_some(),
                             })),
                         )
                     }
@@ -1196,15 +1572,37 @@ impl PartReviewerApp {
                 };
                 if meta.save_bookmark {
                     if let Some(entry) = self.manifest.parts.get_mut(&meta.part_stem) {
-                        entry.bookmarks.push(ViewBookmark {
-                            label: meta.label,
-                            note: meta.note,
-                            camera: meta.camera,
-                            screenshot: shot,
-                            annotations: meta.annotations,
-                            measurements: meta.measurements,
-                            created_at: Utc::now().to_rfc3339(),
-                        });
+                        if let Some(bm) = replace_idx.and_then(|i| entry.bookmarks.get_mut(i)) {
+                            if let Some(l) = meta.explicit_label {
+                                bm.label = l;
+                            }
+                            if !meta.note.is_empty() {
+                                bm.note = meta.note;
+                            }
+                            if shot.is_some() {
+                                bm.screenshot = shot;
+                            }
+                            bm.frame = bm.frame.or(meta.frame);
+                            for (saved, fresh) in bm.annotations.iter_mut().zip(meta.annotations) {
+                                if saved.geometry_mm.is_none() {
+                                    saved.geometry_mm = fresh.geometry_mm;
+                                }
+                                if saved.anchor_mm.is_none() {
+                                    saved.anchor_mm = fresh.anchor_mm;
+                                }
+                            }
+                        } else {
+                            entry.bookmarks.push(ViewBookmark {
+                                label: meta.label,
+                                note: meta.note,
+                                camera: meta.camera,
+                                screenshot: shot,
+                                annotations: meta.annotations,
+                                measurements: meta.measurements,
+                                created_at: Utc::now().to_rfc3339(),
+                                frame: meta.frame,
+                            });
+                        }
                         entry.updated_at = Utc::now().to_rfc3339();
                         self.dirty_manifest = true;
                         self.annotations_unsaved = false;
@@ -1297,6 +1695,7 @@ impl eframe::App for PartReviewerApp {
         // Finish previous frame's capture BEFORE processing new IPC commands & STL hot-reloads
         self.finish_pending_capture();
         self.poll_stl_hot_reload();
+        self.poll_manifest_external();
         self.poll_ipc();
 
         // Advance smooth camera animation if active
@@ -1383,6 +1782,9 @@ impl eframe::App for PartReviewerApp {
                 }
             });
         }
+
+        // Is the view on screen already a saved bookmark (same camera, marks, rulers)?
+        let already_saved = self.pending_bookmark_meta.is_none() && self.saved_view_index().is_some();
 
         // === TOP TOOLBAR ===
         egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
@@ -1570,18 +1972,25 @@ impl eframe::App for PartReviewerApp {
                 }
                 if has_any {
                     let total_overlays = self.active_annotations.len() + self.active_measurements.len();
-                    let save_fill = egui::Color32::from_rgb(34, 139, 76);
-                    let save_btn = egui::Button::new(
-                        egui::RichText::new(format!("Save Annotated View ({total_overlays})"))
-                            .color(egui::Color32::WHITE)
-                            .strong(),
-                    )
-                    .fill(save_fill);
-                    if ui
-                        .add(save_btn)
-                        .on_hover_text("Save screenshot with 3D marks & rulers burned in + add to REVIEW.md")
-                        .clicked()
-                    {
+                    // Green while there is something new to save; plain once this exact
+                    // view is in the manifest, so a second click is clearly a re-capture.
+                    let (save_btn, tip) = if already_saved {
+                        (
+                            egui::Button::new("Saved ✔ (re-capture)"),
+                            "This view and its marks are already saved. Click to take its screenshot again (no second copy is added).",
+                        )
+                    } else {
+                        (
+                            egui::Button::new(
+                                egui::RichText::new(format!("Save Annotated View ({total_overlays})"))
+                                    .color(egui::Color32::WHITE)
+                                    .strong(),
+                            )
+                            .fill(egui::Color32::from_rgb(34, 139, 76)),
+                            "Save screenshot with 3D marks & rulers burned in + add to REVIEW.md",
+                        )
+                    };
+                    if ui.add(save_btn).on_hover_text(tip).clicked() {
                         self.trigger_bookmark_capture(None, None, None, None, true, None);
                     }
                 }
@@ -1738,6 +2147,7 @@ impl eframe::App for PartReviewerApp {
                             .map(|p| !p.notes.trim().is_empty())
                             .unwrap_or(false);
                         let bm_count = part_entry.map(|p| p.bookmarks.len()).unwrap_or(0);
+                        let open_marks = part_entry.map(|p| p.open_mark_count()).unwrap_or(0);
                         let (badge, col) = part_status_badge(st, dark_mode);
                         let mut label = format!("{badge} {stem}");
                         if has_notes {
@@ -1745,6 +2155,10 @@ impl eframe::App for PartReviewerApp {
                         }
                         if bm_count > 0 {
                             label.push_str(&format!(" [{bm_count}]"));
+                        }
+                        if open_marks > 0 {
+                            // Marks still waiting for a fix (each id counted once).
+                            label.push_str(&format!(" · {open_marks} open"));
                         }
                         let selected = idx == self.selected_idx;
                         let rich = egui::RichText::new(label).color(if selected {
@@ -1855,12 +2269,18 @@ impl eframe::App for PartReviewerApp {
                             };
                             ui.colored_label(badge_col, "(unsaved)");
                         }
+                        ui.checkbox(&mut self.hide_resolved, "Hide resolved")
+                            .on_hover_text("Leave resolved marks out of the 3D view and of captured screenshots");
                     });
                     let mut remove_mark: Option<usize> = None;
                     let mut select_mark: Option<usize> = None;
+                    let mut focus_given = false;
+                    let focus_note_id = self.focus_note_id;
+                    // The note gets a full-width line of its own, so it can be read whole.
+                    let note_w = (row_w - 28.0).clamp(140.0, 480.0);
                     egui::ScrollArea::vertical()
                         .id_salt("active_markup_scroll")
-                        .max_height(135.0)
+                        .max_height(280.0)
                         .show(ui, |ui| {
                             for (i, ann) in self.active_annotations.iter_mut().enumerate() {
                                 let is_sel = self.selected_annotation == Some(i);
@@ -1875,10 +2295,10 @@ impl eframe::App for PartReviewerApp {
                                             .strong()
                                             .small(),
                                     )
-                                    .fill(ann.color.color32());
+                                    .fill(ann.color.color32_alpha(if ann.resolved { 120 } else { 255 }));
                                     if ui
                                         .add(tag_btn)
-                                        .on_hover_text("Click to select & move in 3D (right-click to cycle color)")
+                                        .on_hover_text("Click to select & move in 3D")
                                         .clicked()
                                     {
                                         select_mark = Some(i);
@@ -1887,31 +2307,72 @@ impl eframe::App for PartReviewerApp {
                                         ann.color = ann.color.next();
                                         self.annotations_unsaved = true;
                                     }
-                                    if ui.checkbox(&mut ann.resolved, "").on_hover_text("Mark resolved").changed() {
+                                    if ui
+                                        .checkbox(&mut ann.resolved, "Resolved")
+                                        .on_hover_text("Mark resolved (drawn dimmed)")
+                                        .changed()
+                                    {
+                                        if !ann.resolved {
+                                            ann.resolution = None;
+                                        }
                                         self.annotations_unsaved = true;
                                     }
                                     if ui.small_button("X").on_hover_text("Delete this mark").clicked() {
                                         remove_mark = Some(i);
                                     }
-                                    let note_w = (row_w - 165.0).clamp(95.0, 290.0);
-                                    let resp = ui.add(
-                                        egui::TextEdit::singleline(&mut ann.note)
-                                            .desired_width(note_w)
-                                            .hint_text(format!(
-                                                "{} {} note...",
-                                                ann.color.name(),
-                                                ann.kind.shape_name()
-                                            )),
-                                    );
-                                    if resp.changed() {
-                                        self.annotations_unsaved = true;
-                                    }
                                     if is_sel {
                                         ui.small("◀");
                                     }
                                 });
+                                let resp = ui.add(
+                                    egui::TextEdit::multiline(&mut ann.note)
+                                        .id_salt(("mark_note", ann.id))
+                                        .desired_rows(1)
+                                        .desired_width(note_w)
+                                        // Enter finishes the note; Shift+Enter adds a line.
+                                        .return_key(Some(egui::KeyboardShortcut::new(
+                                            egui::Modifiers::SHIFT,
+                                            egui::Key::Enter,
+                                        )))
+                                        .hint_text(format!(
+                                            "{} {} note... (Enter when done)",
+                                            ann.color.name(),
+                                            ann.kind.shape_name()
+                                        )),
+                                );
+                                if resp.changed() {
+                                    self.annotations_unsaved = true;
+                                }
+                                if focus_note_id == Some(ann.id) {
+                                    // Just drawn: type its note straight away.
+                                    resp.request_focus();
+                                    resp.scroll_to_me(Some(egui::Align::Center));
+                                    focus_given = true;
+                                } else if resp.has_focus()
+                                    && ui.input(|inp| {
+                                        inp.key_pressed(egui::Key::Enter) && !inp.modifiers.shift
+                                    })
+                                {
+                                    resp.surrender_focus();
+                                }
+                                if ann.resolved {
+                                    let how = ann
+                                        .resolution
+                                        .as_deref()
+                                        .filter(|r| !r.trim().is_empty())
+                                        .map(|r| format!("[RESOLVED] {}", r.trim()))
+                                        .unwrap_or_else(|| "[RESOLVED]".to_string());
+                                    ui.add(
+                                        egui::Label::new(egui::RichText::new(how).small().weak())
+                                            .wrap(),
+                                    );
+                                }
+                                ui.add_space(3.0);
                             }
                         });
+                    if focus_given || focus_note_id.is_some() {
+                        self.focus_note_id = None;
+                    }
                     if let Some(si) = select_mark {
                         self.selected_annotation = Some(si);
                         self.markup_tool = MarkupTool::Select;
@@ -1984,7 +2445,13 @@ impl eframe::App for PartReviewerApp {
                         if self.active_measurements.len() == 1 { "" } else { "s" },
                     )
                 };
-                let cap_clicked = if !has_overlays {
+                let cap_clicked = if already_saved {
+                    ui.button("Saved ✔ (re-capture this view)")
+                        .on_hover_text(
+                            "This view is already saved. Click to take its screenshot again; a label or note typed above is applied to it. No second copy is added.",
+                        )
+                        .clicked()
+                } else if !has_overlays {
                     ui.button(cap_btn_lbl).clicked()
                 } else {
                     let fill = egui::Color32::from_rgb(34, 139, 76);
@@ -2003,8 +2470,7 @@ impl eframe::App for PartReviewerApp {
                 }
 
                 ui.separator();
-                let mut restore_bm: Option<(CameraState, Vec<Annotation>, Vec<Measurement3D>)> =
-                    None;
+                let mut restore_bm: Option<usize> = None;
                 let mut delete_bm: Option<usize> = None;
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     if let Some(entry) = self.manifest.parts.get(&stem) {
@@ -2012,23 +2478,46 @@ impl eframe::App for PartReviewerApp {
                             ui.strong(format!("Saved Views ({})", entry.bookmarks.len()));
                             for (i, bm) in entry.bookmarks.iter().enumerate() {
                                 ui.group(|ui| {
-                                    ui.horizontal(|ui| {
-                                        if ui.button(&bm.label).clicked() {
-                                            restore_bm = Some((
-                                                bm.camera,
-                                                bm.annotations.clone(),
-                                                bm.measurements.clone(),
-                                            ));
-                                        }
-                                        if !bm.annotations.is_empty() || !bm.measurements.is_empty()
+                                    ui.horizontal_wrapped(|ui| {
+                                        if ui
+                                            .button(&bm.label)
+                                            .on_hover_text("Show this view and its marks")
+                                            .clicked()
                                         {
-                                            ui.small(format!(
-                                                "({}m, {}r)",
-                                                bm.annotations.len(),
-                                                bm.measurements.len()
+                                            restore_bm = Some(i);
+                                        }
+                                        let open = bm.annotations.iter().filter(|a| !a.resolved).count();
+                                        let done = bm.annotations.len() - open;
+                                        let mut counts: Vec<String> = Vec::new();
+                                        if open > 0 {
+                                            counts.push(format!("{open} open"));
+                                        }
+                                        if done > 0 {
+                                            counts.push(format!("{done} resolved"));
+                                        }
+                                        if !bm.measurements.is_empty() {
+                                            counts.push(format!(
+                                                "{} ruler{}",
+                                                bm.measurements.len(),
+                                                if bm.measurements.len() == 1 { "" } else { "s" }
                                             ));
                                         }
-                                        if ui.small_button("X").clicked() {
+                                        if !counts.is_empty() {
+                                            let col = if open > 0 {
+                                                MarkupColor::Orange.ui_text_color(dark_mode)
+                                            } else {
+                                                MarkupColor::Green.ui_text_color(dark_mode)
+                                            };
+                                            ui.colored_label(
+                                                col,
+                                                egui::RichText::new(counts.join(", ")).small(),
+                                            );
+                                        }
+                                        if ui
+                                            .small_button("X")
+                                            .on_hover_text("Delete this saved view and its screenshot")
+                                            .clicked()
+                                        {
                                             delete_bm = Some(i);
                                         }
                                     });
@@ -2037,32 +2526,34 @@ impl eframe::App for PartReviewerApp {
                                     }
                                     for (mi, ann) in bm.annotations.iter().enumerate() {
                                         let who = if ann.author == "ai" { "[AI] " } else { "" };
-                                        let summary = if ann.note.trim().is_empty() {
-                                            format!(
-                                                "#{} id={} {}{} {}{}",
-                                                mi + 1,
-                                                ann.id,
-                                                who,
-                                                ann.color.name(),
-                                                ann.kind.shape_name(),
-                                                if ann.resolved { " [RESOLVED]" } else { "" }
-                                            )
-                                        } else {
-                                            format!(
-                                                "#{} id={} {}{} {}: {}{}",
-                                                mi + 1,
-                                                ann.id,
-                                                who,
-                                                ann.color.name(),
-                                                ann.kind.shape_name(),
-                                                ann.note.trim(),
-                                                if ann.resolved { " [RESOLVED]" } else { "" }
-                                            )
-                                        };
-                                        ui.colored_label(
-                                            ann.color.ui_text_color(dark_mode),
-                                            egui::RichText::new(summary).small(),
+                                        let mut summary = format!(
+                                            "#{} id={} {}{} {}",
+                                            mi + 1,
+                                            ann.id,
+                                            who,
+                                            ann.color.name(),
+                                            ann.kind.shape_name(),
                                         );
+                                        if !ann.note.trim().is_empty() {
+                                            summary.push_str(": ");
+                                            summary.push_str(ann.note.trim());
+                                        }
+                                        if ann.resolved {
+                                            summary.push_str(" [RESOLVED]");
+                                            if let Some(r) =
+                                                ann.resolution.as_deref().filter(|r| !r.trim().is_empty())
+                                            {
+                                                summary.push(' ');
+                                                summary.push_str(r.trim());
+                                            }
+                                        }
+                                        let text = egui::RichText::new(summary).small();
+                                        let text = if ann.resolved {
+                                            text.weak()
+                                        } else {
+                                            text.color(ann.color.ui_text_color(dark_mode))
+                                        };
+                                        ui.add(egui::Label::new(text).wrap());
                                     }
                                     for m in &bm.measurements {
                                         ui.colored_label(
@@ -2083,23 +2574,30 @@ impl eframe::App for PartReviewerApp {
 
                         if !entry.agent_notes.is_empty() {
                             ui.add_space(6.0);
-                            ui.strong("Agent Replies");
-                            for an in &entry.agent_notes {
+                            ui.strong(format!("Agent Replies ({})", entry.agent_notes.len()));
+                            // Newest first: the reply to the marks just made is on top.
+                            for an in entry.agent_notes.iter().rev() {
                                 ui.group(|ui| {
-                                    ui.small(&an.author);
-                                    ui.label(&an.message);
+                                    let when = chrono::DateTime::parse_from_rfc3339(&an.created_at)
+                                        .map(|t| {
+                                            t.with_timezone(&chrono::Local)
+                                                .format("%Y-%m-%d %H:%M")
+                                                .to_string()
+                                        })
+                                        .unwrap_or_else(|_| an.created_at.clone());
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.label(egui::RichText::new(&an.author).strong().small());
+                                        ui.label(egui::RichText::new(when).small().weak());
+                                    });
+                                    ui.add(egui::Label::new(&an.message).wrap());
                                 });
                             }
                         }
                     }
                 });
 
-                if let Some((cam, anns, meas)) = restore_bm {
-                    self.set_camera_target(cam, false);
-                    self.active_annotations = anns;
-                    self.active_measurements = meas;
-                    self.selected_annotation = None;
-                    self.annotations_unsaved = false;
+                if let Some(i) = restore_bm {
+                    self.restore_bookmark(&stem, i);
                 }
                 if let Some(idx) = delete_bm {
                     let removed_shot = self
@@ -2109,6 +2607,7 @@ impl eframe::App for PartReviewerApp {
                         .and_then(|entry| {
                             if idx < entry.bookmarks.len() {
                                 self.dirty_manifest = true;
+                                entry.updated_at = Utc::now().to_rfc3339();
                                 entry.bookmarks.remove(idx).screenshot
                             } else {
                                 None
@@ -2118,11 +2617,7 @@ impl eframe::App for PartReviewerApp {
                     // references it, so deleted views do not leave orphan PNGs that
                     // later captures could be confused with.
                     if let Some(shot) = removed_shot {
-                        let still_used = self.manifest.parts.values().any(|p| {
-                            p.bookmarks
-                                .iter()
-                                .any(|b| b.screenshot.as_deref() == Some(shot.as_str()))
-                        });
+                        let still_used = self.manifest.screenshot_in_use(&shot);
                         if !still_used && shot.starts_with("review/snapshots/") {
                             let _ = std::fs::remove_file(self.model_dir.join(&shot));
                         }
@@ -2294,6 +2789,9 @@ impl eframe::App for PartReviewerApp {
                                 self.markup_color,
                                 self.markup_stroke,
                             ) {
+                                // The note box of the new mark takes the keyboard, so the
+                                // comment can be typed at once; Enter goes back to drawing.
+                                self.focus_note_id = Some(ann.id);
                                 self.active_annotations.push(ann);
                                 self.selected_annotation = Some(self.active_annotations.len() - 1);
                                 self.annotations_unsaved = true;
@@ -2366,6 +2864,9 @@ impl eframe::App for PartReviewerApp {
                 // Project 3D annotations & 3D rulers through the live camera
                 let cam_proj = CameraProjection::from_camera(self.camera, aspect);
                 for (i, ann) in self.active_annotations.iter().enumerate() {
+                    if ann.resolved && self.hide_resolved {
+                        continue;
+                    }
                     let is_sel = self.selected_annotation == Some(i)
                         && self.markup_tool == MarkupTool::Select;
                     paint_annotation_egui(

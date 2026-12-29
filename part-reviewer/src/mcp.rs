@@ -1,7 +1,7 @@
 use crate::ipc::{self, IpcRequest};
+use crate::headless::{fixes_json, open_model, refresh_bbox_from_stl};
 use crate::manifest::{
-    list_stl_files, resolve_model_dirs, AgentNote, AgendaItem, CameraState, FocusCommand,
-    PartReview, ReviewManifest,
+    resolve_model_dirs, AgendaItem, CameraState, FocusCommand, ReviewManifest, ReviewStatus,
 };
 use chrono::Utc;
 use serde_json::{json, Value};
@@ -135,7 +135,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "add_agent_reply",
-            "description": "Attach an AI agent engineering reply / fix plan onto a part in review-manifest.json. Optionally replace the part critique `notes` and set its review `status` (pending|approved|needs_fix|skipped) in the same save, so a fixed part can be handed back for re-review.",
+            "description": "Attach an AI agent engineering reply / fix plan onto a part in review-manifest.json. Optionally replace the part critique `notes` and set its review `status` (pending|approved|needs_fix|skipped) in the same save, so a fixed part can be handed back for re-review. `author` defaults to \"Agent\". A running GUI reloads the manifest by itself.",
             "inputSchema": {
                 "type": "object",
                 "required": ["part_name", "message"],
@@ -151,7 +151,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "list_open_fixes",
-            "description": "List saved review annotations flattened for fix extraction (persistent id, view badge index, author, color, shape, note, anchor in STL mm and relative to the STL bbox min, part status, bookmark and screenshot), without heavy freehand geometry. Defaults to unresolved marks only; this is the headless way to get a user's review marks with no GUI running.",
+            "description": "List saved review marks for fix extraction, one entry per mark id (a mark saved in several views is listed once, with every view in `views`): persistent id, author, color, shape, the reviewer's note, resolved state, and the drawn shape in real STL mm (`geometry_mm`: circle centre/radius/normal, arrow tail `from` and tip `to`, highlight extent and a short path) and in part-local mm relative to the STL bbox min (`geometry_rel_bbox_min_mm`). Defaults to unresolved marks only; this is the headless way to get a user's review marks with no GUI running (same as `part-reviewer fixes <dir> --json`).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -164,7 +164,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "update_saved_annotation",
-            "description": "Update a saved bookmark annotation by persistent id directly in review-manifest.json (note, color, resolved), with no GUI running. The manifest counterpart of the live-only update_annotation; use it to close marks from list_open_fixes after a fix is built.",
+            "description": "Update a saved bookmark annotation by persistent id directly in review-manifest.json, with no GUI needed (a running GUI reloads the file by itself). Use it to close marks from list_open_fixes after a fix is built: set `resolved: true` and say how it was fixed in `resolution`, which is kept apart from the reviewer's own `note`. `note` and `color` overwrite the mark's own note and color.",
             "inputSchema": {
                 "type": "object",
                 "required": ["id"],
@@ -173,7 +173,8 @@ fn tool_definitions() -> Value {
                     "id": { "type": "integer" },
                     "note": { "type": "string" },
                     "color": { "type": "string" },
-                    "resolved": { "type": "boolean" }
+                    "resolved": { "type": "boolean" },
+                    "resolution": { "type": "string" }
                 }
             }
         },
@@ -236,7 +237,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "set_display",
-            "description": "Toggle live display modes in the GUI (wireframe, grid, ortho, overhangs 45-deg heatmap, ghost_prev before/after diff).",
+            "description": "Toggle live display modes in the GUI (wireframe, grid, ortho, overhangs 45-deg heatmap, ghost_prev before/after diff, hide_resolved to leave resolved marks out of the view and of captured screenshots).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -245,7 +246,8 @@ fn tool_definitions() -> Value {
                     "grid": { "type": "boolean" },
                     "ortho": { "type": "boolean" },
                     "overhangs": { "type": "boolean" },
-                    "ghost_prev": { "type": "boolean" }
+                    "ghost_prev": { "type": "boolean" },
+                    "hide_resolved": { "type": "boolean" }
                 }
             }
         },
@@ -336,6 +338,19 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "show_saved_view",
+            "description": "Show a saved view of a part in the live GUI: its camera, marks and rulers, as clicking it in Saved Views does (by 0-based index or label; the last saved view when neither is given). A view saved on an STL that has since been rebuilt to another size is re-placed in real mm on the current mesh. Returns the live state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "model_dir": { "type": "string" },
+                    "part_name": { "type": "string" },
+                    "index": { "type": "integer" },
+                    "label": { "type": "string" }
+                }
+            }
+        },
+        {
             "name": "capture_view",
             "description": "Capture a live PNG screenshot of the GUI viewport (with 3D annotations and rulers burned in) and return its path.",
             "inputSchema": {
@@ -350,25 +365,6 @@ fn tool_definitions() -> Value {
             }
         }
     ])
-}
-
-/// Fill in STL bbox minima that older manifests never stored, so mark anchors
-/// can be mapped into a part-local frame. Best effort: a missing or unreadable
-/// STL leaves the stored value (possibly null) in place.
-fn fill_bbox_minima(manifest: &mut ReviewManifest, stl_dir: &Path) {
-    for (stem, path) in list_stl_files(stl_dir) {
-        if let Some(entry) = manifest.parts.get_mut(&stem) {
-            if let Ok(mesh) = crate::mesh::LoadedMesh::load_stl(&path) {
-                // Refresh the stored size too: it otherwise stays at whatever the
-                // GUI last saw, so headings keep quoting superseded dimensions
-                // after a headless rebuild.
-                entry.bbox_mm = mesh.bbox_mm;
-                if entry.bbox_min_mm.is_none() {
-                    entry.bbox_min_mm = Some(mesh.bbox_bounds_mm().0);
-                }
-            }
-        }
-    }
 }
 
 fn opt_vec3(args: &Value, key: &str) -> Result<Option<[f32; 3]>, String> {
@@ -447,6 +443,7 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 ortho: args.get("ortho").and_then(|v| v.as_bool()),
                 overhangs: args.get("overhangs").and_then(|v| v.as_bool()),
                 ghost_prev: args.get("ghost_prev").and_then(|v| v.as_bool()),
+                hide_resolved: args.get("hide_resolved").and_then(|v| v.as_bool()),
             };
             return call_live_ipc(model_dir_opt, &req);
         }
@@ -513,10 +510,10 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 Err(live_err) => {
                     // No GUI running: the agenda also lives in the manifest, so store
                     // it there instead of failing. A later GUI launch loads it back.
-                    let (model_dir, stl_dir) = resolved.ok_or_else(|| {
+                    let (dir, _) = resolved.ok_or_else(|| {
                         format!("{live_err}; and model_dir not provided for offline agenda save")
                     })?;
-                    let mut manifest = ReviewManifest::load_or_create(&model_dir, &stl_dir);
+                    let (model_dir, _, mut manifest) = open_model(&dir)?;
                     manifest.agenda = items;
                     manifest.save(&model_dir)?;
                     return Ok(json!({
@@ -533,6 +530,14 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 .and_then(|v| v.as_u64())
                 .ok_or_else(|| "index is required".to_string())? as usize;
             return call_live_ipc(model_dir_opt, &IpcRequest::GotoAgenda { index });
+        }
+        "show_saved_view" => {
+            let req = IpcRequest::ShowView {
+                part_name: args.get("part_name").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                index: args.get("index").and_then(|v| v.as_u64()).map(|n| n as usize),
+                label: args.get("label").and_then(|v| v.as_str()).map(|s| s.to_string()),
+            };
+            return call_live_ipc(model_dir_opt, &req);
         }
         "capture_view" => {
             let req = IpcRequest::CaptureView {
@@ -581,18 +586,12 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
         _ => {}
     }
 
-    // Manifest-backed tools
-    let (model_dir, stl_dir) = resolved.ok_or_else(|| {
+    // Manifest-backed tools. An unreadable manifest is an error here, never replaced
+    // by an empty one (a save would then wipe the review).
+    let (dir, _) = resolved.ok_or_else(|| {
         "model_dir is required (or pass a directory when launching --mcp)".to_string()
     })?;
-    let mut manifest = ReviewManifest::load_or_create(&model_dir, &stl_dir);
-    for (stem, path) in list_stl_files(&stl_dir) {
-        manifest.parts.entry(stem.clone()).or_insert_with(|| PartReview {
-            part_name: stem,
-            stl_path: path.to_string_lossy().into_owned(),
-            ..Default::default()
-        });
-    }
+    let (model_dir, stl_dir, mut manifest) = open_model(&dir)?;
 
     match name {
         "list_parts" => {
@@ -600,8 +599,7 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 .parts
                 .values()
                 .map(|p| {
-                    let anns: Vec<&crate::markup::Annotation> =
-                        p.bookmarks.iter().flat_map(|b| b.annotations.iter()).collect();
+                    let marks = manifest.open_annotations(Some(p.part_name.as_str()), None, false);
                     json!({
                         "part_name": p.part_name,
                         "status": p.status,
@@ -610,9 +608,9 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                         "has_notes": !p.notes.trim().is_empty(),
                         "bookmarks": p.bookmarks.len(),
                         "agent_notes": p.agent_notes.len(),
-                        "annotations": anns.len(),
-                        "unresolved_annotations": anns.iter().filter(|a| !a.resolved).count(),
-                        "unresolved_user_annotations": anns
+                        "annotations": marks.len(),
+                        "unresolved_annotations": marks.iter().filter(|a| !a.resolved).count(),
+                        "unresolved_user_annotations": marks
                             .iter()
                             .filter(|a| !a.resolved && a.author.eq_ignore_ascii_case("user"))
                             .count(),
@@ -622,22 +620,19 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
             Ok(json!({ "model_dir": model_dir, "count": rows.len(), "parts": rows }))
         }
         "list_open_fixes" => {
-            fill_bbox_minima(&mut manifest, &stl_dir);
+            // Read-only: only fetch a bbox minimum where a part has none yet.
+            refresh_bbox_from_stl(&mut manifest, &stl_dir, true);
             let only_unresolved = args
                 .get("only_unresolved")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(true);
-            let fixes = manifest.open_annotations(
+            Ok(fixes_json(
+                &manifest,
+                &model_dir,
                 args.get("part_name").and_then(|v| v.as_str()),
                 args.get("author").and_then(|v| v.as_str()),
                 only_unresolved,
-            );
-            Ok(json!({
-                "model_dir": model_dir,
-                "count": fixes.len(),
-                "only_unresolved": only_unresolved,
-                "fixes": fixes,
-            }))
+            ))
         }
         "update_saved_annotation" => {
             let id = args
@@ -651,13 +646,27 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 ),
                 None => None,
             };
-            fill_bbox_minima(&mut manifest, &stl_dir);
+            refresh_bbox_from_stl(&mut manifest, &stl_dir, false);
+            let resolved_arg = args.get("resolved").and_then(|v| v.as_bool());
             let matched = manifest.update_saved_annotation(
                 id,
                 args.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()),
                 color,
-                args.get("resolved").and_then(|v| v.as_bool()),
+                resolved_arg,
             )?;
+            if let Some(res) = args.get("resolution").and_then(|v| v.as_str()) {
+                let now_resolved = manifest
+                    .open_annotations(None, None, false)
+                    .iter()
+                    .find(|m| m.id == id)
+                    .map(|m| m.resolved)
+                    .unwrap_or(false);
+                manifest.set_saved_resolution(
+                    id,
+                    resolved_arg.unwrap_or(now_resolved),
+                    Some(res.to_string()),
+                )?;
+            }
             manifest.save(&model_dir)?;
             Ok(json!({ "ok": true, "id": id, "matched_bookmarks": matched }))
         }
@@ -672,7 +681,7 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 // flips its status, and those parts must not be filtered out.
                 let mut filtered = manifest.clone();
                 filtered.parts.retain(|_, p| {
-                    p.status == crate::manifest::ReviewStatus::NeedsFix
+                    p.status == ReviewStatus::NeedsFix
                         || p.bookmarks
                             .iter()
                             .flat_map(|b| b.annotations.iter())
@@ -703,29 +712,19 @@ fn handle_tool(name: &str, args: &Value, default_dir: Option<&Path>) -> Result<V
                 .get("message")
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| "message is required".to_string())?;
-            let author = args
-                .get("author")
-                .and_then(|v| v.as_str())
-                .unwrap_or("Antigravity");
-            let entry = manifest
-                .parts
-                .get_mut(part)
-                .ok_or_else(|| format!("part not found: {part}"))?;
-            if let Some(n) = args.get("notes").and_then(|v| v.as_str()) {
-                entry.notes = n.to_string();
-            }
-            if let Some(s) = args.get("status").and_then(|v| v.as_str()) {
-                entry.status = serde_json::from_value::<crate::manifest::ReviewStatus>(
-                    Value::String(s.to_string()),
-                )
-                .map_err(|_| format!("unknown status '{s}' (pending|approved|needs_fix|skipped)"))?;
-            }
-            entry.agent_notes.push(AgentNote {
-                author: author.to_string(),
-                message: msg.to_string(),
-                created_at: Utc::now().to_rfc3339(),
-            });
-            entry.updated_at = Utc::now().to_rfc3339();
+            let status = match args.get("status").and_then(|v| v.as_str()) {
+                Some(s) => Some(ReviewStatus::from_str_loose(s).ok_or_else(|| {
+                    format!("unknown status '{s}' (pending|approved|needs_fix|skipped)")
+                })?),
+                None => None,
+            };
+            manifest.add_agent_reply(
+                part,
+                msg,
+                args.get("author").and_then(|v| v.as_str()),
+                args.get("notes").and_then(|v| v.as_str()),
+                status,
+            )?;
             manifest.save(&model_dir)?;
             Ok(json!({ "ok": true, "part_name": part, "manifest_path": ReviewManifest::manifest_path(&model_dir) }))
         }

@@ -33,6 +33,8 @@ pub struct CaptureRequest {
     pub path: PathBuf,
     pub annotations: Vec<Annotation>,
     pub measurements: Vec<Measurement3D>,
+    /// Leave resolved marks out of the burned-in overlay (they keep their badge numbers).
+    pub hide_resolved: bool,
 }
 
 pub struct GlRenderer {
@@ -429,6 +431,7 @@ impl GlRenderer {
                     &req.annotations,
                     &req.measurements,
                     &cam_proj,
+                    req.hide_resolved,
                 );
                 self.last_capture_result = Some(res);
             }
@@ -462,6 +465,7 @@ unsafe fn capture_viewport_png(
     annotations: &[Annotation],
     measurements: &[Measurement3D],
     cam_proj: &CameraProjection,
+    hide_resolved: bool,
 ) -> Result<PathBuf, String> {
     let w = vw as usize;
     let h = vh as usize;
@@ -488,7 +492,7 @@ unsafe fn capture_viewport_png(
     }
     let mut img = image::RgbaImage::from_raw(vw as u32, vh as u32, flipped)
         .ok_or_else(|| "failed to build RGBA image".to_string())?;
-    composite_overlays(&mut img, annotations, measurements, cam_proj);
+    composite_overlays(&mut img, annotations, measurements, cam_proj, hide_resolved);
     img.save(path).map_err(|e| format!("save PNG: {e}"))?;
     Ok(path.clone())
 }

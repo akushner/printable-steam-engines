@@ -76,6 +76,9 @@ pub enum IpcRequest {
         overhangs: Option<bool>,
         #[serde(default)]
         ghost_prev: Option<bool>,
+        /// Leave resolved marks out of the viewport and of captured screenshots.
+        #[serde(default)]
+        hide_resolved: Option<bool>,
     },
     AddAnnotation {
         shape: String,
@@ -149,8 +152,22 @@ pub enum IpcRequest {
         note: Option<String>,
         #[serde(default)]
         agent_reply: Option<String>,
+        /// Who the reply is from (defaults to "Agent").
+        #[serde(default)]
+        author: Option<String>,
     },
     ReloadPart,
+    /// Show a saved view of a part (camera, marks, rulers), as clicking it does.
+    ShowView {
+        #[serde(default)]
+        part_name: Option<String>,
+        /// 0-based place in the part's saved views.
+        #[serde(default)]
+        index: Option<usize>,
+        /// Or the view's label.
+        #[serde(default)]
+        label: Option<String>,
+    },
 }
 
 fn default_true() -> bool {
@@ -356,7 +373,7 @@ pub fn ctl_usage() -> &'static str {
        focus <part> [--preset iso|top|bottom|underside|front|back|rear|left|right] [--ortho true|false] [--instant]\n  \
        camera [--preset ...] [--yaw F] [--pitch F] [--distance F] [--pan X,Y,Z] [--ortho true|false] [--look-at X,Y,Z] [--normal X,Y,Z] [--instant]\n  \
        slice [--axis off|x|y|z] [--pos F | --pos-mm F | --midpoint] [--flip true|false]\n  \
-       display [--wireframe true|false] [--grid true|false] [--ortho true|false] [--overhangs true|false] [--ghost-prev true|false]\n  \
+       display [--wireframe true|false] [--grid true|false] [--ortho true|false] [--overhangs true|false] [--ghost-prev true|false] [--hide-resolved true|false]\n  \
        annotate --shape circle|arrow --color red|green|blue|yellow|orange|magenta [--center X,Y,Z] [--radius MM] [--normal X,Y,Z] [--from X,Y,Z] [--to X,Y,Z] [--note TEXT]\n  \
        update-annotation --id ID [--note TEXT] [--color COLOR] [--resolved true|false]\n  \
        delete-annotation --id ID\n  \
@@ -366,7 +383,8 @@ pub fn ctl_usage() -> &'static str {
        agenda (--file agenda.json | --json '[...]') [--goto N]\n  \
        agenda-goto <N> | agenda-next | agenda-prev | agenda-clear\n  \
        capture [--label TEXT] [--note TEXT] [--out PATH.png] [--no-bookmark]\n  \
-       set-status [--part NAME] [--status approved|needs_fix|pending|skipped] [--note TEXT] [--reply TEXT]\n  \
+       set-status [--part NAME] [--status approved|needs_fix|pending|skipped] [--note TEXT] [--reply TEXT] [--author NAME]\n  \
+       view [--part NAME] (--index N | --label TEXT)      show a saved view with its marks\n  \
        reload\n  \
        raw '<json>'\n\n\
      Global optional flag: --model-dir <DIR>\n"
@@ -424,6 +442,7 @@ pub fn run_ctl(args: &[String]) -> Result<(), String> {
             ortho: get_flag(rest, "--ortho").map(|s| parse_bool(&s)).transpose()?,
             overhangs: get_flag(rest, "--overhangs").map(|s| parse_bool(&s)).transpose()?,
             ghost_prev: get_flag(rest, "--ghost-prev").map(|s| parse_bool(&s)).transpose()?,
+            hide_resolved: get_flag(rest, "--hide-resolved").map(|s| parse_bool(&s)).transpose()?,
         },
         "annotate" => {
             let shape = get_flag(rest, "--shape").unwrap_or_else(|| "circle".to_string());
@@ -508,12 +527,8 @@ pub fn run_ctl(args: &[String]) -> Result<(), String> {
         },
         "set-status" => {
             let status = get_flag(rest, "--status")
-                .map(|s| match s.trim().to_lowercase().as_str() {
-                    "approved" | "ok" => Ok(ReviewStatus::Approved),
-                    "needs_fix" | "fix" => Ok(ReviewStatus::NeedsFix),
-                    "pending" => Ok(ReviewStatus::Pending),
-                    "skipped" | "skip" => Ok(ReviewStatus::Skipped),
-                    other => Err(format!("unknown status '{other}'")),
+                .map(|s| {
+                    ReviewStatus::from_str_loose(&s).ok_or_else(|| format!("unknown status '{s}'"))
                 })
                 .transpose()?;
             IpcRequest::SetStatus {
@@ -521,9 +536,18 @@ pub fn run_ctl(args: &[String]) -> Result<(), String> {
                 status,
                 note: get_flag(rest, "--note"),
                 agent_reply: get_flag(rest, "--reply"),
+                author: get_flag(rest, "--author"),
             }
         }
         "reload" => IpcRequest::ReloadPart,
+        "view" => IpcRequest::ShowView {
+            part_name: get_flag(rest, "--part"),
+            index: get_flag(rest, "--index")
+                .map(|s| s.parse::<usize>())
+                .transpose()
+                .map_err(|e| format!("index: {e}"))?,
+            label: get_flag(rest, "--label"),
+        },
         "raw" => {
             let j = rest
                 .first()
