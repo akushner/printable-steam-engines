@@ -1,0 +1,4 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, one filament per plate
+    plate                       bed   time  plastic  parts
+1   Piston ladder 26.05-26.30    6%   1h02     22 g  piston_slug_2605 piston_slug_2610 piston_slug_2615 piston_slug_2620 piston_slug_2625 piston_slug_2630
+    all 1                             1h02     22 g  

@@ -1,0 +1,5 @@
+Bambu Lab A1 0.4 nozzle, bed 256 x 256 mm, 0.20mm Standard @BBL A1, filaments share plates
+    plate                              bed   time  plastic  parts
+1   Pistons + Cylinder + Chest Cover    7%   9h12    143 g  chest_cover cyl_block piston_r piston_r (2)
+                                                            in Clear PETG, Brass
+    all 1                                    9h12    143 g  
