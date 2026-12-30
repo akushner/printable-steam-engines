@@ -24,6 +24,7 @@ You can point it at any model folder (it automatically finds `stl/` inside) or a
 | 45° Overhang & Bed Heatmap | `H` or **Overhangs (H)** checkbox (Teal = Bed, Orange = 45–60°, Red = >60°) |
 | Before / After Ghost Diff | `G` or **Ghost Diff (G)** checkbox (after any STL hot-reload!) |
 | 3D Annotation Tools | `1` / `Esc` Orbit · `2` Circle · `3` Freehand Highlight · `4` Arrow · `5` Move/Edit (human takeover!) |
+| Highlight edge snap | **Snap (S)** checkbox or `S`, on by default. A highlight stroke drawn along an edge of the part (a rim, a chamfer line, a corner) is pulled onto that edge within 14 px, and stays on the edge it started on. Where there is no edge to follow, the stroke stays at the depth it is already at, so a wobble across a rim no longer drops it onto a face far behind. An edge the stroke only crosses does not catch it. When a stroke ends, the status line says how many of its points landed on an edge. Turn snap off to draw freely across a face |
 | Note on a mark | Draw the mark, then just type: its note box takes the keyboard. `Enter` finishes the note (`Shift+Enter` for a new line) and you can draw the next mark |
 | Resolved marks | Tick **Resolved** on a mark: it is drawn dimmed, in the view and in screenshots. **Hide resolved** leaves them out altogether |
 | Save a view | **Save Annotated View** (green while there is something new to save). Once the view on screen is saved it reads **Saved ✔ (re-capture)**: clicking again refreshes that view's screenshot and never adds a second copy |

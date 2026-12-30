@@ -5,9 +5,10 @@ use crate::manifest::{
 };
 use crate::markup::{
     apply_annotation_drag, build_arrow_3d, build_arrow_from_mm, build_circle_from_mm,
-    build_ellipse_3d, build_freehand_3d, bump_mark_id_past, from_screen, hit_test_annotations,
+    build_ellipse_3d, bump_mark_id_past, from_screen, hit_test_annotations,
     paint_annotation_egui, paint_measurement_egui, pick_surface_point, Annotation,
     CameraProjection, DragHandle, MarkupColor, MarkupTool, Measurement3D, MeshFrame,
+    StrokeTracer, STROKE_SNAP_PX,
 };
 use crate::mesh::LoadedMesh;
 use crate::renderer::{CaptureRequest, GlRenderer, RenderOptions, SliceAxis};
@@ -147,6 +148,8 @@ pub struct PartReviewerApp {
     focus_note_id: Option<u64>,
     /// Leave resolved marks out of the viewport and of captured screenshots.
     hide_resolved: bool,
+    /// Highlight strokes snap to the part's sharp edges and hold their depth.
+    snap_edges: bool,
 
     status_toast: String,
     dirty_manifest: bool,
@@ -164,7 +167,7 @@ pub struct PartReviewerApp {
 
 enum InProgressDrag {
     Ellipse { start: [f32; 2], current: [f32; 2] },
-    Freehand { points: Vec<[f32; 2]> },
+    Freehand { tracer: StrokeTracer },
     Arrow { start: [f32; 2], current: [f32; 2] },
 }
 
@@ -180,8 +183,8 @@ impl InProgressDrag {
             InProgressDrag::Ellipse { start, current } => {
                 build_ellipse_3d(*start, *current, proj, mesh, color, stroke_width)
             }
-            InProgressDrag::Freehand { points } => {
-                build_freehand_3d(points, proj, mesh, color, stroke_width)
+            InProgressDrag::Freehand { tracer } => {
+                tracer.to_annotation(proj, mesh, color, stroke_width)
             }
             InProgressDrag::Arrow { start, current } => {
                 build_arrow_3d(*start, *current, proj, mesh, color, stroke_width)
@@ -306,6 +309,7 @@ impl PartReviewerApp {
             pending_bookmark_meta: None,
             focus_note_id: None,
             hide_resolved: false,
+            snap_edges: true,
             status_toast: String::new(),
             dirty_manifest: false,
             manifest_sig: None,
@@ -856,6 +860,7 @@ impl PartReviewerApp {
                 "has_prev_mesh": self.prev_mesh.is_some(),
                 "hot_reload_count": self.hot_reload_count,
                 "hide_resolved": self.hide_resolved,
+                "snap_edges": self.snap_edges,
             },
             // Is the view on screen (camera, marks, rulers) already a saved bookmark?
             "view_saved": self.saved_view_index().is_some(),
@@ -1746,6 +1751,12 @@ impl eframe::App for PartReviewerApp {
                     self.set_camera_target(CameraState::default(), false);
                 } else if i.key_pressed(egui::Key::W) {
                     self.wireframe = !self.wireframe;
+                } else if i.key_pressed(egui::Key::S) && !i.modifiers.command {
+                    self.snap_edges = !self.snap_edges;
+                    self.status_toast = format!(
+                        "Highlight edge snap {}",
+                        if self.snap_edges { "on" } else { "off" }
+                    );
                 } else if i.key_pressed(egui::Key::H) {
                     self.show_overhangs = !self.show_overhangs;
                 } else if i.key_pressed(egui::Key::G) && self.prev_mesh.is_some() {
@@ -1847,6 +1858,10 @@ impl eframe::App for PartReviewerApp {
                 ui.checkbox(&mut self.camera.ortho, "Ortho (O)");
                 ui.checkbox(&mut self.wireframe, "Wire (W)");
                 ui.checkbox(&mut self.show_grid, "Grid");
+                ui.checkbox(&mut self.snap_edges, "Snap (S)").on_hover_text(
+                    "Highlight strokes snap to the part's sharp edges (rims, chamfers, corners) \
+                     and hold their depth, so a line traced along an edge stays on it from every angle",
+                );
                 ui.checkbox(&mut self.show_overhangs, "Overhangs (H)")
                     .on_hover_text("Highlight faces > 45° overhang (orange/red) and Z=0 print bed (teal)");
                 ui.add_enabled(
@@ -2751,7 +2766,16 @@ impl eframe::App for PartReviewerApp {
                             let p = from_screen(rect, pos);
                             self.in_progress_drag = Some(match self.markup_tool {
                                 MarkupTool::Circle => InProgressDrag::Ellipse { start: p, current: p },
-                                MarkupTool::Freehand => InProgressDrag::Freehand { points: vec![p] },
+                                MarkupTool::Freehand => {
+                                    let mesh = self.current_mesh.as_ref();
+                                    let snap = self
+                                        .snap_edges
+                                        .then(|| STROKE_SNAP_PX / rect.height().max(1.0));
+                                    let mut tracer =
+                                        StrokeTracer::new(&cam_proj_pre, mesh, aspect, snap);
+                                    tracer.push(p, &cam_proj_pre, mesh);
+                                    InProgressDrag::Freehand { tracer }
+                                }
                                 MarkupTool::Arrow => InProgressDrag::Arrow { start: p, current: p },
                                 _ => unreachable!(),
                             });
@@ -2767,15 +2791,14 @@ impl eframe::App for PartReviewerApp {
                                 | InProgressDrag::Arrow { current, .. } => {
                                     *current = p;
                                 }
-                                InProgressDrag::Freehand { points } => {
-                                    if let Some(last) = points.last() {
+                                InProgressDrag::Freehand { tracer } => {
+                                    let moved = tracer.last_screen_point().map_or(true, |last| {
                                         let dx = p[0] - last[0];
                                         let dy = p[1] - last[1];
-                                        if dx * dx + dy * dy > 0.000015 {
-                                            points.push(p);
-                                        }
-                                    } else {
-                                        points.push(p);
+                                        dx * dx + dy * dy > 0.000015
+                                    });
+                                    if moved {
+                                        tracer.push(p, &cam_proj_pre, self.current_mesh.as_ref());
                                     }
                                 }
                             }
@@ -2789,6 +2812,15 @@ impl eframe::App for PartReviewerApp {
                                 self.markup_color,
                                 self.markup_stroke,
                             ) {
+                                if let InProgressDrag::Freehand { tracer } = &drag {
+                                    if self.snap_edges {
+                                        self.status_toast = format!(
+                                            "Highlight: {} of {} points on an edge (S turns edge snap off)",
+                                            tracer.snapped_count(),
+                                            tracer.len()
+                                        );
+                                    }
+                                }
                                 // The note box of the new mark takes the keyboard, so the
                                 // comment can be typed at once; Enter goes back to drawing.
                                 self.focus_note_id = Some(ann.id);
@@ -2945,9 +2977,14 @@ impl eframe::App for PartReviewerApp {
                             _ => unreachable!(),
                         };
                         format!(
-                            "DRAW MODE ({} {}): Drag to mark in 3D | Shift+drag: Orbit | 5: Move/Edit | Esc/1: Orbit",
+                            "DRAW MODE ({} {}{}): Drag to mark in 3D | Shift+drag: Orbit | S: Edge snap | 5: Move/Edit | Esc/1: Orbit",
                             self.markup_color.label(),
-                            tname
+                            tname,
+                            match (tool, self.snap_edges) {
+                                (MarkupTool::Freehand, true) => ", edge snap on",
+                                (MarkupTool::Freehand, false) => ", edge snap off",
+                                _ => "",
+                            }
                         )
                     }
                 };

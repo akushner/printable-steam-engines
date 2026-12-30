@@ -1023,57 +1023,324 @@ pub fn build_ellipse_3d(
     ))
 }
 
-pub fn build_freehand_3d(
-    points_norm: &[[f32; 2]],
-    proj: &CameraProjection,
-    mesh: Option<&LoadedMesh>,
-    color: MarkupColor,
-    stroke_width: f32,
-) -> Option<Annotation> {
-    if points_norm.len() < 2 {
-        return None;
-    }
-    let view_n = (-proj.forward).normalize_or_zero();
-    let mut pts3: Vec<Option<Vec3>> = Vec::with_capacity(points_norm.len());
-    let mut last_hit: Option<Vec3> = None;
+/// Snap radius of a highlight stroke, in screen pixels.
+pub const STROKE_SNAP_PX: f32 = 14.0;
+/// A step in depth larger than this (normalized units, about 3 % of the part's size) is a jump
+/// to another surface.
+const STROKE_DEPTH_JUMP: f32 = 0.06;
 
-    for &np in points_norm {
-        let (ro, rd) = proj.unproject_ray(np);
-        if let Some((hp, hn, _)) = mesh.and_then(|m| m.raycast(ro, rd)) {
-            let p = hp + hn * SURFACE_LIFT;
-            last_hit = Some(p);
-            pts3.push(Some(p));
-        } else if let Some(anchor) = last_hit {
-            let p = ray_plane(ro, rd, anchor, view_n).unwrap_or(anchor);
-            pts3.push(Some(p));
-        } else {
-            pts3.push(None);
+struct SnapSeg {
+    a2: [f32; 2],
+    b2: [f32; 2],
+    a: Vec3,
+    b: Vec3,
+    normal: Vec3,
+}
+
+/// Lays a freehand highlight stroke onto the part, one screen point at a time.
+///
+/// Each screen point used to be an independent ray: the first thing it hit. Traced along a rim,
+/// a hand wobbles a pixel or two either side of the edge, and the rays that miss the rim land on
+/// whatever is behind it, the floor of the pocket 50 mm down, so the stroke looked right from
+/// where it was drawn and was a zigzag through the part from anywhere else. With snapping on,
+/// a point within `STROKE_SNAP_PX` of a visible sharp edge that runs the way the stroke is
+/// going is put on that edge, and a point that would jump in depth stays on the nearer surface
+/// when that surface is within the same radius. Without snapping it is the plain ray again.
+pub struct StrokeTracer {
+    aspect: f32,
+    /// Snap radius in units of the viewport's height; 0 turns snapping off.
+    radius: f32,
+    vp: Mat4,
+    segs: Vec<SnapSeg>,
+    grid: std::collections::HashMap<(i32, i32), Vec<u32>>,
+    pts2: Vec<[f32; 2]>,
+    pts3: Vec<Option<Vec3>>,
+    /// The last point that lies on the part.
+    last: Option<Vec3>,
+    snapped: usize,
+}
+
+impl StrokeTracer {
+    /// `snap_radius`: the snap radius as a fraction of the viewport's height
+    /// (`STROKE_SNAP_PX / height in pixels`), or None for plain rays.
+    pub fn new(
+        proj: &CameraProjection,
+        mesh: Option<&LoadedMesh>,
+        aspect: f32,
+        snap_radius: Option<f32>,
+    ) -> Self {
+        let mut t = Self {
+            aspect: aspect.max(0.05),
+            radius: snap_radius.unwrap_or(0.0).max(0.0),
+            vp: proj.vp,
+            segs: Vec::new(),
+            grid: std::collections::HashMap::new(),
+            pts2: Vec::new(),
+            pts3: Vec::new(),
+            last: None,
+            snapped: 0,
+        };
+        t.index_edges(proj, mesh);
+        t
+    }
+
+    pub fn len(&self) -> usize {
+        self.pts2.len()
+    }
+
+    pub fn last_screen_point(&self) -> Option<[f32; 2]> {
+        self.pts2.last().copied()
+    }
+
+    /// How many of the points were put on an edge.
+    pub fn snapped_count(&self) -> usize {
+        self.snapped
+    }
+
+    fn cell_of(&self, q: [f32; 2]) -> (i32, i32) {
+        ((q[0] / self.radius).floor() as i32, (q[1] / self.radius).floor() as i32)
+    }
+
+    /// Project the mesh's feature edges for this camera and bin them on a screen grid.
+    fn index_edges(&mut self, proj: &CameraProjection, mesh: Option<&LoadedMesh>) {
+        self.vp = proj.vp;
+        self.segs.clear();
+        self.grid.clear();
+        let Some(mesh) = mesh else { return };
+        if self.radius <= 0.0 {
+            return;
         }
-    }
-
-    let fallback_anchor = pts3.iter().flatten().next().copied().unwrap_or(Vec3::ZERO);
-    let mut out = Vec::with_capacity(points_norm.len());
-    for (idx, maybe_p) in pts3.into_iter().enumerate() {
-        if let Some(p) = maybe_p {
-            out.push(p.to_array());
-        } else {
-            let (ro, rd) = proj.unproject_ray(points_norm[idx]);
-            if let Some(p) = ray_plane(ro, rd, fallback_anchor, view_n) {
-                out.push(p.to_array());
+        let margin = 2.0 * self.radius;
+        for e in mesh.feature_edges() {
+            let (Some(a), Some(b)) = (proj.project_to_norm(e.a), proj.project_to_norm(e.b)) else {
+                continue;
+            };
+            let a2 = [a[0] * self.aspect, a[1]];
+            let b2 = [b[0] * self.aspect, b[1]];
+            if a2[0].max(b2[0]) < -margin
+                || a2[0].min(b2[0]) > self.aspect + margin
+                || a2[1].max(b2[1]) < -margin
+                || a2[1].min(b2[1]) > 1.0 + margin
+            {
+                continue;
+            }
+            let idx = self.segs.len() as u32;
+            self.segs.push(SnapSeg { a2, b2, a: e.a, b: e.b, normal: e.normal });
+            let len = ((b2[0] - a2[0]).powi(2) + (b2[1] - a2[1]).powi(2)).sqrt();
+            let steps = ((len / (0.5 * self.radius)).ceil() as usize).clamp(1, 4000);
+            let mut last_cell = None;
+            for k in 0..=steps {
+                let t = k as f32 / steps as f32;
+                let c = self.cell_of([a2[0] + (b2[0] - a2[0]) * t, a2[1] + (b2[1] - a2[1]) * t]);
+                if last_cell != Some(c) {
+                    self.grid.entry(c).or_default().push(idx);
+                    last_cell = Some(c);
+                }
             }
         }
     }
 
-    if out.len() < 2 {
-        return None;
+    /// The visible feature edge to put screen point `p` on, if one is near and runs along `dir`.
+    fn snap(
+        &self,
+        p: [f32; 2],
+        dir: Option<[f32; 2]>,
+        proj: &CameraProjection,
+        mesh: &LoadedMesh,
+    ) -> Option<Vec3> {
+        if self.radius <= 0.0 || self.segs.is_empty() {
+            return None;
+        }
+        let q = [p[0] * self.aspect, p[1]];
+        let (cx, cy) = self.cell_of(q);
+        let (ro, rd) = proj.unproject_ray(p);
+        let mut seen: Vec<u32> = Vec::new();
+        let mut cands: Vec<(f32, Vec3, Vec3)> = Vec::new();
+        for gx in cx - 1..=cx + 1 {
+            for gy in cy - 1..=cy + 1 {
+                let Some(list) = self.grid.get(&(gx, gy)) else { continue };
+                for &idx in list {
+                    if seen.contains(&idx) {
+                        continue;
+                    }
+                    seen.push(idx);
+                    let seg = &self.segs[idx as usize];
+                    let e = [seg.b2[0] - seg.a2[0], seg.b2[1] - seg.a2[1]];
+                    let len2 = e[0] * e[0] + e[1] * e[1];
+                    let t = if len2 > 1e-12 {
+                        (((q[0] - seg.a2[0]) * e[0] + (q[1] - seg.a2[1]) * e[1]) / len2).clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
+                    let c = [seg.a2[0] + e[0] * t, seg.a2[1] + e[1] * t];
+                    let d = ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt();
+                    if d > self.radius {
+                        continue;
+                    }
+                    // Only an edge the stroke is running along: one that it merely crosses
+                    // must not catch it.
+                    if let (Some(dir), true) = (dir, len2 > 1e-10) {
+                        let along = (dir[0] * e[0] + dir[1] * e[1]).abs() / len2.sqrt();
+                        if along < 0.72 {
+                            continue;
+                        }
+                    }
+                    // the point of the edge nearest the pick ray
+                    let u = seg.b - seg.a;
+                    let w0 = seg.a - ro;
+                    let (uu, ud, dd, uw, dw) = (u.dot(u), u.dot(rd), rd.dot(rd), u.dot(w0), rd.dot(w0));
+                    let denom = uu * dd - ud * ud;
+                    let s = if denom > 1e-12 { ((ud * dw - dd * uw) / denom).clamp(0.0, 1.0) } else { t };
+                    let pt = seg.a + u * s;
+                    let mut cost = d / self.radius;
+                    if let Some(prev) = self.last {
+                        // Stay on the edge the stroke is already on: how far the last point
+                        // lies off this edge's line counts heavily, so a wobble does not hop
+                        // between the two edges of a 1 mm chamfer; a jump along the part
+                        // counts too, more mildly.
+                        let step = pt - prev;
+                        let off_line = if uu > 1e-12 { (step - u * (step.dot(u) / uu)).length() } else { step.length() };
+                        cost += 1.2 * (off_line / 0.015).min(1.0) + 0.6 * (step.length() / 0.25).min(1.0);
+                    }
+                    cands.push((cost, pt, seg.normal));
+                }
+            }
+        }
+        cands.sort_by(|a, b| a.0.total_cmp(&b.0));
+        cands
+            .into_iter()
+            .take(6)
+            .find(|(_, pt, _)| !mesh.is_occluded(proj.view_origin_for_point(*pt), *pt))
+            .map(|(_, pt, n)| pt + n * SURFACE_LIFT)
     }
 
-    Some(Annotation::new(
-        color,
-        MarkupKind::Freehand3D { points: out },
-        stroke_width,
-        mesh,
-    ))
+    /// The surface under screen point `p`: the first hit, unless that jumps in depth from the
+    /// stroke so far and a surface at the stroke's depth lies within the snap radius.
+    fn surface_point(&self, p: [f32; 2], proj: &CameraProjection, mesh: &LoadedMesh) -> Option<Vec3> {
+        let (ro, rd) = proj.unproject_ray(p);
+        let hit = mesh.raycast(ro, rd);
+        let depth = |w: Vec3| (w - proj.eye).dot(proj.forward);
+        if let (Some(prev), true) = (self.last, self.radius > 0.0) {
+            let at = depth(prev);
+            let jumps = match hit {
+                Some((hp, _, _)) => (depth(hp) - at).abs() > STROKE_DEPTH_JUMP,
+                None => true,
+            };
+            if jumps {
+                let mut best: Option<(f32, Vec3)> = None;
+                for ring in [0.5_f32, 1.0] {
+                    for k in 0..8 {
+                        let ang = (k as f32 / 8.0) * std::f32::consts::TAU;
+                        let off = [
+                            p[0] + ring * self.radius * ang.cos() / self.aspect,
+                            p[1] + ring * self.radius * ang.sin(),
+                        ];
+                        let (o, d) = proj.unproject_ray(off);
+                        if let Some((hp, hn, _)) = mesh.raycast(o, d) {
+                            let step = (depth(hp) - at).abs();
+                            if step <= STROKE_DEPTH_JUMP && best.map_or(true, |b| step < b.0) {
+                                best = Some((step, hp + hn * SURFACE_LIFT));
+                            }
+                        }
+                    }
+                }
+                if let Some((_, w)) = best {
+                    return Some(w);
+                }
+            }
+        }
+        hit.map(|(hp, hn, _)| hp + hn * SURFACE_LIFT)
+    }
+
+    /// Add the next screen point of the stroke (normalized viewport coordinates).
+    pub fn push(&mut self, p: [f32; 2], proj: &CameraProjection, mesh: Option<&LoadedMesh>) {
+        if proj.vp != self.vp {
+            // the camera moved mid-stroke (zoom or pan while drawing)
+            self.index_edges(proj, mesh);
+        }
+        // The stroke's direction on screen, over the last few points: one step is mostly wobble.
+        let dir = (!self.pts2.is_empty())
+            .then(|| self.pts2[self.pts2.len().saturating_sub(3)])
+            .and_then(|l| {
+                let d = [(p[0] - l[0]) * self.aspect, p[1] - l[1]];
+                let n = (d[0] * d[0] + d[1] * d[1]).sqrt();
+                (n > 1e-5).then(|| [d[0] / n, d[1] / n])
+            });
+        let mut on_part = None;
+        if let Some(m) = mesh {
+            if let Some(w) = self.snap(p, dir, proj, m) {
+                self.snapped += 1;
+                on_part = Some(w);
+            } else {
+                on_part = self.surface_point(p, proj, m);
+            }
+        }
+        let pt = on_part.or_else(|| {
+            // off the part: carry on in the screen-facing plane through the last point on it
+            let (ro, rd) = proj.unproject_ray(p);
+            let view_n = (-proj.forward).normalize_or_zero();
+            self.last.map(|anchor| ray_plane(ro, rd, anchor, view_n).unwrap_or(anchor))
+        });
+        if on_part.is_some() {
+            self.last = on_part;
+        }
+        self.pts2.push(p);
+        self.pts3.push(pt);
+    }
+
+    /// The stroke so far as a highlight mark.
+    pub fn to_annotation(
+        &self,
+        proj: &CameraProjection,
+        mesh: Option<&LoadedMesh>,
+        color: MarkupColor,
+        stroke_width: f32,
+    ) -> Option<Annotation> {
+        if self.pts2.len() < 2 {
+            return None;
+        }
+        let view_n = (-proj.forward).normalize_or_zero();
+        // points drawn before the stroke first touched the part hang in the plane of that touch
+        let anchor = self.pts3.iter().flatten().next().copied().unwrap_or(Vec3::ZERO);
+        let mut out = Vec::with_capacity(self.pts2.len());
+        for (p2, p3) in self.pts2.iter().zip(self.pts3.iter()) {
+            if let Some(w) = p3 {
+                out.push(w.to_array());
+            } else {
+                let (ro, rd) = proj.unproject_ray(*p2);
+                if let Some(w) = ray_plane(ro, rd, anchor, view_n) {
+                    out.push(w.to_array());
+                }
+            }
+        }
+        if out.len() < 2 {
+            return None;
+        }
+        Some(Annotation::new(
+            color,
+            MarkupKind::Freehand3D { points: out },
+            stroke_width,
+            mesh,
+        ))
+    }
+}
+
+/// A highlight mark from a whole stroke of screen points. `snap_radius` as for `StrokeTracer::new`.
+#[cfg(test)]
+pub fn build_freehand_3d(
+    points_norm: &[[f32; 2]],
+    proj: &CameraProjection,
+    mesh: Option<&LoadedMesh>,
+    aspect: f32,
+    snap_radius: Option<f32>,
+    color: MarkupColor,
+    stroke_width: f32,
+) -> Option<Annotation> {
+    let mut tracer = StrokeTracer::new(proj, mesh, aspect, snap_radius);
+    for &p in points_norm {
+        tracer.push(p, proj, mesh);
+    }
+    tracer.to_annotation(proj, mesh, color, stroke_width)
 }
 
 pub fn build_arrow_3d(
@@ -2186,5 +2453,158 @@ mod tests {
         let has_yellow = img.pixels().any(|p| p[0] > 220 && p[1] > 180 && p[2] < 70);
         assert!(has_green, "expected green 3D ellipse pixels");
         assert!(has_yellow, "expected yellow 3D ruler pixels");
+    }
+
+    // ---- highlight strokes: edge snap and depth continuity ----
+
+    fn stroke_points(ann: &Annotation) -> Vec<Vec3> {
+        match &ann.kind {
+            MarkupKind::Freehand3D { points } => points.iter().map(|p| Vec3::from_array(*p)).collect(),
+            _ => panic!("not a highlight"),
+        }
+    }
+
+    fn dist_to_line(p: Vec3, a: Vec3, b: Vec3) -> f32 {
+        let u = (b - a).normalize();
+        ((p - a) - u * (p - a).dot(u)).length()
+    }
+
+    #[test]
+    fn cube_has_its_twelve_feature_edges_and_no_face_diagonals() {
+        let mesh = LoadedMesh::unit_cube_for_test();
+        assert_eq!(mesh.feature_edges().len(), 12);
+        for e in mesh.feature_edges() {
+            let d = (e.b - e.a).abs();
+            // an edge of the cube runs along one axis; a face diagonal along two
+            assert_eq!([d.x, d.y, d.z].iter().filter(|c| **c > 1e-6).count(), 1);
+            // and its normal points away from the cube
+            assert!(e.normal.dot((e.a + e.b) * 0.5) > 0.0);
+        }
+    }
+
+    /// A wobbly stroke along the far top edge of a cube: half its points miss the cube.
+    fn wobbly_stroke_along_far_top_edge(proj: &CameraProjection, px: f32) -> Vec<[f32; 2]> {
+        (0..=24)
+            .map(|k| {
+                let x = -0.4 + 0.8 * k as f32 / 24.0;
+                let p = proj.project_to_norm(Vec3::new(x, 0.5, 0.5)).unwrap();
+                [p[0], p[1] + if k % 2 == 0 { px } else { -px }]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn highlight_along_an_edge_snaps_onto_it() {
+        let mesh = LoadedMesh::unit_cube_for_test();
+        let cam = CameraState { yaw: 0.35, pitch: 0.55, distance: 3.0, pan: [0.0; 3], ortho: false };
+        let aspect = 1.4;
+        let proj = CameraProjection::from_camera(cam, aspect);
+        let px = 1.0 / 800.0; // one pixel of an 800 px high viewport
+        let pts = wobbly_stroke_along_far_top_edge(&proj, 4.0 * px);
+        let (a, b) = (Vec3::new(-0.5, 0.5, 0.5), Vec3::new(0.5, 0.5, 0.5));
+
+        let snapped = build_freehand_3d(&pts, &proj, Some(&mesh), aspect, Some(STROKE_SNAP_PX * px),
+                                        MarkupColor::Green, 3.8).unwrap();
+        let worst = stroke_points(&snapped).iter().map(|p| dist_to_line(*p, a, b)).fold(0.0, f32::max);
+        assert!(worst < 0.012, "snapped stroke strays {worst} from the edge");
+
+        // the plain rays, for contrast: the points that miss the cube are nowhere near the edge
+        let plain = build_freehand_3d(&pts, &proj, Some(&mesh), aspect, None, MarkupColor::Green, 3.8).unwrap();
+        let worst_plain = stroke_points(&plain).iter().map(|p| dist_to_line(*p, a, b)).fold(0.0, f32::max);
+        assert!(worst_plain > 2.0 * worst, "plain {worst_plain} vs snapped {worst}");
+    }
+
+    #[test]
+    fn highlight_crossing_an_edge_is_not_caught_by_it() {
+        let mesh = LoadedMesh::unit_cube_for_test();
+        let cam = CameraState { yaw: 0.35, pitch: 0.55, distance: 3.0, pan: [0.0; 3], ortho: false };
+        let aspect = 1.4;
+        let proj = CameraProjection::from_camera(cam, aspect);
+        let px = 1.0 / 800.0;
+        // from the middle of the top face straight over the near top edge and down the front face
+        let pts: Vec<[f32; 2]> = (0..=30)
+            .map(|k| {
+                let t = k as f32 / 30.0;
+                let w = if t < 0.5 {
+                    Vec3::new(0.1, 0.3 - 1.6 * t, 0.5)
+                } else {
+                    Vec3::new(0.1, -0.5, 0.5 - 1.2 * (t - 0.5))
+                };
+                proj.project_to_norm(w).unwrap()
+            })
+            .collect();
+        let mut tracer = StrokeTracer::new(&proj, Some(&mesh), aspect, Some(STROKE_SNAP_PX * px));
+        for &p in &pts {
+            tracer.push(p, &proj, Some(&mesh));
+        }
+        assert_eq!(tracer.snapped_count(), 0, "a stroke across an edge must not snap to it");
+        let ann = tracer.to_annotation(&proj, Some(&mesh), MarkupColor::Green, 3.8).unwrap();
+        let on_edge = stroke_points(&ann)
+            .iter()
+            .filter(|p| dist_to_line(**p, Vec3::new(-0.5, -0.5, 0.5), Vec3::new(0.5, -0.5, 0.5)) < 0.012)
+            .count();
+        assert!(on_edge <= 2, "{on_edge} points pulled onto the crossed edge");
+    }
+
+    /// The case from the review: a stroke along the tablet slot's rim of the bedside holder,
+    /// seen from above and in front, where every ray that misses the rim lands deep in the slot.
+    /// Skipped when the model's STL is not there.
+    #[test]
+    fn highlight_along_the_holders_rim_stays_on_the_rim() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../bedside-device-holder/stl/concept_d3_outboard_sill.stl");
+        let Ok(mesh) = LoadedMesh::load_stl(&path) else {
+            eprintln!("skipped: {} not found", path.display());
+            return;
+        };
+        let (bmin, _) = mesh.bbox_bounds_mm();
+        // design coordinates (Y = 0 at the bedstand face) to STL mm: the STL is moved in Y only
+        let stl = |x: f32, y: f32, z: f32| [x, y + bmin[1], z];
+        let cam = CameraState { yaw: -2.24, pitch: 0.875, distance: 2.0, pan: [0.0; 3], ortho: false };
+        let aspect = 0.85;
+        let proj = CameraProjection::from_camera(cam, aspect);
+        let px = 1.0 / 800.0;
+        // along the top edge of the wall between the tablet slot and the phone bays, tablet side,
+        // wobbling 5 px either side
+        let pts: Vec<[f32; 2]> = (0..=80)
+            .map(|k| {
+                let x = -80.0 + 2.0 * k as f32;
+                let p = proj.project_to_norm(mesh.from_mm(stl(x, 25.2, 62.0))).unwrap();
+                [p[0], p[1] + if k % 2 == 0 { 5.0 * px } else { -5.0 * px }]
+            })
+            .collect();
+        // on the rim: the wall's 1 mm chamfer and its 2 mm top land (design y 24.2 to 27.2),
+        // allowing for the 0.8 mm the mark is lifted off the surface
+        let on_rim = |p: &Vec3| {
+            let mm = mesh.to_mm(*p);
+            let y = mm[1] - bmin[1];
+            (60.4..=62.9).contains(&mm[2]) && (23.2..=27.4).contains(&y)
+        };
+
+        let t0 = std::time::Instant::now();
+        let mut tracer = StrokeTracer::new(&proj, Some(&mesh), aspect, Some(STROKE_SNAP_PX * px));
+        let t_index = t0.elapsed();
+        for &p in &pts {
+            tracer.push(p, &proj, Some(&mesh));
+        }
+        let t_all = t0.elapsed();
+        let ann = tracer.to_annotation(&proj, Some(&mesh), MarkupColor::Green, 3.8).unwrap();
+        let pts3 = stroke_points(&ann);
+        let off: Vec<[f32; 3]> = pts3.iter().filter(|p| !on_rim(p)).map(|p| mesh.to_mm(*p)).collect();
+        eprintln!(
+            "{} feature edges; index {:?}, {} points in {:?}; {} snapped; {} off the rim",
+            mesh.feature_edges().len(), t_index, pts.len(), t_all, tracer.snapped_count(), off.len()
+        );
+        assert!(off.is_empty(), "points off the rim (STL mm): {off:?}");
+        // and on ONE edge of it, not hopping between the chamfer's two edges
+        let zs: Vec<f32> = pts3.iter().map(|p| mesh.to_mm(*p)[2]).collect();
+        let spread = zs.iter().cloned().fold(f32::MIN, f32::max) - zs.iter().cloned().fold(f32::MAX, f32::min);
+        assert!(spread < 0.3, "stroke hops between edges: z spread {spread} mm");
+
+        // and without the snap this stroke is the zigzag that was reported
+        let plain = build_freehand_3d(&pts, &proj, Some(&mesh), aspect, None, MarkupColor::Green, 3.8).unwrap();
+        let deep = stroke_points(&plain).iter().filter(|p| mesh.to_mm(**p)[2] < 55.0).count();
+        eprintln!("plain rays: {deep} of {} points land below z = 55 mm", pts.len());
+        assert!(deep >= 10, "expected the plain stroke to fall into the slot, {deep} points did");
     }
 }

@@ -11,6 +11,64 @@ struct TriChunk {
     end: usize,
 }
 
+/// A sharp edge of the mesh, in normalized coordinates: where two faces meet at a crease (a rim,
+/// the edge of a chamfer, a corner), or an open edge. Smooth tessellation of a round is not one.
+/// Highlight strokes snap to these, so a line traced along a rim stays on the rim.
+#[derive(Debug, Clone, Copy)]
+pub struct FeatureEdge {
+    pub a: Vec3,
+    pub b: Vec3,
+    /// Unit normal pointing away from the material at the edge (the mean of its faces' normals).
+    pub normal: Vec3,
+}
+
+/// Faces meeting at more than this angle make a feature edge.
+const CREASE_DEG: f32 = 25.0;
+
+/// The feature edges of a triangle soup whose shared vertices are bit-identical.
+fn find_feature_edges(tri_verts: &[[Vec3; 3]], tri_normals: &[Vec3]) -> Vec<FeatureEdge> {
+    use std::collections::HashMap;
+    type Key = [u32; 3];
+    let key = |p: Vec3| -> Key { [p.x.to_bits(), p.y.to_bits(), p.z.to_bits()] };
+    // per undirected edge: its end points, the first face's normal, the sum of normals, the
+    // number of faces on it, and whether any pair of them makes a crease
+    let mut edges: HashMap<(Key, Key), (Vec3, Vec3, Vec3, Vec3, u32, bool)> =
+        HashMap::with_capacity(tri_verts.len() * 3 / 2);
+    let cos_crease = CREASE_DEG.to_radians().cos();
+    for (tri, &n) in tri_verts.iter().zip(tri_normals.iter()) {
+        for (i, j) in [(0usize, 1usize), (1, 2), (2, 0)] {
+            let (p, q) = (tri[i], tri[j]);
+            let (kp, kq) = (key(p), key(q));
+            if kp == kq {
+                continue;
+            }
+            let k = if kp < kq { (kp, kq) } else { (kq, kp) };
+            let e = edges.entry(k).or_insert((p, q, n, Vec3::ZERO, 0, false));
+            if e.4 > 0 && e.2.dot(n) < cos_crease {
+                e.5 = true;
+            }
+            e.3 += n;
+            e.4 += 1;
+        }
+    }
+    let mut out: Vec<FeatureEdge> = edges
+        .into_values()
+        .filter(|e| e.5 || e.4 != 2)
+        .map(|(a, b, first, sum, _, _)| FeatureEdge {
+            a,
+            b,
+            normal: if sum.length_squared() > 1e-8 { sum.normalize() } else { first },
+        })
+        .collect();
+    // a stable order, so snapping does not depend on the hash map's iteration order
+    out.sort_by(|x, y| {
+        (x.a.x, x.a.y, x.a.z, x.b.x, x.b.y, x.b.z)
+            .partial_cmp(&(y.a.x, y.a.y, y.a.z, y.b.x, y.b.y, y.b.z))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    out
+}
+
 /// Interleaved vertex buffer `[px, py, pz, nx, ny, nz]` normalized around origin with radius ~1.0,
 /// plus a lightweight chunked AABB accelerator for fast ray-mesh picking of 3D annotations.
 pub struct LoadedMesh {
@@ -23,6 +81,7 @@ pub struct LoadedMesh {
     tri_verts: Vec<[Vec3; 3]>,
     tri_normals: Vec<Vec3>,
     chunks: Vec<TriChunk>,
+    feature_edges: Vec<FeatureEdge>,
 }
 
 impl LoadedMesh {
@@ -106,6 +165,8 @@ impl LoadedMesh {
             i = end;
         }
 
+        let feature_edges = find_feature_edges(&tri_verts, &tri_normals);
+
         Ok(Self {
             vertex_count: triangles * 3,
             vertices,
@@ -116,6 +177,7 @@ impl LoadedMesh {
             tri_verts,
             tri_normals,
             chunks,
+            feature_edges,
         })
     }
 
@@ -141,6 +203,11 @@ impl LoadedMesh {
         let lo = self.center_mm - half;
         let hi = self.center_mm + half;
         (lo.to_array(), hi.to_array())
+    }
+
+    /// The mesh's sharp edges (creases and open edges), in normalized coordinates.
+    pub fn feature_edges(&self) -> &[FeatureEdge] {
+        &self.feature_edges
     }
 
     /// Minimum normalized Z coordinate of the mesh (for print-bed / overhang shading).
@@ -299,6 +366,7 @@ impl LoadedMesh {
             start: 0,
             end: triangles,
         }];
+        let feature_edges = find_feature_edges(&tri_verts, &tri_normals);
         Self {
             vertices: Vec::new(),
             vertex_count: triangles * 3,
@@ -309,6 +377,7 @@ impl LoadedMesh {
             tri_verts,
             tri_normals,
             chunks,
+            feature_edges,
         }
     }
 }
