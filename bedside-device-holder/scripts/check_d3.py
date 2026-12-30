@@ -61,13 +61,14 @@ def probes():
     both(5222, "balcony wall round the nose is whole", (57.9, 59.9, 10.8), (58.9, 60.9, 11.8), SOLID)
     both(5222, "plug cup is open", (55.0, 54.5, 11.0), (58.0, 57.0, 13.8), EMPTY)
 
-    # id=5817 "chamfer here and the bay on the left side": one 1.4 mm chamfer along the front top
+    # id=5817 "chamfer here and the bay on the left side": one 1.0 mm chamfer along the front top
     # rim, the shoulders, both sides of both cord gaps, the sills, the R12 corners and the sides.
     for edge, s in ((-68.5, -1.0), (-34.5, 1.0), (34.5, -1.0), (68.5, 1.0)):
         x = sorted((edge, edge + 0.4 * s))
         add(5817, "cord gap edge at x=%g is chamfered" % edge, (x[0], D - 0.4, 35.0), (x[1], D, 36.0), EMPTY)
         x = sorted((edge + 1.1 * s, edge + 1.5 * s))
-        add(5817, "wall behind that chamfer is whole", (x[0], D - 0.9, 35.0), (x[1], D - 0.5, 36.0), SOLID)
+        x = sorted((edge + 0.7 * s, edge + 1.0 * s))
+        add(5817, "and is 1.0 mm, no more", (x[0], D - 0.7, 35.0), (x[1], D - 0.45, 36.0), SOLID)
     for bx in BAYS:
         add(5817, "sill front edge of the bay at x=%g is chamfered" % bx,
             (bx + 11.0, D - 0.4, 13.6), (bx + 11.8, D, 14.0), EMPTY)
@@ -75,6 +76,39 @@ def probes():
     add(5817, "gap shoulder is chamfered", (-32.0, D - 0.3, 59.25), (-31.75, D, 59.5), EMPTY)
     both(5817, "R12 corner top edge is chamfered", (95.6, 46.2, H - 0.3), (95.9, 46.5, H), EMPTY)
     both(5817, "side wall top edge is chamfered", (W2 - 0.4, 20.0, H - 0.4), (W2, 21.0, H), EMPTY)
+
+    # id=6931, 7084, 7350, 7637, 7853, 8417 "chamfer top rim consistently": the same 1.0 mm
+    # chamfer on every inside top rim (tablet slot, phone bays, centre well), so every edge of
+    # the top face has it, and a land is left between the two chamfers of each wall.
+    top = (H - 0.4, H)
+    add(6931, "tablet slot rim, mid wall side, is chamfered", (-0.5, 23.8, top[0]), (0.5, 24.2, top[1]), EMPTY)
+    both(6931, "tablet slot rim, side wall, is chamfered", (94.6, 12.0, top[0]), (95.0, 13.0, top[1]), EMPTY)
+    both(6931, "phone bay rim, mid wall side, is chamfered", (40.0, 28.2, top[0]), (41.0, 28.6, top[1]), EMPTY)
+    both(6931, "phone bay rim, side wall, is chamfered", (94.6, 34.0, top[0]), (95.0, 35.0, top[1]), EMPTY)
+    both(6931, "phone bay rim, front wall (far wing), is chamfered", (80.0, 45.3, top[0]), (81.0, 45.7, top[1]), EMPTY)
+    both(6931, "phone bay rim, front wall (centre), is chamfered", (15.0, 45.3, top[0]), (16.0, 45.7, top[1]), EMPTY)
+    both(6931, "phone bay rim, fin side, is chamfered", (8.0, 35.0, top[0]), (8.4, 36.0, top[1]), EMPTY)
+    both(6931, "centre well rim, fin side, is chamfered", (4.6, 35.0, top[0]), (5.0, 36.0, top[1]), EMPTY)
+    add(6931, "centre well rim, mid wall side, is chamfered", (-1.0, 28.2, top[0]), (1.0, 28.6, top[1]), EMPTY)
+    both(6931, "inside edge of the cord gap is chamfered", (68.5, 45.7, 35.0), (68.9, 46.1, 36.0), EMPTY)
+    both(6931, "land left on the fin (1 mm)", (6.1, 35.0, H - 0.5), (6.9, 36.0, H), SOLID)
+    both(6931, "land left on the mid wall (2 mm)", (40.0, 25.3, H - 0.5), (41.0, 27.1, H), SOLID)
+    both(6931, "land left on the front wall (2.4 mm)", (80.0, 46.8, H - 0.5), (81.0, 49.0, H), SOLID)
+    both(6931, "land left on the side wall (2.5 mm)", (96.1, 12.0, H - 0.5), (98.4, 13.0, H), SOLID)
+
+    # id=9733, 10285, 10582, 11179, 11552, 12073, 12429 "all of these colored lines need
+    # chamfers" (representative leaf and arch windows): the same 1.0 mm chamfer on the outer
+    # rim of every leaf and arch window, on all four front wings and both side walls, and on
+    # the centre spine slit. Each probe sits in the corner the chamfer takes off, beside a
+    # straight upright side of the window. On a far wing and on a side wall that side is
+    # 2 mm onto the R12 corner, where the outer face has already curved 0.2 mm inward.
+    for what, z in (("arch", 16.0), ("leaf", 43.0)):
+        both(9733, "centre wing %s window rim is chamfered" % what, (8.6, D - 0.4, z), (9.0, D, z + 1.0), EMPTY)
+        both(9733, "far wing %s window rim is chamfered" % what, (89.65, D - 0.6, z), (90.0, D - 0.3, z + 1.0), EMPTY)
+        both(9733, "side wall %s window rim is chamfered" % what, (W2 - 0.5, 39.524, z), (W2 - 0.2, 39.874, z + 1.0), EMPTY)
+    both(9733, "centre spine slit rim is chamfered", (2.5, D - 0.4, 30.0), (2.9, D, 31.0), EMPTY)
+    both(9733, "window chamfer is 1.0 mm, no more", (7.7, D - 0.3, 16.0), (7.95, D, 17.0), SOLID)
+    both(9733, "mullion land between slit and window chamfers (4.5 mm)", (3.6, D - 0.5, 43.0), (7.9, D, 44.0), SOLID)
 
     # id=5988 "the heavy wall here seems unfortunate": two 3 mm fins and an open well, a slit in
     # the spine, and nothing solid behind the centre windows.

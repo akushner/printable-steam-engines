@@ -353,8 +353,8 @@ def concept_c_woven_wicker():
 #     + 2 lower inboard screws reached through tablet-pocket access holes (5 flush #6
 #     wood screws total, no side wings beyond the 199 mm body width!)
 #   - Wide 34 mm rounded U-shaped front USB-C gaps with one continuous 45-deg chamfer
-#     running along the top rim, round the shoulders, down both sides of each gap and
-#     across the sills
+#     on every edge of the top face, inside and out, running on round the gap shoulders,
+#     down both sides of each gap and across the sills
 #   - Signature TWO-LAYER sculpted openwork, on the four front wings AND carried round
 #     the R12 corners onto both side walls:
 #       * Through-cut sweeping leaf windows and lower arch windows (every roof edge
@@ -481,7 +481,18 @@ def _cord_gap_outline(bx, gap_w, h, z_sill=None, r_bot=5.0, r_top=8.0):
     return geo.rounded(pts, rad)
 
 
-def _openwork_panel(p, tag, plane, a_sp, a_gp, face, out, thru_from, thru_depth, z0=7.5, z1=57.0):
+def _chamfer_window_rim(p, plane, face, outline, a_toward, c, name):
+    """Chamfer the rim a through-window leaves on a wall's outer face. The outline is tangent
+    all the way round, so the rim is one chain and one pick takes it whole. The pick is the
+    middle of the outline's arc nearest a_toward, a point the kernel was given exactly."""
+    arcs = [s for s in outline if s[0] != "L"]
+    a, z = min(arcs, key=lambda s: abs(s[2][0] - a_toward))[2]
+    pick = [a, face, z] if plane == "XZ" else [face, a, z]
+    p.raw("solid.chamfer", edges=[pick], distance=c, name=name)
+
+
+def _openwork_panel(p, tag, plane, a_sp, a_gp, face, out, thru_from, thru_depth, z0=7.5, z1=57.0, c_rim=0.0,
+                    r_leaf_top=1.0):
     """One panel of the signature two-layer openwork, cut into a vertical wall.
 
     The panel is drawn in the wall's own plane, (a, z): a is X for the front wall (plane "XZ")
@@ -492,6 +503,14 @@ def _openwork_panel(p, tag, plane, a_sp, a_gp, face, out, thru_from, thru_depth,
       thru_from   where the through-cuts start along the normal (they run thru_depth in +)
     Every outline is true lines and arcs with radii that fit (see _soft_poly), and every roof
     edge stands at least 50 degrees from the bed, so the panel prints without support.
+      c_rim       chamfer on the outer rim of the two through-windows (review marks id=9733,
+                  10285, 10582, 11179, 11552, 12073, 12429: the window edges were left sharp
+                  beside a chamfered top rim). The picks are on the far side, on the flat of
+                  the wall: the spine side of a far wing or a side panel is on the R12 corner.
+      r_leaf_top  round at the leaf's top tip. On a far wing the 1.0 mm round ends 0.24 mm
+                  short of the line where the flat front meets the R12 corner, which leaves a
+                  0.6 mm scrap of rim edge no chamfer can follow; 0.5 mm there ends it 1.2 mm
+                  short, and the rim crosses that line as one 2.9 mm straight.
     """
     span = abs(a_gp - a_sp)
     sgn = 1.0 if a_gp > a_sp else -1.0
@@ -534,14 +553,18 @@ def _openwork_panel(p, tag, plane, a_sp, a_gp, face, out, thru_from, thru_depth,
     # Layer B: sweeping leaf window (through): a tall sail at the spine tapering to a point at
     # the foot of the far side, its long sides swept into gentle true arcs.
     leaf = _soft_poly([at(0.06, 0.90), at(0.45, 0.50), at(0.88, 0.10), at(0.505, 0.29), at(0.06, 0.58)],
-                      [1.0, None, 1.0, None, 4.0])
+                      [r_leaf_top, None, 1.0, None, 4.0])
     p.cut(plane, thru_from, leaf, thru_depth, "%s diagonal leaf window" % tag)
+    if c_rim:
+        _chamfer_window_rim(p, plane, face, leaf, a_gp, c_rim, "%s leaf window rim chamfer" % tag)
 
     # Layer C: lower arch window (through) at the foot of the spine. Its roof is straight and
     # held to 50 degrees from the bed whatever the panel's width.
     u_roof = min(0.66, 0.06 + (0.43 * dz / math.tan(math.radians(50.0))) / span)
     arch = _soft_poly([at(0.06, 0.02), at(0.06, 0.45), at(u_roof, 0.02)], 1.8)
     p.cut(plane, thru_from, arch, thru_depth, "%s lower arch window" % tag)
+    if c_rim:
+        _chamfer_window_rim(p, plane, face, arch, a_gp, c_rim, "%s arch window rim chamfer" % tag)
 
 
 def _cut_universal_funnel_pocket(p, cx, cy, z_bot, z_throat, z_top,
@@ -593,7 +616,9 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     ft = 4.4                            # front sculpted two-layer wall
     fl = 6.0                            # solid floor thickness (clean flat floor, no felt recess!)
     r_out = 12.0                        # outer front corner radius; bay corners inside it are r_out - st
-    c_rim = 1.4                         # the one front-edge chamfer: top rim, cord gaps and sills
+    c_rim = 1.0                         # the one chamfer on every top rim edge, inside and out, and
+                                        # on the cord gaps and sills (1.0: the 3 mm fins take it on
+                                        # both sides and keep a 1 mm land)
 
     w = rear_w + 2.0 * st                       # 199.0 mm body width (7.83 in)
     y_rear0 = bt                                # 4.2
@@ -649,10 +674,10 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     #    id=5817, "chamfer here and the bay on the left side"). The gaps are cut first, with
     #    shoulders tangent to the top rim, so the rim, every shoulder, both sides of both
     #    gaps and the sills are a single tangent chain with the R12 corners and the side
-    #    walls' top edges: one 1.4 mm 45-deg chamfer follows all of it at one size, in
-    #    place of the old chamfer that covered only the straight rim and stopped dead at
-    #    each shoulder. It is cut before the balconies, which then fill their own width
-    #    of the sill back in.
+    #    walls' top edges: one 45-deg chamfer follows all of it at one size, in place of
+    #    the old chamfer that covered only the straight rim and stopped dead at each
+    #    shoulder. It is cut before the balconies, which then fill their own width of the
+    #    sill back in. The inside rims get the same chamfer in step 5c.
     sill = z_sill if cord_style == "outboard_sill" else None
     for idx, bx in enumerate(bay_xs):
         tag = "Left" if idx == 0 else "Right"
@@ -664,9 +689,11 @@ def _build_nano_banana_concept(part_name, title, cord_style):
           name="Front rim, cord gap and sill chamfer")
 
     # 4. Rear Samsung Galaxy Tab S11 slot (190.0 x 20.0 mm internal!) + centered 36 mm open floor charging slot
-    #    (Corner radius 4.0, not 4.5: the round then ends clear of the tip of the screw-access
-    #    diamond in step 5c instead of clipping it into 0.04 mm slivers.)
-    p.cut("XY", fl, geo.rect((-rear_w / 2.0, y_rear0), (rear_w / 2.0, y_rear1), 4.0),
+    #    (Front corner radius 4.0, not 4.5: the round then ends clear of the tip of the
+    #    screw-access diamond in step 5d instead of clipping it into 0.04 mm slivers. The two
+    #    back corners, against the flange, are square: a round there runs tangent into the
+    #    flange's face, and the rim chamfer of step 5c cannot end on a tangent.)
+    p.cut("XY", fl, geo.rect((-rear_w / 2.0, y_rear0), (rear_w / 2.0, y_rear1), [0.0, 0.0, 4.0, 4.0]),
           h - fl + 2.0, "Rear Tab S11 190x20 portrait slot")
     p.cut("XY", -0.5, geo.rect((-18.0, y_rear0 + 2.0), (18.0, y_rear1 - 2.0), 4.0),
           fl + 1.5, "Rear Tab S11 open floor USB-C slot")
@@ -701,7 +728,21 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     p.cut("XY", fl, geo.rect((-well_w / 2.0, y_ph0), (well_w / 2.0, y_ph1), 2.0),
           h - fl + 2.0, "Centre well between the phones")
 
-    # 5c. Lower #6 screw access through the tablet pocket: a straight driver path runs
+    # 5c. The same chamfer on every INSIDE top rim (review marks id=6931, 7084, 7350, 7637,
+    #     7853, 8417, "chamfer top rim consistently"): the tablet slot, both phone bays and
+    #     the centre well. With step 3 that is every edge of the top face: both sides of the
+    #     front wall, the side walls, the mid wall and the two fins, all at c_rim, where only
+    #     the outer edge was chamfered before. Each rim is one tangent chain, so one pick
+    #     takes it whole; a phone bay's runs on round the gap shoulders, down the inside of
+    #     the cord gap and across the sill, as the outside chamfer does. They double as
+    #     lead-ins for a phone or tablet dropped in in the dark.
+    p.raw("solid.chamfer", edges=[[0.0, y_rear1, h]], distance=c_rim, name="Tablet slot rim chamfer")
+    for idx, bx in enumerate(bay_xs):
+        p.raw("solid.chamfer", edges=[[bx, y_ph0, h]], distance=c_rim,
+              name="%s phone bay rim chamfer" % ("Left" if idx == 0 else "Right"))
+    p.raw("solid.chamfer", edges=[[0.0, y_ph0, h]], distance=c_rim, name="Centre well rim chamfer")
+
+    # 5d. Lower #6 screw access through the tablet pocket: a straight driver path runs
     #     phone bay -> this access opening in the tablet pocket's front wall (the mid wall)
     #     -> rear Tab slot -> the recessed (countersunk) #6 screw in the back flange. The
     #     opening is a 14 x 18 mm diamond (45-deg peaked roof, support-free), hidden behind
@@ -725,7 +766,8 @@ def _build_nano_banana_concept(part_name, title, cord_style):
                              ("MidL", -mid_sp, bay_xs[0] + gap_w / 2.0),
                              ("MidR", mid_sp, bay_xs[1] - gap_w / 2.0),
                              ("FarR", far_sp, bay_xs[1] + gap_w / 2.0)):
-        _openwork_panel(p, wtag, "XZ", x_sp, x_gp, d, 1.0, y_ph1 - 1.0, ft + 2.5)
+        _openwork_panel(p, wtag, "XZ", x_sp, x_gp, d, 1.0, y_ph1 - 1.0, ft + 2.5, c_rim=c_rim,
+                        r_leaf_top=0.5 if wtag.startswith("Far") else 1.0)
     # Sides: the far wing mirrored about the corner (its spine 3.5 mm onto the curve again),
     # stretched back to 2.8 mm short of the flange. The through-cuts run 11 mm in, past the
     # bay and slot corner rounds and the end of the mid wall, so the windows are open right
@@ -733,12 +775,15 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     # then crosses the straight edges of the screw-access diamond in the mid wall, well clear
     # of the round at its tip, which a shallower cut clips into slivers.)
     side_sp, side_gp, side_in = d - 8.5, bt + 2.8, 11.0
-    _openwork_panel(p, "SideL", "YZ", side_sp, side_gp, -w / 2.0, -1.0, -w / 2.0 - 1.0, side_in + 1.0)
-    _openwork_panel(p, "SideR", "YZ", side_sp, side_gp, w / 2.0, 1.0, w / 2.0 - side_in, side_in + 1.0)
+    _openwork_panel(p, "SideL", "YZ", side_sp, side_gp, -w / 2.0, -1.0, -w / 2.0 - 1.0, side_in + 1.0,
+                    c_rim=c_rim)
+    _openwork_panel(p, "SideR", "YZ", side_sp, side_gp, w / 2.0, 1.0, w / 2.0 - side_in, side_in + 1.0,
+                    c_rim=c_rim)
     # A slim lancet slit in the front spine, opening into the centre well (45-deg points top
     # and bottom, support-free): the spine reads as two slender mullions, not one post.
     if cord_style != "center_funnel":
         _diamond_arch_cut(p, "XZ", y_ph1 - 1.0, 0.0, 10.0, 54.0, 2.5, ft + 2.5, "Centre spine slit")
+        p.raw("solid.chamfer", edges=[[2.5, d, 32.0]], distance=c_rim, name="Centre spine slit rim chamfer")
 
     # 7. CORD-HANDLING MECHANISM (3 distinct universal, non-crushing mocks!)
     if cord_style == "center_funnel":
@@ -784,14 +829,16 @@ def _build_nano_banana_concept(part_name, title, cord_style):
         holster_w = 18.0
         for side_s, hx, stag in ((-1.0, -25.5, "Left J-Lock"), (1.0, 25.5, "Right J-Lock")):
             # Swept 45-deg corbel + upright holster body lofted from YZ profile extruded across X!
+            # The root sunk 1.5 mm into the wall carries the 45-deg underside on down, not a
+            # flat: the holster stands in front of the centre wing's arch window, and the
+            # chamfer on that window's rim bares a strip of the root's underside.
             corbel_yz = [
-                (d - 1.5, z_corbel0),
-                (d, z_corbel0),
+                (d - 1.5, z_corbel0 - 1.5),
                 (d + h_proj, z_cup_bot),
                 (d + h_proj, z_cup_top),
                 (d - 1.5, z_cup_top),
             ]
-            p.prism("YZ", hx - holster_w / 2.0, geo.rounded(corbel_yz, [0.0, 0.0, 2.5, 1.5, 0.0]),
+            p.prism("YZ", hx - holster_w / 2.0, geo.rounded(corbel_yz, [0.0, 2.5, 1.5, 0.0]),
                     holster_w, "%s corbel holster body" % stag)
             cy_f = d + 7.2
             _cut_universal_funnel_pocket(p, hx, cy_f, z_corbel0 - 1.0, z_cup_bot + 4.5, z_cup_top,
@@ -852,7 +899,7 @@ def _build_nano_banana_concept(part_name, title, cord_style):
     # 8. Five flush 45-deg countersunk #6 wood screw holes (layout.WOOD_SCREW_* sizes them).
     #    All five sit inside the 199 mm body width: three on the small top ears (open to a
     #    driver above the 62 mm body) and two lower screws inboard at (+/-84, 14), reached
-    #    through the tablet-pocket access holes in step 5c.
+    #    through the tablet-pocket access holes in step 5d.
     screw_pts = [
         (-88.0, 68.0),
         (0.0, 68.0),

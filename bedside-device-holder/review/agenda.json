@@ -1,8 +1,8 @@
 [
   {
-    "title": "REVISED Production Design (D3), round 2: rolled balconies, gap chamfers, light centre, side openwork - please re-review",
+    "title": "REVISED Production Design (D3), round 4: chamfered rims on every openwork window - please re-review",
     "part_name": "concept_d3_outboard_sill",
-    "talking_points": "Revised again after user marks id=5222, 5817, 5988, 6236 (199.0 x 63.5 x 76.0 mm, no face needs support). Balconies: plug cup plus one 3.0 mm wall with a 1.8 mm rolled lip all round. One 1.4 mm chamfer along the top rim, gap shoulders, both sides of both cord gaps, sills, R12 corners and side walls. Centre: two 3 mm fins with an open 10 x 17.5 mm well and a lancet slit in the spine, in place of the solid 16 mm divider. Honeycomb, leaf and arch openwork carried onto both side walls. Unchanged: rear 190x20 mm Tab S11 slot, twin 87x17.5 mm Pixel bays, slim 4.2 mm flange with 5x #6 screws. Press G for the before/after ghost.",
+    "talking_points": "Revised after user marks id=9733, 10285, 10582, 11179, 11552, 12073, 12429 (199.0 x 63.5 x 76.0 mm, no face needs support). The outer rim of every leaf window and arch window (four front wings, both side walls) and of the centre spine slit now has the same 1.0 mm 45 deg chamfer as the top rim. Honeycomb pockets unchanged (45 deg walls already). Inside rims of the windows, in the phone bays, left square. Unchanged from round 3: one 1.0 mm chamfer on every top rim edge inside and out, rolled-lip balconies, twin 3 mm fins with the open centre well, rear 190x20 mm Tab S11 slot, twin 87x17.5 mm Pixel bays, slim 4.2 mm flange with 5x #6 screws. Press G for the before/after ghost.",
     "camera": {
       "yaw": 2.55,
       "pitch": 0.34,

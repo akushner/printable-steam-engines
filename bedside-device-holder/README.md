@@ -4,14 +4,14 @@
 
 ## Selected Production Design — Concept D3 (`concept_d3_outboard_sill.stl` + `drill_template_jig.stl`)
 
-Revised twice from the user's `part-reviewer` marks. Round one (the earlier 218 mm version): no side wings, `#6` screws, slimmer mounting flange, tablet-pocket screw access, larger radii. Round two (marks `5222`, `5817`, `5988`, `6236`): a rolled lip on the balconies, one chamfer round the cord gaps and top rim, a light centre in place of the solid divider, and the openwork carried onto the side walls. See the agent replies in `review/REVIEW.md`.
+Revised four times from the user's `part-reviewer` marks. Round one (the earlier 218 mm version): no side wings, `#6` screws, slimmer mounting flange, tablet-pocket screw access, larger radii. Round two (marks `5222`, `5817`, `5988`, `6236`): a rolled lip on the balconies, one chamfer round the cord gaps and top rim, a light centre in place of the solid divider, and the openwork carried onto the side walls. Round three (marks `6931`, `7084`, `7350`, `7637`, `7853`, `8417`): the same chamfer on every top rim edge, inside and out. Round four (marks `9733`, `10285`, `10582`, `11179`, `11552`, `12073`, `12429`): the same chamfer on the outer rim of every openwork window. See the agent replies in `review/REVIEW.md`.
 
 - **Main Organizer:** `stl/concept_d3_outboard_sill.stl` (`199.0 × 63.5 × 76.0 mm` / `7.83 × 2.50 × 2.99 in`, `193 cm³`)
   - **Rear Slot:** `190.0 × 20.0 mm` portrait bay for **Samsung Galaxy Tab S11** in its case (+ `36 mm` open floor USB-C pass-through).
   - **Front Twin Bays:** `87.0 × 17.5 mm` each for **Pixel 9 Pro XL + Pixel 10 Pro XL** in overmolded cases, `56 mm` bottom-1/3 hold, clean flat printed floors, no felt pads, `34 mm` open floor pass-throughs so phones never rest on cords.
   - **Centre:** the two phones sit `16 mm` apart, held by two `3 mm` fins with an open-top `10 × 17.5 mm` well between them (room for a stylus or a pen) instead of a solid block, and a slim lancet slit in the front spine.
   - **Cord Handling:** `+12 mm` forward-offset sill balconies. Each is the `14.2 × 9.8 mm` stadium plug cup grown by one `3.0 mm` wall, so the wall is the same all the way round, with a `1.8 mm` rolled lip round the whole top edge, a `6.2 mm` front-to-back slip-through groove (thin OEM to heavy braided USB-C cables), parked clear in front of the phone drop-in path.
-  - **Edges:** one `1.4 mm` 45° chamfer runs along the front top rim, round the gap shoulders, down both sides of both cord gaps, across the sills, round the `R12` corners and along the side walls.
+  - **Edges:** one `1.0 mm` 45° chamfer on every edge of the top face, inside and out: the outer rim (round the `R12` corners and along the side walls) and the rims of the tablet slot, both phone bays and the centre well. On the front wall it runs on round the gap shoulders, down both sides of both cord gaps, inside and outside, and across the sills. Each wall keeps a flat land between its two chamfers (`1 mm` on the fins, `2 mm` on the mid wall, `2.4 mm` on the front wall, `2.5 mm` on the side walls), and the inside chamfers double as lead-ins for the devices. The same `1.0 mm` chamfer runs round the outer rim of every leaf window and arch window (four front wings, both side walls) and of the centre spine slit; the honeycomb pockets already have 45° walls. The windows' inside rims, in the phone bays, are left square.
   - **Openwork:** recessed honeycomb pockets, sweeping leaf windows and lower arch windows on the four front wings and, mirrored round each `R12` corner, on both side walls. Every window is open right through; every roof edge stands at least 50° from the bed.
   - **Mounting:** slim `4.2 mm` back flange with no side wings (flush with the `199 mm` body) and 5 flush `#6` wood screws: 3 on small top ears (`X = -88, 0, +88 mm`, `Z = 68 mm`) plus 2 lower inboard screws (`X = ±84 mm`, `Z = 14 mm`). A driver reaches each lower screw in a straight line through the far wing's arch window, the phone bay and the `14 × 18 mm` diamond opening in the tablet pocket's front wall.
 - **Matching Drill Template:** `stl/drill_template_jig.stl` (`199.0 × 76.0 × 3.2 mm`) — exact 5-hole (`2.8 mm` / `7/64"`) pilot-drill & torpedo-level guide matching Concept D3's 3-top + 2-lower `#6` wood-screw flange (`176.0 mm` top pitch, `168.0 mm` bottom pitch, `54.0 mm` vertical spacing). Unchanged by round two.
@@ -66,7 +66,7 @@ If `part-reviewer` is open, it will **automatically hot-reload** the updated STL
 ## Check a Build
 
 ```bash
-python3 bedside-device-holder/scripts/check_d3.py      # 54 numeric checks of Concept D3, measured by the kernel
+python3 bedside-device-holder/scripts/check_d3.py      # 98 numeric checks of Concept D3, measured by the kernel
 python3 scripts/overhangs.py bedside-device-holder     # faces that would need support, every part
 ```
 

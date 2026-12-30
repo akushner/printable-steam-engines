@@ -1,13 +1,13 @@
 # Part Review Manifest
 
 - **Model:** `bedside-device-holder`
-- **Updated:** `2026-12-29T23:41:52.853936+00:00`
+- **Updated:** `2026-12-30T01:09:45.734595+00:00`
 - **Summary:** 10 total | 1 approved | 0 needs fix | 9 pending
-- **Marks:** 10 open (0 from the reviewer) | 4 resolved
+- **Marks:** 10 open (0 from the reviewer) | 17 resolved
 
 ## Walkthrough Agenda
 
-1. **REVISED Production Design (D3), round 2: rolled balconies, gap chamfers, light centre, side openwork - please re-review** (`concept_d3_outboard_sill`) — Revised again after user marks id=5222, 5817, 5988, 6236 (199.0 x 63.5 x 76.0 mm, no face needs support). Balconies: plug cup plus one 3.0 mm wall with a 1.8 mm rolled lip all round. One 1.4 mm chamfer along the top rim, gap shoulders, both sides of both cord gaps, sills, R12 corners and side walls. Centre: two 3 mm fins with an open 10 x 17.5 mm well and a lancet slit in the spine, in place of the solid 16 mm divider. Honeycomb, leaf and arch openwork carried onto both side walls. Unchanged: rear 190x20 mm Tab S11 slot, twin 87x17.5 mm Pixel bays, slim 4.2 mm flange with 5x #6 screws. Press G for the before/after ghost.
+1. **REVISED Production Design (D3), round 3: one chamfer on every top rim edge - please re-review** (`concept_d3_outboard_sill`) — Revised after user marks id=6931, 7084, 7350, 7637, 7853, 8417 (199.0 x 63.5 x 76.0 mm, no face needs support). One 1.0 mm 45 deg chamfer on every edge of the top face, inside and out: outer rim, R12 corners, side walls, tablet slot rim, both phone bay rims, centre well rim, round the gap shoulders and down both sides of both cord gaps. Flat land left between the two chamfers on every wall (1 mm fins, 2 mm mid wall, 2.4 mm front wall, 2.5 mm side walls). Unchanged from round 2: rolled-lip balconies, twin 3 mm fins with the open centre well, openwork on front and side walls, rear 190x20 mm Tab S11 slot, twin 87x17.5 mm Pixel bays, slim 4.2 mm flange with 5x #6 screws. Press G for the before/after ghost.
 2. **REVISED Matching 5-Hole Bedstand Drill Template Jig (Concept D3)** (`drill_template_jig`) — 2.8 mm (7/64 in) pilot-drill & torpedo-level guide matching Concept D3's slim 5-screw #6 flange (176.0 mm top outer pitch, 168.0 mm bottom outer pitch, 54.0 mm vertical spacing, 199.0 x 76.0 mm plate).
 3. **Cord Option D1 (Archive): Center Twin Gravity-Funnel Dock** (`concept_d1_center_funnel`) — Alternative cord-handling mock: bed-grounded center twin gravity-funnel dock.
 4. **Cord Option D2 (Archive): Twin Outboard Side-Entry J-Lock Holsters** (`concept_d2_jhook_holsters`) — Alternative cord-handling mock: elevated 45-deg corbel knock-proof holsters with 6.2 mm side-entry grooves.
@@ -75,12 +75,14 @@ STL bbox min: (-99.5, -23.3, 0.0) mm (mark anchors are in STL mm; subtract this 
 **Agent Notes:**
 - *Muse*: Rebuilt with the shared D-family revision (no side wings, #6 screws, slim flange, organic radii). Dimensions changed from 218.0x66.4x82.0 to 199.0x65.1x76.0 mm.
 - *Claude*: Rebuilt with the shared round-2 changes from Concept D3 (rim and cord-gap chamfer, light centre with two fins and a well, side-wall openwork, window outlines as true arcs). Size unchanged at 199.0 x 65.1 x 76.0 mm; overhang check lists 0 faces needing support; kernel body check sound; STL watertight.
+- *Claude*: Round 3: same top-rim change as D3 (one 1.0 mm chamfer on every edge of the top face, inside and out). Rebuilt; body sound, 0 faces that print badly.
+- *Claude*: Round 4: same window-rim chamfers as D3 (outer rim of every leaf and arch window, 1.0 mm). Rebuilt; body sound, 0 faces that print badly.
 
 ### `concept_d2_jhook_holsters` (199.0 × 65.1 × 76.0 mm / 7.83 × 2.56 × 2.99 in)
 
 Cord Option D2 (Archive), revised with the D family (round 2): 199.0 x 65.1 x 76.0 mm. Shares Concept D3's 1.4 mm rim and cord-gap chamfer, two 3 mm centre fins with an open 10 x 17.5 mm well, and honeycomb, leaf and arch openwork on both side walls; 190x20 mm rear Tab S11 slot, twin 87x17.5 mm Pixel bays, twin side-entry J-lock holsters.
 
-STL bbox min: (-99.5, -22.8, 0.0) mm (mark anchors are in STL mm; subtract this to get part-local mm)
+STL bbox min: (-99.5, -22.7, 0.0) mm (mark anchors are in STL mm; subtract this to get part-local mm)
 
 **View Bookmarks:**
 - **concept_d2_jhook_holsters Hero Iso** (yaw 2.71, pitch 0.53, ortho=false): Front-left hero view showing 190x20 rear Tab S11 slot, dual Pixel bays, and universal USB-C cord-capture mechanism. — `review/snapshots/concept_d2_jhook_holsters_front.png`
@@ -93,42 +95,95 @@ STL bbox min: (-99.5, -22.8, 0.0) mm (mark anchors are in STL mm; subtract this 
 **Agent Notes:**
 - *Muse*: Rebuilt with the shared D-family revision (no side wings, #6 screws, slim flange, organic radii). Dimensions changed from 218.0x66.4x82.0 to 199.0x65.1x76.0 mm.
 - *Claude*: Rebuilt with the shared round-2 changes from Concept D3 (rim and cord-gap chamfer, light centre with two fins and a well, side-wall openwork, window outlines as true arcs). Size unchanged at 199.0 x 65.1 x 76.0 mm; overhang check lists 0 faces needing support; kernel body check sound; STL watertight.
+- *Claude*: Round 3: same top-rim change as D3 (one 1.0 mm chamfer on every edge of the top face, inside and out). Rebuilt; body sound, 0 faces that print badly.
+- *Claude*: Round 4: same window-rim chamfers as D3 (outer rim of every leaf and arch window, 1.0 mm). The holster stands in front of the centre arch window, so its hidden root now carries the 45 deg underside on down instead of a flat, which the new chamfer would have bared as a 0.5 mm ledge. Rebuilt; body sound, 0 faces that print badly.
 
 ### `concept_d3_outboard_sill` (199.0 × 63.5 × 76.0 mm / 7.83 × 2.50 × 2.99 in)
 
 REVISED Concept D3, round 2 (199.0 x 63.5 x 76.0 mm) after user marks id=5222, 5817, 5988, 6236: balconies rebuilt as the plug cup plus one 3.0 mm wall with a 1.8 mm rolled lip all round; one 1.4 mm chamfer along the front top rim, gap shoulders, both sides of both cord gaps, sills, R12 corners and side walls; the solid 16 mm divider replaced by two 3 mm fins with an open 10 x 17.5 mm well and a lancet slit in the front spine; honeycomb, leaf and arch openwork carried onto both side walls. Unchanged: rear 190x20 S11 slot, twin 87x17.5 Pixel bays, slim 4.2 mm flange, 5x #6 screws at (-88,68),(0,68),(88,68),(-84,14),(84,14). Awaiting user re-review.
 
-STL bbox min: (-99.5, -22.5, 0.0) mm (mark anchors are in STL mm; subtract this to get part-local mm)
+STL bbox min: (-99.5, -22.4, 0.0) mm (mark anchors are in STL mm; subtract this to get part-local mm)
 
-**Marks:** 0 open, 4 resolved (STL mm; "local mm" is measured from the STL bbox min of the STL the mark was drawn on)
+**Marks:** 0 open, 17 resolved (STL mm; "local mm" is measured from the STL bbox min of the STL the mark was drawn on)
 - Mark id=5222 (view #1) [RESOLVED] [user] (blue circle @ (60.2, 40.0, 13.5) mm): seems like a wonky chamfer
   - STL mm: circle centre (60.2, 40.0, 13.5) r 4.9 mm, in the plane across axis (0.59, 0.74, 0.32)
   - local mm: circle centre (159.7, 62.4, 13.5) r 4.9 mm, in the plane across axis (0.59, 0.74, 0.32)
-  - seen in: Annotated view 1 (#1), Annotated view 2 (#1)
   - resolution: Balcony rebuilt as the 14.2 x 9.8 mm plug cup plus one 3.0 mm wall, with a single 1.8 mm rolled lip round the whole top edge.
 - Mark id=5817 (view #2) [RESOLVED] [user] (orange highlight @ (-58.3, 12.3, 18.6) mm): chamfer here and the bay on the left side
   - STL mm: highlight spans (-83.2, 4.7, -2.6) .. (-34.1, 22.3, 66.2), 153 mm long, path (-34.1, 20.4, 6.8) (-37.2, 4.7, 6.8) (-52.7, 6.0, 6.8) (-58.6, 6.0, -2.6) (-66.4, 6.2, 6.8) (-66.8, 7.2, 2.0) (-68.5, 8.3, 6.8) (-68.1, 20.9, 6.3) (-83.2, 22.1, 62.8) (-74.9, 21.7, 66.2)
-  - local mm: highlight spans (16.3, 27.1, -2.6) .. (65.4, 44.8, 66.2), 153 mm long, path (65.4, 42.9, 6.8) (62.3, 27.2, 6.8) (46.8, 28.4, 6.8) (40.9, 28.4, -2.6) (33.1, 28.7, 6.8) (32.7, 29.7, 2.0) (31.0, 30.7, 6.8) (31.4, 43.4, 6.3) (16.3, 44.6, 62.8) (24.6, 44.2, 66.2)
-  - seen in: Annotated view 1 (#2), Annotated view 2 (#2)
+  - local mm: highlight spans (16.3, 27.1, -2.6) .. (65.4, 44.7, 66.2), 153 mm long, path (65.4, 42.9, 6.8) (62.3, 27.1, 6.8) (46.8, 28.4, 6.8) (40.9, 28.4, -2.6) (33.1, 28.6, 6.8) (32.7, 29.7, 2.0) (31.0, 30.7, 6.8) (31.4, 43.3, 6.3) (16.3, 44.6, 62.8) (24.6, 44.2, 66.2)
   - resolution: One 1.4 mm chamfer now runs along the top rim, gap shoulders, both sides of both cord gaps, the sills, the R12 corners and the side walls.
 - Mark id=5988 (view #3) [RESOLVED] [user] (orange arrow @ (-8.6, 21.9, 12.7) mm): the heavy wall here seems unfortunate and not a good design element.
   - STL mm: arrow tail (4.1, 33.5, -6.1) -> tip (-8.6, 21.9, 12.7)
-  - local mm: arrow tail (103.6, 56.0, -6.1) -> tip (90.9, 44.4, 12.7)
-  - seen in: Annotated view 1 (#3), Annotated view 2 (#3)
+  - local mm: arrow tail (103.6, 56.0, -6.1) -> tip (90.9, 44.3, 12.7)
   - resolution: Solid 16 mm divider replaced by two 3 mm fins with an open 10 x 17.5 mm well; lancet slit in the front spine; centre windows moved clear of the fins. Read as the divider's bulk: re-mark if you meant something else here.
 - Mark id=6236 (view #4) [RESOLVED] [user] (magenta circle @ (76.3, 25.5, 41.3) mm): why is this design element not carried through to the sides?
   - STL mm: circle centre (76.3, 25.5, 41.3) r 14.1 mm, in the plane across axis (0.62, 0.78, 0.10)
-  - local mm: circle centre (175.8, 48.0, 41.3) r 14.1 mm, in the plane across axis (0.62, 0.78, 0.10)
-  - seen in: Annotated view 1 (#4), Annotated view 2 (#4)
+  - local mm: circle centre (175.8, 47.9, 41.3) r 14.1 mm, in the plane across axis (0.62, 0.78, 0.10)
   - resolution: Honeycomb pocket, leaf window and arch window added to both side walls, mirrored about each R12 corner; all side windows open right through.
+- Mark id=6931 (view #1) [RESOLVED] [user] (green highlight @ (16.2, -3.0, 56.3) mm): chamfer top rim consistently -- same for all the other green highlights
+  - STL mm: highlight spans (-94.2, -17.5, 25.0) .. (97.0, 5.4, 62.8), 747 mm long, path (-94.1, -14.9, 61.4) (-15.6, 1.8, 62.8) (-73.2, -17.5, 26.3) (-57.0, -17.5, 25.3) (2.3, 1.7, 62.8) (-39.2, -17.5, 25.0) (43.9, 1.8, 62.8) (-0.1, -17.5, 25.1) (65.9, 1.8, 62.8) (36.7, -17.5, 25.0) (75.2, 2.0, 62.8) (95.4, -14.7, 62.8)
+  - local mm: highlight spans (5.3, 5.0, 25.0) .. (196.5, 27.8, 62.8), 747 mm long, path (5.4, 7.5, 61.4) (83.9, 24.2, 62.8) (26.3, 5.0, 26.3) (42.5, 5.0, 25.3) (101.8, 24.2, 62.8) (60.3, 5.0, 25.0) (143.4, 24.3, 62.8) (99.4, 5.0, 25.1) (165.4, 24.3, 62.8) (136.2, 5.0, 25.0) (174.7, 24.5, 62.8) (194.9, 7.8, 62.8)
+  - resolution: Round 3: every edge of the top face now carries the same 1.0 mm 45 deg chamfer, inside and out: outer rim, tablet slot rim, both phone bay rims, centre well rim, and both sides of both cord gaps. Measured by the kernel in scripts/check_d3.py (80 checks, 0 failed).
+- Mark id=7084 (view #2) [RESOLVED] [user] (green highlight @ (62.7, 8.5, 33.5) mm)
+  - STL mm: highlight spans (31.7, 6.5, 16.2) .. (95.5, 17.2, 62.8), 107 mm long, path (88.9, 6.5, 54.8) (87.6, 6.5, 53.3) (95.0, 10.5, 62.8) (95.0, 17.2, 62.8) (69.4, 6.5, 32.2) (59.8, 6.5, 24.2) (51.1, 6.5, 18.5) (45.9, 6.5, 16.4) (37.8, 6.5, 18.8) (31.7, 6.5, 17.2)
+  - local mm: highlight spans (131.2, 29.0, 16.2) .. (195.0, 39.7, 62.8), 107 mm long, path (188.4, 29.0, 54.8) (187.1, 29.0, 53.3) (194.5, 33.0, 62.8) (194.5, 39.7, 62.8) (168.9, 29.0, 32.2) (159.3, 29.0, 24.2) (150.6, 29.0, 18.5) (145.4, 29.0, 16.4) (137.3, 29.0, 18.8) (131.2, 29.0, 17.2)
+  - resolution: Round 3: every edge of the top face now carries the same 1.0 mm 45 deg chamfer, inside and out: outer rim, tablet slot rim, both phone bay rims, centre well rim, and both sides of both cord gaps. Measured by the kernel in scripts/check_d3.py (80 checks, 0 failed).
+- Mark id=7350 (view #3) [RESOLVED] [user] (green highlight @ (-79.2, 21.7, 56.9) mm)
+  - STL mm: highlight spans (-95.4, 8.8, 40.0) .. (-67.7, 27.6, 62.8), 113 mm long, path (-95.2, 8.8, 62.8) (-93.7, 18.4, 60.7) (-91.1, 21.4, 59.2) (-82.7, 24.4, 62.8) (-78.3, 26.0, 62.8) (-73.4, 27.6, 61.1) (-69.1, 26.1, 58.7) (-67.7, 23.4, 54.1) (-93.7, 18.3, 40.0) (-67.7, 23.3, 51.8) (-67.7, 23.9, 43.7)
+  - local mm: highlight spans (4.1, 31.3, 40.0) .. (31.8, 50.1, 62.8), 113 mm long, path (4.3, 31.3, 62.8) (5.8, 40.8, 60.7) (8.4, 43.8, 59.2) (16.8, 46.8, 62.8) (21.2, 48.5, 62.8) (26.1, 50.1, 61.1) (30.4, 48.6, 58.7) (31.8, 45.8, 54.1) (5.8, 40.8, 40.0) (31.8, 45.7, 51.8) (31.8, 46.4, 43.7)
+  - resolution: Round 3: every edge of the top face now carries the same 1.0 mm 45 deg chamfer, inside and out: outer rim, tablet slot rim, both phone bay rims, centre well rim, and both sides of both cord gaps. Measured by the kernel in scripts/check_d3.py (80 checks, 0 failed).
+- Mark id=7637 (view #4) [RESOLVED] [user] (green highlight @ (-41.1, 8.7, 47.0) mm)
+  - STL mm: highlight spans (-98.1, 2.5, 9.3) .. (-6.8, 21.7, 62.8), 213 mm long, path (-94.2, 8.9, 23.5) (-93.0, 7.0, 18.9) (-88.2, 5.3, 17.3) (-98.1, 2.9, 9.3) (-6.8, 20.8, 62.8) (-8.0, 13.3, 62.8) (-31.6, 6.5, 47.9) (-12.8, 5.6, 62.8) (-31.9, 6.5, 61.5)
+  - local mm: highlight spans (1.4, 25.0, 9.3) .. (92.7, 44.1, 62.8), 213 mm long, path (5.3, 31.3, 23.5) (6.5, 29.4, 18.9) (11.3, 27.8, 17.3) (1.4, 25.3, 9.3) (92.7, 43.3, 62.8) (91.5, 35.8, 62.8) (67.9, 29.0, 47.9) (86.7, 28.1, 62.8) (67.6, 29.0, 61.5)
+  - resolution: Round 3: every edge of the top face now carries the same 1.0 mm 45 deg chamfer, inside and out: outer rim, tablet slot rim, both phone bay rims, centre well rim, and both sides of both cord gaps. Measured by the kernel in scripts/check_d3.py (80 checks, 0 failed).
+- Mark id=7853 (view #5) [RESOLVED] [user] (green highlight @ (-1.9, 16.8, 61.0) mm)
+  - STL mm: highlight spans (-5.8, 7.1, 55.7) .. (6.1, 24.1, 62.8), 68 mm long, path (-5.2, 10.9, 62.8) (-5.5, 20.4, 62.8) (-4.1, 21.7, 60.3) (-0.6, 23.4, 62.8) (2.8, 23.5, 62.8) (-4.2, 21.0, 56.5) (-4.2, 19.3, 55.7) (5.3, 21.0, 62.8) (6.1, 18.9, 62.8) (5.3, 14.7, 62.8) (-4.2, 11.0, 56.0) (-4.0, 7.1, 58.5)
+  - local mm: highlight spans (93.7, 29.6, 55.7) .. (105.6, 46.5, 62.8), 68 mm long, path (94.3, 33.3, 62.8) (94.0, 42.9, 62.8) (95.4, 44.2, 60.3) (98.9, 45.9, 62.8) (102.3, 46.0, 62.8) (95.3, 43.4, 56.5) (95.3, 41.8, 55.7) (104.8, 43.5, 62.8) (105.6, 41.4, 62.8) (104.8, 37.2, 62.8) (95.3, 33.5, 56.0) (95.5, 29.6, 58.5)
+  - resolution: Round 3: every edge of the top face now carries the same 1.0 mm 45 deg chamfer, inside and out: outer rim, tablet slot rim, both phone bay rims, centre well rim, and both sides of both cord gaps. Measured by the kernel in scripts/check_d3.py (80 checks, 0 failed).
+- Mark id=8417 (view #6) [RESOLVED] [user] (green highlight @ (35.0, 13.9, 51.9) mm)
+  - STL mm: highlight spans (8.8, 4.5, 17.3) .. (88.9, 25.4, 62.8), 241 mm long, path (88.9, 5.7, 62.8) (78.3, 6.5, 58.7) (49.2, 4.5, 62.8) (8.8, 9.2, 60.9) (8.8, 19.9, 60.9) (8.8, 20.9, 56.3) (17.9, 23.5, 62.8) (32.7, 23.4, 60.3) (8.8, 16.1, 39.5) (8.8, 15.6, 22.8) (35.3, 23.3, 44.6) (35.6, 23.5, 17.3)
+  - local mm: highlight spans (108.3, 27.0, 17.3) .. (188.4, 47.8, 62.8), 241 mm long, path (188.4, 28.2, 62.8) (177.8, 29.0, 58.7) (148.7, 27.0, 62.8) (108.3, 31.7, 60.9) (108.3, 42.4, 60.9) (108.3, 43.4, 56.3) (117.4, 46.0, 62.8) (132.2, 45.9, 60.3) (108.3, 38.5, 39.5) (108.3, 38.1, 22.8) (134.8, 45.8, 44.6) (135.1, 45.9, 17.3)
+  - resolution: Round 3: every edge of the top face now carries the same 1.0 mm 45 deg chamfer, inside and out: outer rim, tablet slot rim, both phone bay rims, centre well rim, and both sides of both cord gaps. Measured by the kernel in scripts/check_d3.py (80 checks, 0 failed).
+- Mark id=9733 (view #1) [RESOLVED] [user] (magenta highlight @ (82.0, 28.2, 26.4) mm)
+  - STL mm: highlight spans (75.7, 28.1, 18.3) .. (88.0, 28.2, 34.8), 21 mm long, path (88.0, 28.1, 34.8) (75.7, 28.2, 18.3)
+  - local mm: highlight spans (175.2, 50.6, 18.3) .. (187.5, 50.7, 34.8), 21 mm long, path (187.5, 50.6, 34.8) (175.2, 50.7, 18.3)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
+- Mark id=10285 (view #2) [RESOLVED] [user] (magenta highlight @ (18.5, 28.2, 33.4) mm): all of these  colored lines need chamfers
+  - STL mm: highlight spans (9.6, 28.2, 17.4) .. (28.5, 28.4, 50.2), 84 mm long, path (27.8, 28.4, 20.6) (26.0, 28.2, 20.3) (23.8, 28.2, 24.0) (28.5, 28.3, 27.8) (15.1, 28.3, 50.2) (9.9, 28.2, 48.5) (9.9, 28.2, 36.2) (22.0, 28.2, 22.0) (26.9, 28.2, 17.4) (27.0, 28.2, 18.5)
+  - local mm: highlight spans (109.1, 50.7, 17.4) .. (128.0, 50.9, 50.2), 84 mm long, path (127.3, 50.9, 20.6) (125.5, 50.7, 20.3) (123.3, 50.7, 24.0) (128.0, 50.8, 27.8) (114.6, 50.8, 50.2) (109.4, 50.7, 48.5) (109.4, 50.7, 36.2) (121.5, 50.7, 22.0) (126.4, 50.7, 17.4) (126.5, 50.7, 18.5)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
+- Mark id=10582 (view #3) [RESOLVED] [user] (magenta highlight @ (15.0, 24.4, 14.6) mm)
+  - STL mm: highlight spans (9.6, 22.6, 7.9) .. (22.8, 28.4, 24.8), 53 mm long, path (12.1, 22.6, 24.8) (22.5, 22.6, 11.2) (22.4, 22.6, 9.3) (10.5, 22.6, 9.1) (11.2, 28.4, 7.9) (9.9, 28.2, 9.4) (9.6, 28.2, 11.1) (9.6, 28.2, 23.3)
+  - local mm: highlight spans (109.1, 45.1, 7.9) .. (122.3, 50.9, 24.8), 53 mm long, path (111.6, 45.1, 24.8) (122.0, 45.1, 11.2) (121.9, 45.1, 9.3) (110.0, 45.1, 9.1) (110.7, 50.9, 7.9) (109.4, 50.7, 9.4) (109.1, 50.7, 11.1) (109.1, 50.7, 23.3)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
+- Mark id=11179 (view #4) [RESOLVED] [user] (magenta highlight @ (-16.3, 26.9, 33.4) mm)
+  - STL mm: highlight spans (-27.4, 6.5, 17.4) .. (-5.7, 28.4, 46.1), 133 mm long, path (-11.5, 22.6, 46.1) (-19.1, 22.6, 32.3) (-17.7, 6.5, 31.5) (-20.0, 22.6, 30.8) (-17.0, 28.2, 27.6) (-27.0, 28.2, 17.4) (-12.0, 28.2, 45.2) (-9.8, 26.2, 45.4) (-7.3, 28.4, 45.9) (-6.3, 28.4, 40.8) (-9.6, 28.2, 40.0) (-15.9, 28.2, 28.8)
+  - local mm: highlight spans (72.1, 29.0, 17.4) .. (93.8, 50.9, 46.1), 133 mm long, path (88.0, 45.1, 46.1) (80.4, 45.1, 32.3) (81.8, 29.0, 31.5) (79.5, 45.1, 30.8) (82.5, 50.7, 27.6) (72.5, 50.7, 17.4) (87.5, 50.7, 45.2) (89.7, 48.7, 45.4) (92.2, 50.9, 45.9) (93.2, 50.9, 40.8) (89.9, 50.7, 40.0) (83.6, 50.7, 28.8)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
+- Mark id=11552 (view #5) [RESOLVED] [user] (magenta highlight @ (-14.3, 28.2, 15.9) mm)
+  - STL mm: highlight spans (-22.9, 28.2, 9.1) .. (-9.6, 28.2, 25.7), 51 mm long, path (-12.3, 28.2, 24.5) (-22.6, 28.2, 11.0) (-22.4, 28.2, 9.3) (-10.8, 28.2, 9.1) (-9.8, 28.2, 9.5) (-9.6, 28.2, 24.7) (-10.3, 28.2, 25.6) (-11.2, 28.2, 25.6) (-12.4, 28.2, 24.4)
+  - local mm: highlight spans (76.6, 50.7, 9.1) .. (89.9, 50.7, 25.7), 51 mm long, path (87.2, 50.7, 24.5) (76.9, 50.7, 11.0) (77.1, 50.7, 9.3) (88.7, 50.7, 9.1) (89.7, 50.7, 9.5) (89.9, 50.7, 24.7) (89.2, 50.7, 25.6) (88.3, 50.7, 25.6) (87.1, 50.7, 24.4)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
+- Mark id=12073 (view #6) [RESOLVED] [user] (magenta highlight @ (99.1, 6.6, 33.3) mm)
+  - STL mm: highlight spans (92.1, -7.0, 16.7) .. (100.3, 16.5, 49.2), 102 mm long, path (94.4, -6.3, 18.3) (94.2, -0.8, 25.7) (92.1, 1.3, 29.0) (100.1, 3.5, 31.5) (100.1, 5.0, 33.7) (100.2, 3.3, 42.3) (100.2, 7.7, 48.2) (100.1, 14.7, 47.6) (100.0, 16.3, 49.2) (100.1, 15.7, 35.8) (100.1, -6.6, 16.7) (94.4, -6.6, 17.8)
+  - local mm: highlight spans (191.6, 15.5, 16.7) .. (199.8, 39.0, 49.2), 102 mm long, path (193.9, 16.2, 18.3) (193.7, 21.7, 25.7) (191.6, 23.8, 29.0) (199.6, 26.0, 31.5) (199.6, 27.5, 33.7) (199.7, 25.8, 42.3) (199.7, 30.2, 48.2) (199.6, 37.2, 47.6) (199.5, 38.8, 49.2) (199.6, 38.2, 35.8) (199.6, 15.9, 16.7) (193.9, 15.9, 17.8)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
+- Mark id=12429 (view #7) [RESOLVED] [user] (magenta highlight @ (100.1, 10.8, 15.3) mm)
+  - STL mm: highlight spans (100.0, 0.2, 5.8) .. (100.3, 16.5, 26.1), 62 mm long, path (100.1, 10.7, 21.4) (100.1, 14.4, 25.8) (100.0, 16.3, 25.5) (100.0, 16.4, 9.7) (100.1, 13.7, 9.1) (100.3, 12.9, 6.3) (100.3, 12.0, 6.1) (100.3, 1.0, 6.9) (100.3, 0.2, 7.6) (100.1, 2.1, 9.5) (100.1, 2.0, 11.0) (100.1, 11.6, 22.5)
+  - local mm: highlight spans (199.5, 22.7, 5.8) .. (199.8, 39.0, 26.1), 62 mm long, path (199.6, 33.2, 21.4) (199.6, 36.9, 25.8) (199.5, 38.8, 25.5) (199.5, 38.9, 9.7) (199.6, 36.2, 9.1) (199.8, 35.4, 6.3) (199.8, 34.5, 6.1) (199.8, 23.5, 6.9) (199.8, 22.7, 7.6) (199.6, 24.6, 9.5) (199.6, 24.5, 11.0) (199.6, 34.1, 22.5)
+  - resolution: Round 4: the outer rim of every leaf window and arch window (all four front wings and both side walls) and of the centre spine slit now carries the same 1.0 mm 45 deg chamfer as the top rim. Measured by the kernel in scripts/check_d3.py (98 checks, 0 failed).
 
 **View Bookmarks:**
 - **Annotated view 1** (yaw 2.47, pitch 0.10, ortho=false):  — `review/snapshots/concept_d3_outboard_sill_01.png`
   - Badges: #1 = id=5222 (resolved), #2 = id=5817 (resolved), #3 = id=5988 (resolved), #4 = id=6236 (resolved)
   ![Annotated view 1](snapshots/concept_d3_outboard_sill_01.png)
-- **Annotated view 2** (yaw 2.47, pitch 0.10, ortho=false):  — `review/snapshots/concept_d3_outboard_sill_02.png`
-  - Badges: #1 = id=5222 (resolved), #2 = id=5817 (resolved), #3 = id=5988 (resolved), #4 = id=6236 (resolved)
+- **Annotated view 2** (yaw 3.69, pitch 0.62, ortho=false):  — `review/snapshots/concept_d3_outboard_sill_02.png`
+  - Badges: #1 = id=6931 (resolved), #2 = id=7084 (resolved), #3 = id=7350 (resolved), #4 = id=7637 (resolved), #5 = id=7853 (resolved), #6 = id=8417 (resolved)
   ![Annotated view 2](snapshots/concept_d3_outboard_sill_02.png)
+- **Annotated view 3** (yaw 3.83, pitch 0.48, ortho=false):  — `review/snapshots/concept_d3_outboard_sill_03.png`
+  - Badges: #1 = id=9733 (resolved), #2 = id=10285 (resolved), #3 = id=10582 (resolved), #4 = id=11179 (resolved), #5 = id=11552 (resolved), #6 = id=12073 (resolved), #7 = id=12429 (resolved)
+  ![Annotated view 3](snapshots/concept_d3_outboard_sill_03.png)
 
 **Agent Notes:**
 - *Muse*: Fixed all 8 user marks and rebuilt. Wings removed (marks 641/1042): flange now ends at the 199 mm body. Screws (1933): all five are #6 (3.9 mm bore, 8.4 mm countersink in layout.py) on a slim 4.2 mm flange, top ears down from 82 to 76 mm. Screw access (1318): lower screws moved inboard to (+/-84,14) with a straight driver path phone bay -> 14x18 mm support-free diamond opening in the tablet pocket wall -> Tab slot -> recessed countersink; kernel inspect.holes confirms 5x 3.9 mm through holes at the exact positions and the diamond is proven open either side of the wall. Organic (4258/4896/5042/5116): R12 body corners, 7.5 mm concentric bay corners, 1.5 mm front-face-only flange fillets (rear mating face flat, 13445 mm2 at Y=0 in STL, no rear fillet/chamfer), 1.8 mm balcony lip fillets, larger balcony plan radius. Verified: kernel bbox 199.0x63.6x76.0 closed body, 29/29 STL checks passed, overhang flags back to the 6 pre-existing at HEAD (none from the new features; jig clean). Please re-review - status set to pending, not approved.
@@ -139,6 +194,8 @@ id=5988 "the heavy wall here": I read this as the solid 16 mm divider between th
 id=6236 "not carried through to the sides": the honeycomb pocket, leaf window and arch window are now on both side walls, mirrored about each R12 corner from the neighbouring front wing; every side window is open right through.
 Also fixed while in there: the leaf windows' tip rounds were too big for their corners, so their outlines crossed themselves; that was the cause of the "not a clean closed surface" STL warning and of the flat faces the overhang check kept listing. Windows are now true arcs with radii that fit.
 Measured: scripts/check_d3.py 54/54 checks pass on this build (the reviewed build fails 28 of them, all mark-related); scripts/overhangs.py lists 0 faces needing support on all 10 parts (D3 had 6); kernel body check "sound"; STL watertight; a 6.5 mm driver has a clear 50 mm straight path to all five #6 screws. Tablet slot 190 x 20, phone bays 87 x 17.5 and the drill jig are unchanged.
+- *Claude*: Round 3 (marks 6931, 7084, 7350, 7637, 7853, 8417: chamfer the top rim consistently). Before, only the outer rim and the cord gaps were chamfered (1.4 mm) and the inside rims of the tablet slot, phone bays and centre well were sharp. Now one 1.0 mm 45 deg chamfer runs on every edge of the top face, inside and out, and on round the gap shoulders and down both sides of both cord gaps. 1.0 mm is the largest that fits both sides of the 3 mm fins and still leaves a flat land: 1 mm on the fins, 2 mm on the mid wall, 2.4 mm on the front wall, 2.5 mm on the side walls. The tablet slot's two back corners are now square so the chamfer ends cleanly at the flange. Checked: scripts/check_d3.py 80 checks, 0 failed; scripts/overhangs.py 0 faces that print badly; body sound, one piece, 199.0 x 63.5 x 76.0 mm, 192.6 cm3. Your six strokes wandered off the rim because each point was placed on whatever face lay under the cursor; the reviewer now snaps a highlight to the edge you trace (Snap (S), on by default).
+- *Claude*: Round 4 (marks 9733, 10285, 10582, 11179, 11552, 12073, 12429: all of these colored lines need chamfers). Your strokes trace leaf and arch windows on two centre wings, a far wing and a side wall. I took them as examples and chamfered every window of those two shapes: the outer rim of all six leaf windows and all six arch windows (four front wings, both side walls), plus the centre spine slit, with the same 1.0 mm 45 deg chamfer as the top rim. The honeycomb pockets already have 45 deg walls and are unchanged. Not done: the windows' inside rims, in the phone bays, are still square; a 1.0 mm chamfer does not fit there on the centre wings (the window starts 1 mm from the fin) and the side windows open through several walls. One knock-on change: the far-wing leaf's top tip round is 0.5 mm instead of 1.0 mm, so the rim crosses onto the R12 corner as one clean edge the chamfer can follow. Checked: scripts/check_d3.py 98 checks, 0 failed (14 of them fail on the build you marked up); scripts/overhangs.py 0 faces that print badly; body sound, one piece, 199.0 x 63.5 x 76.0 mm, 192.0 cm3; STL watertight.
 
 ### `drill_template_jig` (199.0 × 76.0 × 3.2 mm / 7.83 × 2.99 × 0.13 in)
 
