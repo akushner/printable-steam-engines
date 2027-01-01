@@ -191,7 +191,7 @@ def fastener_counts(model, keep=None, use=None):
             continue
         spec = f["spec"].replace(" x ", " × ")
         screws.setdefault(spec, []).append(use(f) if callable(use) else (use or {}).get(f["use"], f["use"]))
-        washers += 1 if f["washer"] and "countersunk" not in f["spec"] else 0      # none under a countersunk head
+        washers += int(f["washer"]) if "countersunk" not in f["spec"] else 0      # none under a countersunk head
     return screws, washers
 
 
@@ -504,7 +504,7 @@ def need_list(d, steps, label, drawn=None):
                         seen.add((o, b))
                         spec, use = screw_spec(b)
                         screws[spec] = screws.get(spec, 0) + 1
-                        washers += 1 if fasteners.get((spec, use)) and "countersunk" not in spec and machine_screw(spec) else 0
+                        washers += int(fasteners.get((spec, use)) or 0) if "countersunk" not in spec and machine_screw(spec) else 0
                     continue
                 if o in seen:
                     continue

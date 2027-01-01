@@ -33,6 +33,7 @@ PULLEY_R = 5.5
 WRIST_PIN = 6.0
 WRIST_EYE = 6.35
 XHEAD_HALF_Y = 4.4
+SUNK = 1.4              # how deep the crank pin's screw head sits in the eccentric arm
 
 
 def crosshead():
@@ -60,7 +61,7 @@ def conrod():
     p.disc("XZ", sh_end, ax(w), WRIST_PIN, pin_tip - sh_end, "Wrist pin")
     p.hole("XZ", pin_tip, ax(w), CLR, pin_tip - sh_end, "Wrist pin core", "negative")
     p.hole("XZ", sh_end, ax(w), TAP, sh_end - (y0 + 0.6), "Wrist pin thread", "negative")
-    fastener("conrod", "wrist pin", "M3 x 16", front(w, pin_tip), (0, 1, 0), washer=False)
+    fastener("conrod", "wrist pin", "M3 x 16", front(w, pin_tip), (0, 1, 0))      # bore 6.35 > head 5.7
     p.write((0.5 * (w[0] + c[0]), y0, ZA + 0.5 * c[1]), "flat on front face (wrist pin upright); 100% support-free")
 
 
@@ -106,12 +107,12 @@ def web_clean():
              (u[0] * 12.6, ym, ZA + u[1] * 12.6), (u[0], 0.0, u[1]), washer=False)
 
     sh_y = Y_L1[0] - BOSS_PROUD
-    key_y = Y_L2[0] + 0.3
+    key_y = Y_L2[0] + SUNK + 0.2                       # -14.9, 0.2 mm inside the arm's screw seat
     p.disc("XZ", y0, ax(c), 6.3, y0 - sh_y, "Crank pin journal", "negative")
     p.disc("XZ", sh_y, ax(c), 5.0, sh_y - key_y, "Return crank key", "negative")
     p.flats(sh_y, ax(c), 2.5, 3.8, ang, sh_y - key_y, "Key flats")
-    p.hole("XZ", key_y, ax(c), TAP, 11.0, "Crank pin screw")
-    fastener("crank_web", "return crank on crank pin", "M3 x 12", front(c, Y_L2[0]), (0, -1, 0), washer=False)
+    p.hole("XZ", key_y, ax(c), TAP, -2.8 - key_y, "Crank pin screw")   # the screw ends at -3.1
+    fastener("crank_web", "return crank on crank pin", "M3 x 12", front(c, Y_L2[0] + SUNK), (0, -1, 0), washer=False)
     p.write((0.5 * c[0], y1, ZA + 0.5 * c[1]), "flat on back face (crank pin upright); 100% support-free")
 
     sp = Part("front_spacer", "Front bearing spacer", "steel")
@@ -129,13 +130,15 @@ def return_crank():
     y0, y1 = Y_L2                                      # -16.5 .. -13.0
     p.prism("XZ", y0, geo.tapered(ax(c), 4.9, ax(e), 4.6), LINK_T, "Arm")
     p.cut("XZ", y0, geo.double_d(ax(c), 2.6, 3.95, crank_ang()), None, "Crank pin key")
+    # The screw head sits in the arm: the eccentric rod passes 0.5 mm in front of it, twice a turn.
+    p.hole("XZ", y0, ax(c), 6.4, SUNK, "Screw head counterbore")
     # Stepped eccentric pin reaching into ecc_rod (Y_L3 = -20.5..-17.0), tip at -21.2 so M3 x 8 stops at -13.2
     e_pad = Y_L3[1] + 0.1                              # -16.9
     e_tip = Y_L3[0] - 0.7                              # -21.2
     p.disc("XZ", y0, ax(e), 7.8, y0 - e_pad, "Eccentric pad", "negative")
     p.disc("XZ", e_pad, ax(e), PIN, e_pad - e_tip, "Eccentric pin", "negative")
     p.hole("XZ", e_tip, ax(e), TAP, 8.0, "Eccentric pin screw")
-    fastener("return_crank", "eccentric rod on eccentric arm", "M3 x 8", front(e, e_tip), (0, -1, 0), washer=False)
+    fastener("return_crank", "eccentric rod on eccentric arm", "M3 x 8", front(e, e_tip), (0, -1, 0))
     p.write((0.5 * (c[0] + e[0]), y1, ZA + 0.5 * (c[1] + e[1])), "flat on back face (pin upright); 100% support-free")
 
 

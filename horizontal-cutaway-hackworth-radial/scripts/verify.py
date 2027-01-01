@@ -30,11 +30,12 @@ FITS = {frozenset(p) for p in [
 ]}
 THREADS = {frozenset(("Cylinder head cap", "Inlet barb (printed option)"))}
 THREAD_TOUCH = 0.25
+TOUCH = 0.01            # mm3: faces that only meet (a head on its seat) can show a sliver this small
 WATCH = ["crosshead", "valve_knuckle", "slide_block", "guide"]
 
 
 def allowed(pair, volume):
-    return pair in FITS or (pair in THREADS and volume < THREAD_TOUCH)
+    return volume < TOUCH or pair in FITS or (pair in THREADS and volume < THREAD_TOUCH)
 
 
 def run(step):
@@ -46,8 +47,9 @@ def run(step):
     model = json.load(open(os.path.join(OUT, "model.json")))
     skip_parts = {"barb", "cylinder_cap", "flywheel_weights", "fit_gauge", "rod_stop", "fit_pin", "fit_bore", "pto_pulley",
                   "window_gasket_template", "head_gasket_template"}
+    # The screws are checked too: leaving them out hid a screw head that stopped the crank going round.
     check_bodies = [b for b, part in model["owner"].items()
-                    if part not in skip_parts and not part.endswith("_screws")]
+                    if part not in skip_parts]
 
     cmds, index = [], []
     for name, lev, beta in gears:
