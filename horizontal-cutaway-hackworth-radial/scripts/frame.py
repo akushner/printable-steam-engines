@@ -228,6 +228,8 @@ def pillow_block(side):
     c.hole("XY", CAP_TOP_Z + 1.4, (0.0, ym), 2.2, 1.6, "Oil cup dimple", "negative")
     c.hole("XY", cap_z_sh, [(-CAP_BOLT_X, ym), (CAP_BOLT_X, ym)], CLR, cap_z_sh - ZA + 0.5,
            "Cap bolt holes", "negative")
+    # Flat seats: the fillet up to the arch would otherwise lift the inner side of each 5.7 mm head
+    c.hole("XY", cap_z_sh, [(-CAP_BOLT_X, ym), (CAP_BOLT_X, ym)], 6.4, 8.0, "Cap screw seats")
     for sx in (-CAP_BOLT_X, CAP_BOLT_X):
         fastener(c.name, "%s bearing cap" % tag, "M3 x 12", (sx, ym, cap_z_sh), (0, 0, 1), washer=False)
     c.write((0.0, y_bed, ZA + 3.0), "flat on its outer lip face; 100% support-free")

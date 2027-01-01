@@ -30,11 +30,12 @@ FITS = {frozenset(p) for p in [
 ]}
 THREADS = {frozenset(("Cylinder head cap", "Inlet barb (printed option)"))}
 THREAD_TOUCH = 0.25
+TOUCH = 0.01            # mm3: faces that only meet (a head on its seat) can show a sliver this small
 WATCH = ["crosshead", "valve_knuckle", "slide_block", "guide"]
 
 
 def allowed(pair, volume):
-    return pair in FITS or (pair in THREADS and volume < THREAD_TOUCH)
+    return volume < TOUCH or pair in FITS or (pair in THREADS and volume < THREAD_TOUCH)
 
 
 def run(step):
