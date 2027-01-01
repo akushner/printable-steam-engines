@@ -49,10 +49,11 @@ Hackworth's 1859 radial gear is the cleanest, lowest-part-count, most visually i
   - `4 mm` brass rod: **1 piece × 75 mm** (piston rod) and **1 piece × 62 mm** (valve spindle)
 - **Bearings (single SKU):**
   - `2 × 685ZZ` ball bearings (`5 × 11 × 5 mm`)
-- **Screws & nuts (consolidated to 3 M3 lengths, zero loose M3 washers):**
-  - `3 × M3 × 8` socket head cap screws
-  - `35 × M3 × 12` socket head cap screws
-  - `1 × M3 × 16` socket head cap screw (full-length steel core reinforcing the Ø 6 mm wrist pin)
+- **Screws & nuts (3 M3 lengths):**
+  - `3 × M3 × 8` button head screws
+  - `35 × M3 × 12` button head screws
+  - `1 × M3 × 16` button head screw (full-length steel core reinforcing the Ø 6 mm wrist pin)
+  - `6 × M3` washers, 7 mm across (they hold the moving rods on: the screw heads are smaller than the eyes)
   - `3 × M3` hex nuts (captive clamps in `flywheel`, `crank_web`, and `valve_knuckle`)
   - `4 × #6 × 3/4"` flathead wood screws (mounting base lugs to a wooden display board)
 - **Flywheel weights:**

@@ -203,9 +203,12 @@ def spec_length(spec):
 
 
 def fastener(host, use, spec, pos, out, washer=True, kind="screw"):
-    """Register a screw head (or nut) sitting at pos with its top pointing along out."""
+    """Register a screw head (or nut) sitting at pos with its top pointing along out.
+
+    washer: how many M3 washers go under the head (False for none, True for one). pos is then the face the
+    first washer lies on, and the screw reaches its length less the washers below that."""
     FASTENERS.append({"host": host, "use": use, "spec": spec, "pos": tuple(float(v) for v in pos), "out": out,
-                      "washer": washer, "kind": kind})
+                      "washer": int(washer), "kind": kind})
 
 
 # -------------------------------------------------------------- one design
@@ -507,10 +510,10 @@ def hardware(colour="steel"):
                 else:
                     h0 = off
                     if f["washer"]:
-                        p.disc(plane, off, c, WASHER[0], WASHER[1], "Washer", out)
-                        h0 = off + sgn * WASHER[1]
+                        p.disc(plane, off, c, WASHER[0], WASHER[1] * f["washer"], "Washer", out)
+                        h0 = off + sgn * WASHER[1] * f["washer"]
                     p.disc(plane, h0, c, HEAD[0], HEAD[1], "Head", out)
-                p.disc(plane, off, c, 2.5, length, "Shank", into)
+                p.disc(plane, h0 if f["kind"] != "flush" else off, c, 2.5, length, "Shank", into)
             if not cardinal:
                 ax_len = math.hypot(uy, ux)
                 if ax_len > 1e-6:

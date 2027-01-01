@@ -171,7 +171,7 @@ def printed_parts(doc, d):
 
 
 def hardware(doc, d):
-    screws, _ = gp.fastener_counts(d["model"])
+    screws, washers = gp.fastener_counts(d["model"])
     rows = []
     for spec in sorted(screws, key=screw_key):
         uses = {}
@@ -180,6 +180,7 @@ def hardware(doc, d):
         rows.append((spec + " button head screw", len(screws[spec]),
                      ", ".join("%s%s" % (u, " (%d)" % k if k > 1 else "") for u, k in uses.items()), None))
     rows.extend([
+        ("M3 washer (7 mm across)", washers, "under the heads that hold a moving rod on, and two behind the reversing guide", None),
         ("M3 hex nut (5.5 mm across flats)", 3, "captive pockets in flywheel hub, crank web, and valve knuckle", None),
         ("Ball bearing 685ZZ (5 × 11 × 5 mm)", 2, "identical front and rear split-cap pillow blocks", "bearing_front"),
         ("Brass rod Ø5 × 50 mm", 1, "continuous crankshaft (cut using fit_gauge + rod_stop in 50 mm slot)", gp.rod_icon(5, 50)),
@@ -196,8 +197,8 @@ def hardware(doc, d):
                  % (gp.table_picture(pic), E(t), E(w), q) for t, q, w, pic in rows)
     body = band("What you need · 2", "Hardware and supplies")
     body += '<table>%s</table>' % tr
-    body += """<div class="box tip small" style="margin-top:8pt"><b>Zero loose washers &amp; only three M3 screw lengths!</b>
-Every pivot boss stands 0.35–0.40 mm proud of its link so tightening an M3 screw bottoms cleanly on the boss shoulder
+    body += """<div class="box tip small" style="margin-top:8pt"><b>Only three M3 screw lengths, and don't leave out the washers.</b>
+An M3 head (5.7 mm) is smaller than the eyes it has to hold on (5.75 to 6.35 mm). Every pivot boss stands 0.35–0.40 mm proud of its link so tightening an M3 screw bottoms cleanly on the boss shoulder
 without ever pinching the link. All holes are self-tapping (Ø2.6 mm) in PLA.</div>"""
     return doc.page(body, "Hardware and supplies")
 
@@ -218,7 +219,7 @@ def window_svg():
 def gauges(doc, d):
     screws, _ = gp.fastener_counts(d["model"])
     specs = sorted(screws, key=screw_key)
-    screws_svg = gp.screws_svg(specs, lambda spec: "%d needed" % len(screws[spec]), washer=False)
+    screws_svg = gp.screws_svg(specs, lambda spec: "%d needed" % len(screws[spec]))
     bars = [
         (float(PISTON_ROD_LEN), 4, "piston rod (Ø4 × 75 mm brass)", False, []),
         (float(VALVE_SPINDLE_LEN), 4, "valve spindle (Ø4 × 62 mm brass)", False, []),

@@ -19,7 +19,7 @@ PLAQUE_DEPTH = 1.6
 SLOT_CLEAR = 4.5
 SLOT_WALL = 2.0
 SLOT_FLOOR = 2.0
-SLOT_Y = (PED_Y[0][1] + 2.0, PED_Y[1][0] - 0.5)   # 10.7 .. 30.8
+SLOT_Y = (PED_Y[0][1] + 2.0, PED_Y[1][0])         # 10.7 .. 31.3: 0.8 mm behind the wheel (0.3 rubs if it wobbles)
 
 # Sculpted split-cap pillow block dimensions (100% identical to Option A!)
 PED_FOOT_X = 24.0
@@ -128,7 +128,7 @@ def base():
     side_wall = geo.rounded([(open_x - 1.0, under), (open_x - 1.0, 0.0),
                              (end_edge(0.0), 0.0), (end_edge(under), under)], 0.0)
     p.prism("XZ", SLOT_Y[0] - SLOT_WALL, side_wall, SLOT_WALL, "Slot wall front")
-    p.prism("XZ", SLOT_Y[1], side_wall, SLOT_WALL, "Slot wall back")
+    p.prism("XZ", SLOT_Y[1], side_wall, SLOT_WALL - 0.3, "Slot wall back")     # clear of the rear block's screw holes
 
     ya, yb = SLOT_Y
     v_top = SLOT_FLOOR + 0.5 * (yb - ya)

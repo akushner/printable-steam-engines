@@ -46,8 +46,9 @@ def run(step):
     model = json.load(open(os.path.join(OUT, "model.json")))
     skip_parts = {"barb", "cylinder_cap", "flywheel_weights", "fit_gauge", "rod_stop", "fit_pin", "fit_bore", "pto_pulley",
                   "window_gasket_template", "head_gasket_template"}
+    # The screws are checked too: leaving them out hid a screw head that stopped the crank going round.
     check_bodies = [b for b, part in model["owner"].items()
-                    if part not in skip_parts and not part.endswith("_screws")]
+                    if part not in skip_parts]
 
     cmds, index = [], []
     for name, lev, beta in gears:

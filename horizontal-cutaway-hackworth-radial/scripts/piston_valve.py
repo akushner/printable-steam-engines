@@ -116,8 +116,7 @@ def valve():
     pin_tip = Y_L2[0] - BOSS_PROUD                 # -16.9 (0.4 mm proud -> CANNOT pinch radius_rod!)
     k.disc("XZ", Y_L2[1] + 0.1, (kx, Z_VALVE), PIN, (Y_L2[1] + 0.1) - pin_tip, "Radius rod pin", "negative")
     k.hole("XZ", pin_tip, (kx, Z_VALVE), TAP, 10.0, "Pin screw")
-    fastener("valve_knuckle", "radius rod on knuckle", "M3 x 8", (kx, pin_tip, Z_VALVE), (0, -1, 0),
-             washer=False)
+    fastener("valve_knuckle", "radius rod on knuckle", "M3 x 8", (kx, pin_tip, Z_VALVE), (0, -1, 0))
     k.write((kx, 3.5, Z_VALVE), "back of clamp block down, pin upright; 100% support-free")
 
 
